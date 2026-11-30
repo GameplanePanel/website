@@ -171,7 +171,7 @@ defaultModuleSource:
   oci:
     url: ghcr.io/gameplanepanel/gameplane-modules
     verify:
-      enabled: true                 # Verify cosign signatures on official modules (chart default: false)
+      enabled: true                 # Verify cosign signatures on official modules (chart default: false up to v0.5.0, true in later releases)
 ```
 
 To manage sources via GitOps instead of letting Helm create the default, set `enabled: false` and apply `ModuleSource` resources manually.
