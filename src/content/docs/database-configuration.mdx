@@ -35,7 +35,7 @@ Document engine, version, availability model, storage, ownership, connection lim
     {
       icon: "shield-check",
       label: "For PostgreSQL, define DNS, TLS/CA, user ownership, pooling, and limits.",
-      text: "Opt-in via --db-driver=postgres --db-dsn=. Experimental; keep a single API replica (the user-management lock and audit hash chain are per-process), and still experimental despite the CI `api (postgres)` job and the PostgreSQL e2e buckets. Document connection pool limits, application user permissions, and TLS certificate paths.",
+      text: "Opt-in via --db-driver=postgres --db-dsn=. Experimental, although the CI `api (postgres)` job and the PostgreSQL e2e buckets exercise it. One API replica by default; a combined install can opt into two or more with `api.postgresHA.enabled`. Document connection pool limits, application user permissions, and TLS certificate paths.",
     },
     {
       icon: "lock",
@@ -66,12 +66,12 @@ api:
 ### PostgreSQL
 
 PostgreSQL is an external relational database engine. Use it for:
-- An external, separately administered database. Keep `api.replicas: 1` even with PostgreSQL: the user-management lock and audit hash chain are still per-process, so extra replicas are not safe.
+- An external, separately administered database. The API runs one replica by default. A combined install with a Secret-backed DSN (`api.db.existingSecret`) can opt into two or more replicas with `api.postgresHA.enabled`, after a staged rollout; see [API rollout and PostgreSQL availability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#api-rollout-and-postgresql-availability). A standalone panel always runs one API process.
 - Longer data retention and advanced backup/recovery workflows.
 - Regulated environments requiring separate database administration.
 
 <DocsCallout icon="info" title="PostgreSQL is experimental">
-  PostgreSQL support is experimental and is not compiled into the officially published api image — the image must be rebuilt with `go build -tags postgres ./cmd` (or an equivalent custom image build) before `--db-driver=postgres` will work; otherwise the API fails to start with "postgres support not compiled in".
+  PostgreSQL support is experimental. The published API image includes both drivers, so `--db-driver=postgres` needs no custom build. SQLite remains the production-tested driver.
 </DocsCallout>
 
 **Required configuration:**
@@ -115,7 +115,7 @@ Tie schema migrations to a pinned release and observe connectivity, locks, laten
 />
 
 <DocsCallout icon="milestone" title="Available since v0.4.0">
-  Every API Deployment uses the `Recreate` strategy with SQLite or PostgreSQL. The old API pod stops before its replacement starts, so the panel has a brief outage during an upgrade. Existing game servers and their operator keep running. The chart rejects `api.replicas` values other than 1.
+  A single-replica API Deployment uses the `Recreate` strategy with SQLite or PostgreSQL. The old API pod stops before its replacement starts, so the panel has a brief outage during an upgrade. Existing game servers and their operator keep running. The chart rejects `api.replicas` values other than 1 unless `api.postgresHA.enabled` is set on a combined PostgreSQL install; that mode rolls one pod at a time.
 </DocsCallout>
 
 ### Automatic migrations
@@ -184,13 +184,14 @@ Platform database recovery is a three-step process:
 
 **Backup:**
 ```bash
-# 1. Create a snapshot of the SQLite file PVC.
-kubectl -n gameplane-system exec deploy/gameplane-api -- \
-  cp /data/gameplane.db /data/gameplane.db.backup
-
-# 2. Or use your storage system's native snapshot (recommended for production).
-# Example: kubectl exec to a storage admin pod, snapshot the PVC.
+# The API image has no shell, and a live .db file alone misses the write-ahead log.
+# Stop the API, then copy /data (gameplane.db with its -wal and -shm files) from a
+# helper Pod that mounts the gameplane-api-data PVC, or snapshot the PVC with your
+# storage system. Scale back to 1 when the copy is done.
+kubectl -n gameplane-system scale deploy gameplane-api --replicas=0
 ```
+
+See [Back up the panel database](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md#back-up-the-panel-database) in the disaster recovery runbook for the helper Pod and the restore.
 
 **Restore:**
 ```bash

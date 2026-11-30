@@ -251,7 +251,7 @@ Status date: 2026-11-11 (v0.4.0, pre-v1). See the [roadmap](./roadmap/) for what
 | Helper image overrides for air-gapped mirrors | beta | n/a | Helm lets operators retag the config-init and restic helper images to a private registry mirror. | [air gapped installation](./air-gapped-installation/) |
 | Rolling edge images | beta | off | Setting image.tag to edge runs the rolling build published on every master push. | [installation](./installation/) |
 | Local Kind development loop | beta | n/a | Make targets create a Kind cluster with a local OCI registry, load images and run the web dev server. | [local development setup](./local-development-setup/) |
-| Store API data in PostgreSQL | experimental | off | Runs the API against a PostgreSQL database instead of SQLite, but only in images built with the postgres build tag. | [database configuration](./database-configuration/) |
+| Store API data in PostgreSQL | experimental | off | Runs the API against a PostgreSQL database instead of SQLite. The published API image includes both drivers. A combined install can opt into two or more API replicas with `api.postgresHA.enabled`. | [database configuration](./database-configuration/) |
 | Reuse an existing PVC for the API database or standalone panel key | beta | off | Mounts a pre-existing PersistentVolumeClaim for the API SQLite database, or a pre-existing key-only PersistentVolumeClaim for generated standalone encryption keys, instead of creating one. | [helm values reference](./helm-values-reference/) |
 
 </div>
