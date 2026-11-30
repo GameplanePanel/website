@@ -75,7 +75,7 @@ import Icon from "../../components/Icon.astro";
         <Icon name="chevron-up" class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <div class="border-t border-separator px-4 pb-4 pt-3 text-[14px] leading-normal text-muted-foreground">
-        SQLite by default and is the production-tested driver. The PostgreSQL driver works end to end but is experimental: it needs an API image built with the `postgres` build tag, and the API must stay a single replica.
+        SQLite by default and is the production-tested driver. The PostgreSQL driver works end to end and is in the published API image, but it is experimental. The API runs one replica by default; a combined install on PostgreSQL can opt into two or more with `api.postgresHA.enabled`.
       </div>
     </details>
     <details class="group rounded-2xl border border-border bg-card">

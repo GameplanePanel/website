@@ -35,7 +35,7 @@ Confirm supported Kubernetes versions, ready nodes, allocatable capacity, requir
 - **Reserve headroom for the operator, agents, ingress, and backup jobs.** The operator and API each request 100m CPU and 64Mi memory (with limits of 500m CPU and 256Mi memory). From v0.4.0 the auxiliary pods request resources on every install: the agent and its config initializer 25m CPU and 64Mi memory, the wake sentinel 25m and 32Mi, relay tunnels 25m and 64Mi, and Restic backup jobs 100m and 128Mi. These are scheduling floors and add no limits by default. See [resource reservations](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md). Backup and restore jobs are bursty; reserve a node or memory ceiling for their temporary pods. A single underprovisioned node can stall the entire cluster.
 - **Read access to cluster health is broad by default; managing nodes is not.** All three built-in roles (`admin`, `operator`, `viewer`) can view the Cluster Operations screen by default (`cluster:read`); only `admin` and `operator` can add nodes or mint kubeconfigs (`cluster:manage`). Use custom roles if you need to restrict read access further.
 
-**Kubernetes and Helm versions:** Gameplane requires Kubernetes 1.28+ and Helm 3.13+. Check your cluster's version:
+**Kubernetes and Helm versions:** Gameplane requires Kubernetes 1.30+ and Helm 3.13+. Check your cluster's version:
 
 ```bash
 kubectl version --short

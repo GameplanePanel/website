@@ -31,16 +31,16 @@ Publish replica safety, leader election, migration ownership, session behavior, 
   ]}
 />
 
-Before deploying with redundancy, decide which components will replicate and at what minimum count. The operator replicates safely at 2+ replicas, but the API must stay at 1 replica; game servers themselves are stateless replicas (one per instance) and scale independently.
+Before deploying with redundancy, decide which components will replicate and at what minimum count. The operator replicates safely at 2+ replicas. The API runs 1 replica unless a combined install on PostgreSQL opts into `api.postgresHA.enabled`; game servers themselves are stateless replicas (one per instance) and scale independently.
 
 - **Operator component:** Leader-elected across replicas. Safe at 2+ replicas with `operator.replicas` in Helm values. Leader election uses Kubernetes leases; the operator exits on missed lease renewal, triggering a pod restart. A single-node cluster with one operator replica is fault-tolerant only within that node.
-- **API component:** The chart rejects any `api.replicas` value other than 1, and every API Deployment uses the `Recreate` strategy (v0.4.0). Keep `api.replicas: 1` with either database driver: SQLite (default, production-tested) is single-writer on a RWO volume, and with PostgreSQL (experimental) the user-management lock and audit hash chain are still per-process, so extra replicas are not safe. Game agents talk to the API via Kubernetes Service discovery and automatically reconnect on pod restarts. The API stores game state, audit logs, and administrative data; loss of the API pod does not interrupt active game servers (they remain running and playable).
+- **API component:** One replica with the `Recreate` strategy by default. The chart rejects any other `api.replicas` value unless `api.postgresHA.enabled` is set, and it accepts that only for a combined install with `api.db.driver=postgres`, a Secret-backed DSN (`api.db.existingSecret`) and at least two replicas, after the HA-capable image has completed a rollout as a single replica. SQLite (default, production-tested) is single-writer on a RWO volume, and a standalone panel always runs one API process. With the opt-in, replicas share sessions, roll one at a time and sit on different nodes; the database itself still needs its own failover plan. Steps: [API rollout and PostgreSQL availability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#api-rollout-and-postgresql-availability). Game agents talk to the API via Kubernetes Service discovery and automatically reconnect on pod restarts. The API stores game state, audit logs, and administrative data; loss of the API pod does not interrupt active game servers (they remain running and playable).
 - **Game server pods:** Each GameServer pod is stateless application logic (plus ephemeral logs). World data persists on a PVC backed by your StorageClass. Multiple GameServers are independent replicas; loss of one pod does not affect others. Game servers are typically single-replica per instance; replication happens at the instance level, not the pod level.
 - **Ingress controller, load balancer, and DNS:** Provided by your Kubernetes distribution and network provider. Gameplane does not manage these; your infrastructure must provide redundancy (e.g., multi-zone load balancer, multiple ingress replicas, DNS failover).
 
 State database requirements and constraints:
 - **SQLite (default):** Single writer on a RWO PVC. Database file is mutable in place; concurrent writers corrupt it. Backups via restic snapshots. Simpler operational model; suitable for single-operator setups and development.
-- **PostgreSQL (experimental):** An external, separately administered database. Replication, point-in-time recovery, and connection pooling are PostgreSQL-native concerns. Not yet recommended for production: the published api image is built without it, it is exercised by the CI `api (postgres)` job and the PostgreSQL e2e buckets (including `postgres-availability`) but remains experimental, and it does not make multiple API replicas safe.
+- **PostgreSQL (experimental):** An external, separately administered database. Replication, point-in-time recovery, and connection pooling are PostgreSQL-native concerns. The published api image includes the driver. It is exercised by the CI `api (postgres)` job and the PostgreSQL e2e buckets (`postgres-availability`, `postgres-pitr`, `postgres-ha`) but remains experimental. It is the only driver that allows more than one API replica, through `api.postgresHA.enabled`.
 
 Separate cluster-scoped dependencies from application replicas:
 - The operator, API, and sentinel (wake-on-connect) are control-plane components that manage the cluster. They have their own replicas and heartbeat logic.
@@ -96,7 +96,7 @@ Drain or terminate one dependency at a time and measure:
 <DocsQuickReference
   label="HA TEST"
   items={[
-    "Replicate only components documented as replica-safe (Operator 2+; API stays at 1 with either database driver)",
+    "Replicate only components documented as replica-safe (Operator 2+; API 1, or 2+ only with api.postgresHA.enabled on PostgreSQL)",
     "One domain loss (node/zone) leaves edge, control plane, database, storage, and capacity intact",
     "Test leader loss, database crash, ingress restart, and node drain; record RTO/RPO",
   ]}
@@ -111,7 +111,7 @@ Drain or terminate one dependency at a time and measure:
 
 **Multi-node HA cluster:**
 - 2–3 operator replicas spread across nodes (anti-affinity).
-- A single API replica; PostgreSQL (experimental) is optional and does not make extra API replicas safe.
+- A single API replica, or two or more on PostgreSQL (experimental) with `api.postgresHA.enabled`.
 - StorageClass backed by replicated storage (CEPH, cloud provider block, etc.).
 - 2+ ingress replicas, multi-zone load balancer.
 - Off-site backup destination.
