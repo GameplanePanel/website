@@ -1,5 +1,5 @@
 ---
-import { GITHUB_URL } from "../config";
+import { DEMO_PATH, GITHUB_URL } from "../config";
 import { withBase } from "../lib/url";
 import Badge from "./Badge.astro";
 import Button from "./Button.astro";
@@ -42,7 +42,7 @@ const links = [
       <Button variant="outline" size="lg" href={GITHUB_URL} class="!px-3" aria-label="GitHub">
         <Icon name="github" class="h-5 w-5" />
       </Button>
-      <Button variant="secondary" disabled>Demo</Button>
+      <Button variant="secondary" href={withBase(DEMO_PATH)}>Demo</Button>
     </div>
 
     <button

@@ -1,5 +1,6 @@
 ---
-import { GITHUB_URL } from "../config";
+import { DEMO_PATH, GITHUB_URL } from "../config";
+import { withBase } from "../lib/url";
 import Button from "./Button.astro";
 import Icon from "./Icon.astro";
 ---
@@ -13,7 +14,7 @@ import Icon from "./Icon.astro";
       <Icon name="github" class="h-5 w-5 md:h-6 md:w-6" />
       GitHub
     </Button>
-    <Button variant="outline" size="lg" disabled>
+    <Button variant="outline" size="lg" href={withBase(DEMO_PATH)}>
       <Icon name="play" class="h-5 w-5 md:h-6 md:w-6" />
       Demo
     </Button>

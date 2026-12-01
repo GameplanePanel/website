@@ -28,6 +28,22 @@ jobs:
       - run: npm run check
       - run: npm run build
 
+  # Builds the dashboard demo from demo/gameplane-ref, as the deploy does.
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - run: scripts/build-demo.sh
+
   devcontainer:
     strategy:
       fail-fast: false

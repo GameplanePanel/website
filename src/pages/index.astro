@@ -7,7 +7,7 @@ import Icon from "../components/Icon.astro";
 import ScreenshotFrame from "../components/ScreenshotFrame.astro";
 import SectionHeader from "../components/SectionHeader.astro";
 import Terminal from "../components/Terminal.astro";
-import { GITHUB_URL, VERSION } from "../config";
+import { DEMO_PATH, GITHUB_URL, VERSION } from "../config";
 import { withBase } from "../lib/url";
 import serversScreenshot from "../assets/screenshots/servers.png";
 
@@ -98,7 +98,7 @@ const features = [
           <Icon name="github" class="h-5 w-5 md:h-6 md:w-6" />
           GitHub
         </Button>
-        <Button variant="outline" size="lg" disabled>
+        <Button variant="outline" size="lg" href={withBase(DEMO_PATH)}>
           <Icon name="play" class="h-5 w-5 md:h-6 md:w-6" />
           Demo
         </Button>
