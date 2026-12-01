@@ -65,6 +65,8 @@ Unsafe archives are refused with a plain reason, and nothing is written to the s
 | `backups.uploadStagingStorageClass` | empty | StorageClass for the staging volume. Empty uses the cluster's default StorageClass. With neither, uploads are refused before the server stops, and the message names this value. |
 | `backups.maxConcurrentExports` | `3` | Downloads that can run at once in one namespace. |
 | `backups.exportTTL` | `1h` | Longest time one download can run. |
+| `backups.preRestoreRecoveryPoint.enabled` | `true` | Next release. Take a safety backup into the server's backup repository before a restore overwrites it, including an upload restore when a repository exists. |
+| `backups.preRestoreRecoveryPoint.keepDays` | `7` | Next release. Days a safety backup is kept before it is removed. `0` keeps them; allowed range 0 to 3650. |
 
 Each download is a `BackupExport` resource (`backupexports.gameplane.local`, short name `bkx`) that the operator turns into a worker Pod.
 
