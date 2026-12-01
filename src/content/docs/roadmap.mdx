@@ -16,7 +16,7 @@ import { VERSION } from "../../config";
 ## Current release
 
 - **Version:** {VERSION} (pre-v1), released 2026-11-10. See the [changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md).
-- **What works today:** see the [README](https://github.com/GameplanePanel/Gameplane/blob/master/README.md) and the [architecture overview](./architecture/).
+- **What works today:** see the [README](https://github.com/GameplanePanel/Gameplane/blob/master/README.md) and the [architecture overview](../architecture/).
 
 <DocsCallout icon="check" title="Pre-v1 status, as of 2026-11-10">
   The CRDs, operator, API, agent, and dashboard are feature-complete for the v1 scope and stabilized for external testing, but the project is not yet recommended for unattended production. This page tracks what stands between v0.4 and a v1 GA release.
@@ -46,7 +46,7 @@ It is a living document: items move out of it as they ship, and anything discove
 - Upgrade-note behaviour changes: telemetry is on by default for new installs after a first-login notice; installs with a saved basic toggle start sending to the default receiver after upgrade; an empty `api.telemetry.endpoint` means the project default receiver; the receiver `/metrics` moved to `:8081` and needs the dashboard token; the bundled receiver stores data on a PVC by default; receiver `DASHBOARD_TOKEN` must be at least 32 characters ([changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)).
 - Breaking: selected-cluster module and template grants need a cluster-wide grant for remote catalogs ([changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)).
 - Language selection and community language packs (spec 019): dashboard language per account with an admin instance default, shared language packs, and a per-destination notification language ([changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)). Follow-ups are listed under In progress.
-- Feature catalog: the [Features](./features/) page lists every capability with its maturity and default, mirroring `FEATURES.md` in the main repo, and a CI check keeps the two in step (spec 024, PR #703).
+- Feature catalog: the [Features](../features/) page lists every capability with its maturity and default, mirroring `FEATURES.md` in the main repo, and a CI check keeps the two in step (spec 024, PR #703).
 
 ### Shipped in v0.3.0
 
@@ -81,7 +81,7 @@ optional location filters; selection remains in node inventory administration.
 Server operations retain their own cluster and namespace. Pod logs and PTY
 WebSockets use that cluster's Kubernetes API.
 
-The [optional private agent gateway](./remote-agent-gateway/) supports RCON,
+The [optional private agent gateway](../remote-agent-gateway/) supports RCON,
 game-file logs, file/player operations, module actions and agent-based mods.
 Remote capture downloads and cleanup bind files to GameServer and NetworkCapture
 UIDs. Registry browsing, modpacks and ID-list configuration use the selected
@@ -129,7 +129,7 @@ append-only record of last resort such an attacker cannot retroactively alter.
 An HMAC-keyed chain (key held outside the database) would close that
 remaining gap and is a candidate future hardening, not yet implemented.
 
-Threat-model context lives in [`security.md`](./security/).
+Threat-model context lives in [`security.md`](../security/).
 
 #### Upgrade testing (`e2e upgrade` bucket) (shipped v0.2.0-beta.8)
 
@@ -150,7 +150,7 @@ pass as the schema evolves.
 This closes the CRD-upgrade caveat as a *tested* path rather than a documented
 one. Note the caveat's own docs were stale and are corrected: the chart's
 `crds.autoApply` pre-upgrade hook has been applying CRDs automatically for a
-while, but [`install.md`](./installation/) still told users to run
+while, but [`install.md`](../installation/) still told users to run
 `kubectl apply` by hand.
 
 Not yet covered: upgrades skipping several releases at once, and Postgres [experimental].
@@ -231,7 +231,7 @@ it on a genuine connection attempt. Opt-in per server via `spec.idle.wakeOnConne
 - Costs one small pod per sleeping server, which is why it is opt-in.
 
 **Honest limitations:** Only Minecraft and Terraria get real parsing; tModLoader
-also declares the Terraria parser. The other 26 of the 29 catalog modules use the
+also declares the Terraria parser. The other 27 of the 30 catalog modules use the
 `generic` default (they hold no connection to parse), and hostport is asymmetric as described.
 
 #### Read-only MCP server (PR #105) (shipped v0.2.0-beta.6)
@@ -257,7 +257,7 @@ out of band — all by digest with the provisioned `COSIGN_PRIVATE_KEY`, all
 recording their signatures in the public Rekor transparency log, and all
 fail-closed when the key is absent. The operator's verify path remains
 offline/keyed, preserving air-gapped functionality. See
-[Signing official bundles](./module-authoring/).
+[Signing official bundles](../module-authoring/).
 
 #### Hermetic module images (gameplane-module#35, docs in #178) (shipped v0.2.0-beta.8)
 
@@ -272,7 +272,7 @@ survives only where drift is the user's explicit, labelled choice. The
 module repo's `validate.py` enforces the rule (`spec.image` and any
 `default: true` entry are an error if unpinned, with a `# gameplane:floating`
 opt-out), and a monthly workflow refreshes the pins. Authoring rules live in
-[Pinning images by digest](./module-authoring/).
+[Pinning images by digest](../module-authoring/).
 
 ---
 
@@ -283,7 +283,7 @@ Status as of 2026-11-11. Task counts come from each spec's `tasks.md`.
 - **Spec 002, Nuclear Option module and load-balancer IP pool override** (`specs/002-nuclear-option-ip-pool/`): 136 of 143 tasks done. Blocked: the server does not bind UDP 7777, so no join client can be built until a real-client packet capture documents the handshake (maintainer decision, 2026-10-11). Unblocked by: that packet capture. The join test, its bucket and the coverage row wait on it.
 - **Spec 009, code scanning remediation and Dependabot** (`specs/009-remediate-security-dependabot/`): 80 of 82 tasks done. Blocked: TypeScript 7 is blocked because the `@typescript-eslint` peer range stops before TypeScript 7, and ESLint 10 is blocked because `eslint-plugin-react` does not accept `^10`. Unblocked by: a `@typescript-eslint` release that accepts TypeScript 7 (then T055/T056 and PR #272), and an `eslint-plugin-react` release that accepts `^10` (then PR #386, and #387 if open).
 - **Spec 013, expand test coverage** (`specs/done_013-expand-test-coverage/`): done. All 62 tasks complete; archived.
-- **Spec 019, app localization and community language packs** (`specs/019-localization-language-packs/`): shipped in v0.4.0 (PR #668 is on `master`). 102 of 105 tasks done. Open: T080, the French Reviewers group and reviewer rules; T103, the quickstart run against a `make dev-up` cluster; T105, the archive to `done_019` after every task is complete or withdrawn and the PR is merged.
+- **Spec 019, app localization and community language packs** (`specs/done_019-localization-language-packs/`): done. All 105 tasks complete; shipped in v0.4.0 (PR #668), with the French pack in PR #745 and the Weblate setup in PR #849, then archived.
 - **Spec 021, edit game configuration from server Settings** (`specs/done_021-settings-game-config/`): done. All 24 tasks complete; merged in PR #568 and PR #652, then archived.
 - **Spec 022, default telemetry destination, extended telemetry and telemetry dashboard** (`specs/done_022-default-telemetry-dashboard/`): done. All 126 tasks complete, including the 2026-10-14 version-trend amendment (Phase 11 of its `tasks.md`); archived.
 - **Spec 023, change-based test selection** (`specs/023-change-based-test-selection/`): 51 of 52 tasks done. The open task is T052, which measures median runner-minutes after 30 merged PRs. No blocker is named.
@@ -376,15 +376,37 @@ has no controls of its own: OIDC providers are already managed under Admin
 Settings → Authentication (see [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md)), or through
 the `api.oidc.*` Helm values. The tab's own UI is tracked for v1.1.
 
+### Security hardening after v1 (planned)
+
+Two known limits are documented today and stay as they are for v1. Both come
+from the 2026-11-30 external review and are tracked here for the releases
+after v1.
+
+- **Separate the game process from the agent.** A game container and its
+  agent run in one Pod with a shared process namespace, which the agent's
+  metrics collection relies on. Only the agent holds a Kubernetes token, but
+  a compromised game process can still reach the agent through `/proc`,
+  matching user IDs and shared files, so the Pod is one trust boundary (see
+  [Pod security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#pod-security)). The work is a metrics design
+  that does not need the shared process namespace, so the two containers can
+  be separated, and an optional sandboxed runtime or dedicated nodes for
+  servers that do not trust each other. It needs its own spec.
+- **Keyed audit chain.** The audit hash chain is unkeyed, so an attacker who
+  can write to the database can rebuild it. Chaining with an HMAC key held
+  outside the database, in a Secret the API reads and never writes, would
+  close that gap (see [Audit log integrity](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#audit-log-integrity)).
+  Until then the external sinks (stdout, webhook, S3) are the tamper-proof
+  record.
+
 ### Game module template specifications (planned)
 
 Constitution IV requires a `specs.md` file per game module documenting the
 template's authoring and configuration — the game module itself, not its
 join-protocol wire format. Those specification files belong in the
-`gameplane-module` submodule repo (e.g., `modules/minecraft-java/specs.md`),
+`GameplanePanel/module` submodule repo (e.g., `modules/minecraft-java/specs.md`),
 are tracked there in the module repository rather than in this main repo, and
-are a known incomplete item for v1. As of 2026-10-14, 26 of the 29 modules have
-a `specs.md`; `enshrouded`, `minecraft-java` and `v-rising` do not yet. See the
+are a known incomplete item for v1. As of 2026-11-28, 28 of the 30 modules have
+a `specs.md`; `enshrouded` and `v-rising` do not yet. See the
 module submodule's project board for status.
 
 ---
@@ -410,8 +432,9 @@ canonical per-module status:
   wire-protocol formats, each with a named unblocking artifact (packet capture,
   reverse-engineering session, or anti-cheat analysis). They are candidates for
   future protocol work once documentation becomes available.
-- **2 modules** are permanently out-of-scope-by-design due to architectural
+- **3 modules** are permanently out-of-scope-by-design due to architectural
   constraints (`valheim` routes through Steam Datagram Relay;
-  `dayz` requires BattlEye anti-cheat validation before join completion).
+  `dayz` requires BattlEye anti-cheat validation before join completion;
+  `minecraft-proxy` only forwards logins to a backend server, so it has no join test of its own).
 
-Total: 29 modules.
+Total: 30 modules.

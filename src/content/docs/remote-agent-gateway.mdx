@@ -48,7 +48,7 @@ flowchart LR
 
 ## Prepare the remote cluster
 
-Use matching API, operator and agent versions in the remote cluster. The gateway runs the API image's `gateway` subcommand under a dedicated ServiceAccount with read-only `get` access to GameServers, NetworkCaptures and Services in its configured namespaces. It has no database and no user login.
+Use matching API, operator and agent versions in the remote cluster. The gateway runs the API image's `gateway` subcommand under a dedicated ServiceAccount with read-only `get` access to GameServers, NetworkCaptures, Backups, BackupExports and Services in its configured namespaces. It has no database and no user login.
 
 Create these Secrets in the chart release namespace before enabling the gateway:
 
@@ -88,9 +88,12 @@ gateway:
     apiServerCIDRs: [10.96.0.1/32, 10.0.0.10/32]
 ```
 
+For a source checkout, build the checkout images and set `registry` and `tag` as described in [Install from a source checkout](../installation/#install-from-a-source-checkout-next-release).
+
 ```sh
 helm upgrade --install gameplane ./charts/gameplane \
   --namespace gameplane-system --create-namespace \
+  --set-string "image.registry=$registry" --set-string "image.tag=$tag" \
   --values gateway-values.yaml
 ```
 

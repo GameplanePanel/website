@@ -20,9 +20,62 @@ Production clusters require explicitly tested version tuples.
 | Component | Supported | Baseline | Notes |
 |---|---|---|---|
 | Gameplane / chart | Pinned release | Matching | Chart, images, CRDs, and DB schema travel together. |
-| Kubernetes | 1.30+ | Required | Use an explicitly tested version tuple for production. |
+| Kubernetes | 1.30+ | Required | Needs ValidatingAdmissionPolicy and Pod Security admission. CI runs Kind clusters (end-to-end) and Kubernetes 1.36 control-plane binaries (envtest). Use an explicitly tested version tuple for production. |
 | Helm | 3.13+ | Required | OCI chart installation and rendering baseline. |
-| StorageClass | Supported CSI | Default or named | Access mode, expansion, topology, and reclaim must be known. |
+| StorageClass | Supported CSI | Default or named | Needs a default StorageClass with ReadWriteOnce volumes. Access mode, expansion, topology, and reclaim must be known. CI uses Kind's local-path provisioner. |
+| Pod Security admission | Restricted level | Policy version v1.34 (`podSecurity.version`) | The pinned policy version is the one CI tests. |
+| CPU architecture | amd64 or arm64 | Both | Every release image is a two-platform index. |
+| Network policy | A plugin that enforces NetworkPolicy | Optional | Needed for the isolation the chart renders. CI tests it with Cilium. The other suites run on kindnet, which does not enforce NetworkPolicy. |
+| CSI volume snapshots | Optional | Not in the default suites | Only needed for the `volume-snapshot` backup strategy. |
+| Ingress controller | Optional | ingress-nginx | The chart's annotations and the upload and share-link Ingresses are written for ingress-nginx. Other controllers can route the dashboard, but the nginx-specific annotations (body size, timeouts, rate limits, access-log suppression for share links) have no effect. Set the equivalents yourself. See [Ingress and TLS access](../ingress-tls-access/). |
+| Load balancer address pools | Optional | MetalLB or Cilium LB IPAM | CI tests MetalLB. |
+
+## Database
+
+| Driver | Status | Tested in CI | API replicas |
+|---|---|---|---|
+| SQLite (default) | Production-tested | Every API and end-to-end suite | Exactly 1 |
+| PostgreSQL | Experimental | PostgreSQL 17: database tests, the auth, roles and RBAC end-to-end buckets, and the `postgres-availability`, `postgres-pitr` and `postgres-ha` buckets | 1, or 2 and more with `api.postgresHA.enabled` on a combined install |
+
+The release API image contains both drivers. For the conditions that allow more than one API replica, see [Database configuration](../database-configuration/). A standalone panel always runs one API process.
+
+## Component compatibility
+
+One release is one set. The chart, its images, the CRDs and the database schema carry the same version, and the chart's `appVersion` pins the images.
+
+| Combination | Supported |
+|---|---|
+| Chart, operator, API, web and agent of the same release | Yes. This is the only combination CI runs. |
+| A GameTemplate that pins an older agent image | Works for existing features. Newer features that need agent support (for example per-server disk usage) stay unavailable until the pin is updated. |
+| Central panel and remote operators, gateways and agents | Keep them on the same release. Upgrade the remote operators, gateways and agents to the version of the panel. See [Standalone panel](../standalone-panel/). |
+| CRDs older than the operator | Not supported. The chart's pre-upgrade hook applies the CRDs. If you manage CRDs yourself, apply them before the operator starts. See [Upgrades and migrations](../upgrades-migrations/). |
+| Database schema newer than the API (a downgrade) | Not supported. Migrations only move forward. The API refuses to start when `schema_migrations` records a migration its binary does not ship (binaries from this release on). Restore a database backup taken before the upgrade. `--allow-newer-schema` (`GAMEPLANE_ALLOW_NEWER_SCHEMA=true`) starts the API anyway for an emergency rollback. The older API then runs against a schema it does not understand. See [API database migrations](https://github.com/GameplanePanel/Gameplane/blob/master/api/internal/db/migrations/README.md#newer-schemas-downgrades). |
+| Official modules and the chart | The default OCI module source serves the module versions published for this release line. A module can set `gameplaneMinVersion`, and an older operator refuses to install it. |
+
+CRDs are served as `gameplane.local/v1alpha1`. A field can still change between releases while the project is before v1. Breaking changes are marked `Breaking:` in the [changelog](../changelog/).
+
+## Upgrade paths
+
+| Path | Status |
+|---|---|
+| From the previous published release to the current one | Tested end to end on amd64 and arm64, with a populated SQLite database and a running server |
+| Skipping one or more releases | Not tested. Upgrade one release at a time. |
+| A PostgreSQL install from a previous release | Not tested as an upgrade. The PostgreSQL buckets run on the current chart only. |
+| Downgrade or `helm rollback` across a schema change | Not supported. The API refuses a newer schema unless `--allow-newer-schema` is set (see the component compatibility table). |
+
+Details: [Upgrades and migrations](../upgrades-migrations/).
+
+## Images the operator starts
+
+The operator starts these images. Mirror all three for air-gapped installs (see [Air-gapped installation](../air-gapped-installation/)).
+
+| Image | Default | Value |
+|---|---|---|
+| Backup, restore and prune workers | `restic/restic:0.19.1` | `operator.resticImage` |
+| Config initializer | `busybox:1.38.0` | `operator.configInitImage` |
+| CRD apply hook | `registry.k8s.io/kubectl:v1.36.3` | `crds.autoApply.image` |
+
+A replacement restic image must provide the restic CLI with `snapshots --retry-lock`.
 
 ## Developer and contract versions
 
@@ -31,9 +84,12 @@ Baseline tool versions for building, extending, and testing Gameplane.
 | Component | Supported | Baseline | Notes |
 |---|---|---|---|
 | Go | 1.27+ | Repo / CI | All Go modules share the workspace baseline. |
-| Node.js | 22.12+ | Web + website | Lockfile install is the supported path. |
+| Node.js | 22.12+ | Web + website | Lockfile install is the supported path. CI and the dev containers use Node 24, pinned in `.devcontainer/versions.toml`. |
 | oras | ≥ 1.2 | Module tooling | Builds and pushes OCI module bundles. |
+| kind | Pinned release | Local and CI clusters | The version is pinned in `.devcontainer/versions.toml`. |
 | CRD / API | v1alpha1 | gameplane.local | Breaking field changes require version planning. |
+
+`.devcontainer/versions.toml` is the single place these tool versions are pinned. See [Contributing](../contributing/).
 
 <DocsCallout icon="info" title="Record version tuples, never infer support.">
   Document the complete Helm release version, all image digests, CRD group version, database schema version, and the Kubernetes version tuple. These travel together and must be recorded for audit and rollback purposes.
@@ -43,8 +99,8 @@ Baseline tool versions for building, extending, and testing Gameplane.
 
 Gameplane follows semantic versioning. Beta releases (`v0.x.0-betaY`) include significant features and are suitable for testing and non-critical deployments. Stable releases (`v1.0.0+`) are production-ready with long-term support.
 
-**Current release:** v0.4.0 (latest published, pre-v1)  
-**Unreleased:** changes since v0.4.0 are listed in the `[Unreleased]` section of [CHANGELOG.md](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)
+**Current release:** v0.5.0 (latest published, pre-v1)  
+**Unreleased:** changes since v0.5.0 are listed in the `[Unreleased]` section of [CHANGELOG.md](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)
 
 Deprecation notices for upcoming major or breaking changes appear in release notes and this reference page.
 

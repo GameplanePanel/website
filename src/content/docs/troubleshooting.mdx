@@ -22,6 +22,15 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 Start with desired spec and observed status, then correlate events, workload state, component logs, audit records, and recent changes.
 
+The commands below assume the default namespaces: `gameplane-system` for the panel and `gameplane-games` for servers. Run them before you change anything, because later retries often hide the first error.
+
+```sh
+kubectl -n gameplane-games get gameserver <server> -o yaml > server.yaml
+kubectl -n gameplane-games get events --sort-by=.lastTimestamp > events.txt
+kubectl -n gameplane-system logs deploy/gameplane-operator --since=1h > operator.log
+kubectl -n gameplane-system logs deploy/gameplane-api --since=1h > api.log
+```
+
 <DocsSectionList
   items={[
     { icon: "check", label: "Record timestamps", text: "Record exact timestamps and timezone for every exported source." },
@@ -43,9 +52,126 @@ Classify the symptom before choosing a runbook: Pending, image pull, crash loop,
   ]}
 />
 
+## Branch runbooks
+
+Start from what you see, follow the tree to a branch, and run the checks in that branch's section.
+
+```mermaid
+flowchart TD
+  start["What is wrong?"] --> panel{"Can you open the dashboard and sign in?"}
+  panel -- "Page does not load" --> p1["Panel is unreachable"]
+  panel -- "Sign-in fails or loops" --> p2["Cannot sign in"]
+  panel -- yes --> server{"Is the server Running?"}
+  server -- "Pending" --> s1["Server stays Pending"]
+  server -- "Starting for a long time" --> s2["Server stays Starting"]
+  server -- "Failed or restarting" --> s3["Server fails or crashes"]
+  server -- yes --> use{"What does not work?"}
+  use -- "Players cannot connect" --> u1["Players cannot connect"]
+  use -- "Console, files or metrics are empty" --> u2["Console, files or status missing"]
+  use -- "Backup or restore fails" --> u3["Backup or restore fails"]
+  use -- "A game is missing from the catalog" --> u4["Module catalog problems"]
+  start --> upg["A helm upgrade failed"] --> u5["Upgrade fails"]
+```
+
+### Panel is unreachable
+
+1. `kubectl -n gameplane-system get pods`. All of `gameplane-api`, `gameplane-web` and `gameplane-operator` should be Running and Ready.
+2. API Pod not Ready: its readiness probe checks the database. Run `kubectl -n gameplane-system describe pod -l app.kubernetes.io/name=gameplane-api` and read the API log. With PostgreSQL, check the database and the DSN Secret. See [installation](../installation/) and [database outage](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-outage).
+3. API Pod Pending: its data volume could not be bound. Run `kubectl -n gameplane-system get pvc`.
+4. Pods are healthy but the page does not load: run `kubectl -n gameplane-system get ingress` and check that the host matches `ingress.host`, that the ingress class exists in your cluster, and that the TLS Secret `gameplane-tls` exists when `ingress.tls` is on.
+
+Games keep running while the panel is down.
+
+### Cannot sign in
+
+- Sign-in succeeds, then the login page comes back: the session cookie is `Secure`. Use HTTPS, or `localhost` on your own machine.
+- "Invalid credentials" for an account you know: the message is the same for a wrong password and an unknown user, on purpose. Reset the password with `bootstrap-admin --force` (see [installation](../installation/)).
+- Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).
+- OIDC sign-in fails or local login was turned off: see the lockout guard and break-glass section in [security](../security/) and [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md).
+- Signed in, but a server or action is missing: the role is bound in another namespace or lacks the permission. See [users, authentication and RBAC](../users-auth-rbac/).
+
+### Server stays Pending
+
+Run `kubectl -n gameplane-games describe pod <server>-0` and read the events at the bottom. The same events appear on the server's **Events** tab.
+
+- `FailedScheduling` with insufficient CPU or memory: no node has room for the requests. Lower the server's resources, free capacity or add a node. See [sizing](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md).
+- `FailedScheduling` with a node selector or taint: a game worker policy is set and no labeled, tainted worker matches. See [management workers](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#management-workers).
+- `PVCProvisioningFailed`, or the PVC stays Pending: the StorageClass does not exist or cannot provision. Run `kubectl -n gameplane-games get pvc` and check `operator.gameDataStorage.storageClassName`.
+- `exceeded quota` on the StatefulSet: the namespace quota is used up. See [tenant namespace quotas](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#tenant-namespace-quotas).
+- No Pod at all, and the `SecurityAllowed` condition is False: the template is refused under Restricted pod security (no numeric user, Hostport exposure, or a root override that is not allowed). See [pod security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#pod-security) and [server security overrides](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#server-security-overrides).
+- No Pod at all, and the `PortAllocation` condition is False: the port pool has no free port. See [server networking and tunnels](../server-networking-tunnels/).
+
+### Server stays Starting
+
+1. Read the game's own output on the **Logs** tab, or run `kubectl -n gameplane-games logs <server>-0 --all-containers`.
+2. The game is downloading files and the log shows timeouts: with NetworkPolicies on, game Pods may reach only public addresses on ports 80 and 443 (`networkPolicies.gameEgress`). A download from another port or from a private address is blocked. With `gameEgress.enabled: false`, every download is blocked until you add a policy.
+3. `ImagePullBackOff`: the image name is wrong, the registry needs a pull Secret, or the cluster cannot reach the registry.
+4. The first start of a large game can take many minutes while it downloads its server files. Compare with the module's README before you assume a fault.
+5. A modpack is installing: check the `ModpackReady` condition.
+
+### Server fails or crashes
+
+1. Run `kubectl -n gameplane-games describe pod <server>-0`. `OOMKilled` means the game reached its memory limit: raise it on the server's Resources tab.
+2. A crash loop with permission errors on `/data` after enabling Restricted pod security or changing the run-as user: the files belong to another user. See [server security overrides](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#server-security-overrides).
+3. A crash right after a mod or config change: undo it in the file manager, or restore the last backup. See [backups and recovery](../backups-recovery/).
+4. Phase `Failed` with a message on the server's Overview: the message names the object the operator could not create. Run `kubectl -n gameplane-games get gameserver <server> -o jsonpath='{.status.conditions}'`.
+
+### Players cannot connect
+
+1. Check the expose mode. The default is `ClusterIP`, which is reachable only inside the cluster. Use `NodePort`, `LoadBalancer`, or a tunnel. See [server networking and tunnels](../server-networking-tunnels/).
+2. Use the address and port from the server's Overview. A NodePort is a high port on the node, not the game's usual port.
+3. `LoadBalancer` with no address: read the `AddressAssignment` condition.
+4. Check the path outside the cluster: firewall, router port forward, and the protocol. Many games use UDP.
+5. With a tunnel, check [relay health](https://github.com/GameplanePanel/Gameplane/blob/master/docs/relay-health.md). A sleeping server that does not wake when a player connects: see [wake qualification](https://github.com/GameplanePanel/Gameplane/blob/master/docs/wake-qualification.md).
+
+`kubectl port-forward` skips NetworkPolicy, so a connection that works through it does not prove that players can connect.
+
+### Console, files or status missing
+
+The dashboard reaches a server through its agent sidecar.
+
+1. Run `kubectl -n gameplane-games get pod <server>-0`. Both containers must be ready. Read the agent's log with `-c agent`.
+2. The status is stale, or the server looks offline while the game runs: the agent reports its heartbeat to the Kubernetes API server. If the API server has a public address and the chart was rendered offline (`helm template`, Argo CD), set `networkPolicies.apiServerCIDRs`.
+3. The console connects and shows nothing: the game has no RCON or console protocol configured, or its RCON password changed. See the module's README.
+4. On a registered remote cluster, files and console need the gateway. See [remote agent gateway](../remote-agent-gateway/).
+5. Disk usage is the same on every server: an old agent image is pinned. See [upgrading agents](../installation/).
+
+### Backup or restore fails
+
+Open the backup in the dashboard, or run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`.
+
+- Repository Secret not found, or a key missing: the Secret named in `repoRef` needs the keys `repo` and `password`, in the server's namespace.
+- The Job runs and times out connecting: backup Pods may reach only the ports in `networkPolicies.backupEgress` (443 and 22 by default). Add your repository's port.
+- `permission denied` on a file: the backup worker cannot read a file that only the game's user may read. Check the ownership of the server's files.
+- Job Pod Pending: no capacity or no quota for the worker. See [backup resources](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#overrides-and-upgrades).
+- Backup succeeded but `Consistency` is False: the copy was taken while the game wrote to several volumes. See [backup consistency](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage).
+- Restore failed and the server stays stopped: the data may be partly replaced. Check it, or run the restore again, before you start the server.
+- Upload refused: the file is larger than `backups.maxUploadSize`, there is no StorageClass for the staging volume, or the archive failed a safety check. The message names which. See [backup archives](../backup-archives/).
+
+Who may run which operation at the same time is described in [shared operation ownership](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#shared-operation-ownership).
+
+### Module catalog problems
+
+1. Run `kubectl -n gameplane-system get modulesources` and read the `Synced` and `Ready` conditions of the source.
+2. A source with signature verification on refuses every bundle without a valid signature. Check the public key in `spec.verify`.
+3. The operator refuses link-local and metadata addresses for git and HTTP sources. See [module supply chain](../security/).
+4. A Module that is `Failed` with `DigestMismatch` or `VersionUnavailable` points at content that changed or was removed. See [module authoring](../module-authoring/).
+
+### Upgrade fails
+
+| What you see | Cause and fix |
+| --- | --- |
+| A nil or missing value error | `--reuse-values` skips defaults of new keys. Run again with `--reset-then-reuse-values`, or pass your values file with `-f`. See [installation](../installation/). |
+| A message that starts with "First upgrade at api.replicas=1" or "Wait for the HA-capable PostgreSQL singleton rollout" | PostgreSQL high availability is enabled in two steps. See [high availability](../high-availability/). |
+| "api requires api.replicas=1 unless native PostgreSQL HA is enabled" | More than one API replica needs `api.postgresHA.enabled`. |
+| The CRD apply hook Job fails | The cluster cannot pull `crds.autoApply.image`, or the hook cannot be scheduled. See the Helm CRD caveat in [installation](../installation/). |
+| Game Pods restart after the upgrade | A change to the generated Pod template rolls each server once. The release notes say when this happens. |
+
 ## Escalate with context
 
 When local checks are exhausted, share a minimal reproducible case without secrets, tokens, world data, or player information.
+
+Include the Gameplane version, the Kubernetes distribution and version, what you expected, what happened, and the evidence from the top of this page. Remove passwords, tokens, kubeconfigs, addresses you do not want public, and player names first. Report a suspected security problem privately, as described in [SECURITY.md](https://github.com/GameplanePanel/Gameplane/blob/master/SECURITY.md).
 
 <DocsQuickReference
   label="TRIAGE ORDER"

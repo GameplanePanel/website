@@ -39,6 +39,14 @@ Local accounts with argon2id hashing, or OIDC (Keycloak, Google, GitHub) with JW
 
 Permission-based RBAC with admin/operator/viewer roles, scoped per namespace or cluster-wide. Registering a cluster grants no user access by itself: remote access uses supplemental per-cluster grants, and a global union of permission names never authorizes a row in another cluster. Admin-level permissions (`users:manage`, `roles:manage`, `config:manage`, `cluster:manage`) can be granted, or the accounts that hold them edited, only by a holder of the `*` wildcard (v0.4.0). Module and template catalogs need a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
 
+### Owner-only operations (next release)
+
+Transfer, wipe, delete and collaborator list edits are owner-only operations. Only the server's owner or an admin (a role holding `*` in the server's cluster and namespace) can perform them. The namespace `servers:write` permission alone does not grant them. A server with no recorded owner, for example one created with kubectl or GitOps, can be transferred, wiped or deleted only by an admin.
+
+Generic POST and PUT requests never take `metadata.ownerReferences` or `metadata.finalizers` from the client. POST clears them, and PUT keeps the stored values. A client therefore cannot plant a dangling ownerReference that makes the garbage collector delete the object, or a finalizer that blocks its deletion, so the owner-only delete rule cannot be bypassed that way.
+
+The transfer, collaborator-edit and wipe patches are conditional on the server's `resourceVersion` as read by the ownership check. If the server changes in between (for example its ownership is transferred), the API re-reads it.
+
 ## API ↔ Agent
 
 mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material is present.
@@ -46,6 +54,19 @@ mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material
 ## API ↔ remote gateway
 
 In v0.3.0, remote clusters can run an optional [agent gateway](../remote-agent-gateway/). The central API reaches it with a dedicated mTLS identity: separate trust material from the local agent CA, and an exact URI SAN the gateway requires in the client certificate. The central API remains the user-authorization authority, so a trusted client certificate grants delegated access to the gateway's allowlisted agent operations only. It is not a user credential, so keep its private key restricted to the central API workload. The gateway exposes only allowlisted operations in its configured namespaces, never forwards browser cookies, bearer tokens or CSRF headers, and reaches agents over local agent mTLS on versioned, GameServer-UID-bound routes. Missing or malformed credentials fail closed with no fallback to a same-named local server. Removing trust or permissions blocks new operations but does not immediately end an existing stream; restart the gateway or set `gateway.maxRequestDuration` to bound that window.
+
+## Client IP and trusted proxies (next release)
+
+The API records a client IP for every request. Login rate limiting (per-IP caps) and audit records key on it. The IP comes from the TCP peer. The `X-Forwarded-For` header is used only when that peer is a trusted proxy. Trusted proxies are set with `api.trustedProxies`, which defaults to the loopback and private ranges.
+
+The per-IP limiter buckets key on the IPv6 /64 prefix, while IPv4 stays per address. Audit records keep the full address.
+
+A wrong `api.trustedProxies` can record a proxy instead of the client in audit logs, or put legitimate users behind one proxy address in a single rate-limit bucket. For example, to trust one ingress proxy at `203.0.113.1`:
+
+```yaml
+api:
+  trustedProxies: "203.0.113.1/32"
+```
 
 ## Pre-release hardening (v0.4.0)
 
@@ -65,13 +86,73 @@ The v0.4.0 hardening pass (PR #862) closed the following gaps. The complete mode
 - Standalone encryption keys are kept outside database volumes, with fail-closed file-access checks, read-only provisioned custody and authenticated transactional rotation. Database backups and key backups need separate access policies, and recovery requires the matching key. See [standalone storage and recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#storage-and-recovery).
 - Standalone connections require verified TLS, reject unsafe destinations at dial time, and bound finite responses, watch frames and retained observations. Private networks stay reachable unless `GAMEPLANE_REMOTE_ALLOWED_CIDRS` (Compose) or `api.remoteAllowedCIDRs` (Helm) restricts the workload API and gateway destinations.
 
+## Share links
+
+Share links grant unauthenticated, token-bearing access to a single GameServer's status and connection address, optionally with permission to wake it. Because they are unauthenticated, their security rests on the token being hard to guess and hard to recover if the database or a backup leaks.
+
+Anyone with a valid link can see the panel's configured instance name, the server name, and the description entered in the server's **Settings → General**. When the server is online, the page shows its published connection address and available player count. A configured server or template hostname appears with its game port when the operator publishes it.
+
+The server owner can change an active link's **Can start** permission under **Settings → Share links**. Use the **Link ID** shown at creation to identify its row later. Enabling wake access lets anyone who already has that URL wake the server from idle sleep. Disabling it removes that permission on the next request. The URL and expiry stay the same.
+
+## Hardened hosting profile (next release)
+
+The chart defaults suit a homelab, where one admin owns the cluster and every game server on it. They are not the settings for a shared cluster whose tenants do not trust each other. The [hardened hosting values file](https://github.com/GameplanePanel/Gameplane/blob/master/charts/gameplane/examples/hardened-hosting-values.yaml) collects the stricter choices in one values file. Copy it, replace every placeholder address, and pass it with `-f`.
+
+| Setting | Homelab default | Hardened profile | Why |
+| --- | --- | --- | --- |
+| `networkPolicies.strict` | `false` | `true` | Fails closed unless real kubelet and API server addresses are given. |
+| `networkPolicies.tenantIsolation` | `false` | `true` | Baseline policies per tenant namespace, with no cross-tenant traffic. |
+| `networkPolicies.gameEgress.enabled` | `true` | `false` | Game pods get no general egress; approved destinations are opened explicitly. |
+| `operator.gameNamespaces` | `[]` | one namespace per tenant | Separate quotas, Secrets and policies per tenant. |
+| `api.trustedProxies` | every private range | the ingress controller's range | See Client IP and trusted proxies above. |
+| `operator.allowedImageRegistries` | `[]` (any registry) | an approved list | Limits where an admin's image override may pull from. |
+| `image.digests` | `{}` (tags) | the release's `image-digests.yaml` | See Released images below. |
+| `api.telemetry.enabled` | `true` | `false` | Hard off for privacy-sensitive hosting. |
+
+Signature verification of the official module and theme catalogs is on by default in every profile. The profile does not change the shared process namespace between a game container and its agent. For tenants that must not be able to affect each other even after a game process is compromised, run their servers on separate nodes or separate clusters.
+
 ## Steam display names
 
-With `api.steam.apiKeySecretRef.name` set, the API looks up public display names for Steam IDs in player lists. The key is read from the environment, is never logged and is never sent to the browser. Lookups leave only from the API pod. A display name is for display only: kick, ban and unban key on the Steam ID. Without a key, or when Steam is unreachable, player lists show raw Steam IDs.
+With `api.steam.apiKeySecretRef.name` set, the API looks up public display names for Steam IDs in player lists. The key is read from the environment, is never logged and is never sent to the browser. Lookups leave only from the API pod. A display name is for display only: kick, ban and unban key on the Steam ID. Without a key, or when Steam is unreachable, player lists show raw Steam IDs. Each lookup has a per-request budget of 2 seconds by default (next release), set by `GAMEPLANE_STEAM_TIMEOUT`. A timed-out call falls back to raw Steam IDs the same way, and the lookup never blocks or fails the player list.
 
 ## Telemetry
 
 Usage reports are pseudonymous and carry a fixed set of fields; see [platform settings and telemetry](../platform-settings-telemetry/). Extended reports are signed with Ed25519, using a key derived from a per-install secret and the install ID, so a receiver can refuse forged, stale and replayed reports. Signing does not stop invented installs. The public receiver accepts unauthenticated reports by design and limits them per source. The receiver's dashboard runs on a private port and needs a token of at least 32 characters.
+
+## Module and theme verification (next release)
+
+- **Official sources.** The default `type: oci` source has `defaultModuleSource.oci.verify.enabled` on by default. The operator refuses an official bundle that is not signed by the shipped key. The official theme source (`themes.officialSource.verify.enabled`) is verified by default in the same way.
+- **Offline, keyed checks.** The verification is intentionally offline and keyed, which keeps air-gapped and self-hosted clusters working. Opt-in enforcement of transparency log inclusion is future work.
+- **Digest pinning.** `Module.spec.digest` pins exact bundle content. A moved tag fails the install with `DigestMismatch`.
+- **Third-party sources.** Verification and pinning are opt-in for third-party sources. A source with neither is trusted to serve a `GameTemplate` whose image and command run in your cluster. Only point Gameplane at module sources you trust, and prefer signed, pinned installs for third-party games. Authoring details are in [module authoring](../module-authoring/).
+
+## Released images: digests, SBOM and provenance (next release)
+
+Every image the release workflow publishes is pushed by digest, scanned, signed with the project key and only then tagged, so a release tag always names a signed image. Each release also comes with three things:
+
+- **Digest pinning.** The GitHub release carries `image-digests.yaml`, a values file that sets `image.digests` for every Gameplane image. Passed with `-f`, it makes the chart reference `<registry>/<name>@sha256:…` instead of a tag, so a moved or re-pushed tag cannot change what runs.
+- **SBOM.** Each image index carries an SPDX software bill of materials, the generated inventory of everything inside the image. The hand-written account of why each direct dependency is there is in [dependencies](https://github.com/GameplanePanel/Gameplane/blob/master/docs/dependencies.md).
+- **Build provenance.** Each image index carries a SLSA provenance statement naming the source commit and the workflow that built it.
+
+Check a release before you install it:
+
+```sh
+IMAGE=ghcr.io/gameplanepanel/gameplane/operator
+DIGEST=sha256:…   # from image-digests.yaml
+cosign verify --key signing/cosign.pub "$IMAGE@$DIGEST"
+docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{ json .SBOM }}'
+docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{ json .Provenance }}'
+```
+
+The SBOM and the provenance statement are stored in the image index, under the digest the signature covers, so a passing `cosign verify` on that digest also vouches for them. `:edge` images built from `master` carry the same attachments.
+
+## Live sessions and transfers (next release)
+
+- **Dashboard streams.** Streams for the console, logs, live events and file transfers are re-checked the same way as SFTP sessions. Logout, session expiry, a password reset, a changed role or a removed server grant closes them within about 5 seconds.
+- **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `sftp.idleTimeout`. See [SFTP access](../sftp-access/).
+- **Upload free space.** Uploads are capped by `files.maxUploadSize` and by the volume's free space.
+  - A known-length upload is refused before it writes when it does not fit beside the bytes that other in-flight uploads have reserved.
+  - An upload of unknown length (chunked, which includes every SFTP write) is refused unless the free space beyond those reservations covers a 64 MiB headroom floor (`streamHeadroomBytes`) plus the resume offset. It is aborted mid-copy once that free space falls below the floor. Small files therefore cannot be written to a volume with less than that floor free.
 
 <DocsCallout icon="shield-alert" title="Found a security issue?">
   Report it privately via GitHub Security Advisories rather than a public issue — we'll coordinate

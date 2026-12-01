@@ -73,6 +73,12 @@ sequenceDiagram
   end
 ```
 
+### Backup data size (next release)
+
+Each backup records the size of the data it holds in `status.dataSize`, in bytes. For a restic backup this is the data restic processed. For a CSI snapshot it is the disk use the agent reported when the snapshot completed. The dashboard shows that size, with the space a backup added as a second line. The Backups tab card is "Total data size".
+
+Restic backups taken before the upgrade keep their recorded size as their data size. Volume snapshots taken before the upgrade have no data size: they show "volume size" and are left out of the total, which says how many backups it covers.
+
 ## Schedules, destinations, and retention
 
 Backups combine a cron schedule with a restic repository, credentials, and explicit retention policy.
@@ -111,6 +117,7 @@ Gameplane supports two backup strategies:
 - Supports both per-server and global snapshot browsing
 - Requires explicit restic repository credentials in a Secret
 - Can restore into an existing server or a new one
+- Backup and restore jobs run as the game server's own user and group (next release). A file that only its owner may read, such as a Minecraft `level.dat`, no longer fails the backup. Servers that run as root or with the image's default user keep the standard job user 65532.
 
 **Volume-snapshot** (CSI):
 - Uses Kubernetes CSI VolumeSnapshot for snapshot capture
@@ -119,6 +126,12 @@ Gameplane supports two backup strategies:
 - Can only restore into a newly provisioned GameServer (original server is untouched)
 
 Choose based on your storage backend and retention requirements.
+
+### Restic copy timing and autosave recovery (next release)
+
+The copy budget for a restic backup starts when the operator submits its Job. A raw or already-stopped copy uses the remaining Job time. So does a copy that takes an acknowledged flush-only checkpoint, or whose first pause attempt explicitly reports that pausing is unsupported. If saving is paused, or the pause acknowledgement is lost, the shorter freeze limit also applies. Copies authorized before the upgrade keep their original cutoff.
+
+If a live backup with `powerPolicy: preserve` is deleted while autosave is paused, the game server finishes recovery on its own, including after an operator restart. The operator uses the deleted backup's UID to revoke worker authorization and drain its workers. It then retries save-on for the game process until the agent confirms the resume, or the operator verifies that the process exited. If the agent is unreachable, restoring connectivity lets the operator retry save-on. The GameServer reports unresolved recovery in its `RecoveryIntervention` condition; see [Status, Phases & Conditions](../status-phases-conditions/).
 
 ### Retention policies
 
@@ -151,8 +164,8 @@ Restore into a new server for verification, or overwrite only after stopping wri
 1. **Verify the source backup** exists and has `status.phase=Succeeded` with a valid `snapshotID`.
 2. **Choose a target server:**
    - For restic-snapshot backups: specify an existing GameServer (will be suspended and overwritten) or a new one.
-   - For volume-snapshot backups: the target must not exist; the operator creates a new GameServer with the snapshot data.
-   - For all-data restic captures (v0.4.0): the saved volume layout is checked against an existing target before the target is stopped. Same-server recovery needs the original claim UIDs. A mismatch fails visibly without suspending the target or writing any data.
+   - For volume-snapshot backups: the target must not exist; the operator creates a new GameServer with the snapshot data. Its `<server>-data` claim name must also be free (next release). If a PVC already uses that name, the Restore reports the claim name and UID and leaves that claim untouched. A successful restore records the bound PVC's UID, volume and source snapshot in its `Completed` condition.
+   - For all-data restic captures (v0.4.0): the saved volume layout is checked against an existing target before the target is stopped. Same-server recovery needs the original claim UIDs. A mismatch fails visibly without suspending the target or writing any data. New captures also record the game image and any installed build ID (next release). The Restore reports `status.recoveryPlan.runtimeCompatibility`: `Verified` needs matching image and build evidence, and a known mismatch stops the copy before it writes. `Unknown` means the evidence is incomplete, as with older backups or a blank clone. Unknown restores can still copy files, but the installer may change the build at the next boot.
 3. **Check available storage** on the target node or cluster to ensure the restore can complete.
 4. **Start the restore** and monitor the Restore resource's phase:
    - **Pending** — validating source backup and target server

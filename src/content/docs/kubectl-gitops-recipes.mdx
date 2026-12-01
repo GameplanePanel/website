@@ -91,6 +91,12 @@ Before applying a change to production:
   ]}
 />
 
+## Argo CD image tags (next release)
+
+If the workload Application tracks current `master`, leaving `image.tag` empty uses rolling `:edge` images with pull policy `Always`. This fallback matches only current `master` after its edge images have been published. For a Git release tag, set the Helm parameter `image.tag` to that release tag. For an older commit, set `image.registry` and `image.tag` to a complete set of images built from that commit, and update them when you change revisions. See [Install from a source checkout](../installation/#install-from-a-source-checkout-next-release).
+
+Argo CD passes the destination cluster's API capabilities to Helm. Verify that `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy` and `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding` are served and that admission is enabled. For an offline comparison with `helm template`, set `image.registry` and `image.tag` to the values from the workload Application, pass the discovered capabilities, and pass the destination Kubernetes version. The offline example assumes both kinds on Kubernetes 1.34.
+
 ## See also
 
 - **[CRD Catalog](../crd-catalog/)** — full field descriptions and examples for every core CRD.

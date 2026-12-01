@@ -151,7 +151,7 @@ Each SSO provider maps IdP groups to roles with an **ordered list of rules**. A 
 - **Missing roles.** The dashboard refuses to save a rule or fallback that names a role that does not exist, and refuses to delete a role that a rule or fallback uses.
 - **Mapping off.** A provider with no rules keeps roles as they are: new users get viewer and sign-in never changes a role.
 
-Edit the rules under **Admin Settings → Authentication**, in the provider form or, for the Helm-configured provider, in the role rule override card. The editor adds, removes and reorders rules, warns when a group already appears in an earlier rule, and asks for confirmation before a save gives a group the admin role. For the Helm provider, the dashboard override replaces the whole Helm rule list and fallback; **Reset to Helm default** removes it.
+Edit the rules under **Admin Settings → Authentication**, in the provider form or, for the Helm-configured provider, in the role rule override card. The editor adds, removes and reorders rules, warns when a group already appears in an earlier rule, and asks for confirmation before a save gives a group the admin role. For the Helm provider, the dashboard override replaces the whole Helm rule list and fallback. Before an override, the card shows the Helm rules and fallback read-only, with an **Override** button. Clicking **Override** fills the editor with the Helm values. **Reset to Helm default** changes only the draft; click **Save role rules** to apply it. The Helm rules and fallback apply from the next sign-in.
 
 The flowchart below shows how the API picks a role from the user's groups.
 

@@ -188,6 +188,8 @@ verify:
 
 The official Gameplane modules are signed with an ECDSA P-256 key and recorded in the public Sigstore Rekor transparency log. Keyed verification is **offline** — no network required — so air-gapped clusters can verify signed bundles without sigstore connectivity.
 
+Signing applies to the default `type: oci` source. Verification is on by default there, and the official module-signing public key ships in the chart as `defaultModuleSource.oci.verify.cosignPublicKey`, so a default install already has the values it needs.
+
 <DocsCallout icon="shield-alert" title="Security best practice">
 Always pin digests and enable signature verification for production-critical modules. This prevents a compromised registry tag or mirror from pushing unexpected code into your cluster.
 </DocsCallout>
@@ -210,6 +212,59 @@ spec:
 The operator pulls the artifact, parses `module.yaml` + `template.yaml`, and creates a `GameTemplate` owned by this `Module`. The template then appears in the "Create server" wizard. Deleting the `Module` deletes the `GameTemplate`, but the operator refuses deletion while servers still reference it.
 
 If a module fails to upgrade (pull error, bad signature, incompatible operator), the previous template keeps running unchanged; the `Module.status.previousVersion` field records the last-known-good version for safe rollback.
+
+## RCON passwords (next release)
+
+The agent's RCON password comes from one of three sources. The operator picks the first that applies, in this order: `rcon.passwordSecretRef` (an external Secret), then `rcon.passwordFile` (a file the game image manages), then an operator-generated `<server>-rcon` Secret, which is the default.
+
+### Password from a configSchema field
+
+If the template's `configSchema` has an env field that exports the same variable as `passwordEnv` (for example a `RCON_PASSWORD` password field), a value the user types there becomes the server's RCON password. The operator stores it in the `<server>-rcon` Secret, so the game and the agent still agree. The field's `default` is never used for this, and clearing the field switches back to a freshly generated password.
+
+### Game-managed password files
+
+With `passwordFile`, the operator generates no Secret and injects no env var. The agent reopens the file on every connection. Use a regular file of at most 1 MiB on the game data volume. Resolving game-managed files requires Linux 5.6 or later, and any relative symlinks must stay on that volume.
+
+### Authorize an external RCON Secret
+
+Before upgrading a server that uses `rcon.passwordSecretRef`, the Secret owner must grant that GameServer access to the selected key. Add the grant to the Secret in the server's namespace. For example, grant the server `survival` access to the `console` key of `shared-rcon`:
+
+```sh
+server_uid=$(kubectl -n games get gameserver survival -o jsonpath='{.metadata.uid}')
+kubectl -n games annotate secret shared-rcon "gameplane.local/rcon-server-${server_uid}=console" --overwrite
+```
+
+For a new GameServer, create the server first to obtain its UID. The operator retries until the grant matches. Each server needs its own annotation, including a server recreated with the same name. A template that explicitly references `<server>-rcon` also requires a grant. Generated credentials continue to work automatically.
+
+Removing the annotation blocks starts and pod-template updates that use the reference. An existing GameServer can still stop. Its ordinary scale-down keeps the existing pod template. Hostport and lifecycle recovery can still fence the workload during shutdown. A pending cold wake can still be parked, and its scheduling gate stays in place until the workload is authorized to start.
+
+To retire a share, switch the server to another credential, apply the template revision and wait for the old pods to terminate. Then remove the annotation and rotate the retired credential.
+
+## Modpack providers
+
+Env-mode providers can declare a `modpacks` block. Every field in it is optional. The operator strips every env name declared in any provider's `modpacks` block from the merged env and renders only the active pack's set, so a module never needs to guard against two packs. The active pack lives in `GameServer.spec.modpack`, not in `spec.env`.
+
+`modpacksOnly: true` hides a provider from the Mods tab and offers it only in Modpacks. FTB has packs but no single-mod listing, so `provider: ftb` is a keyless, modpack-only registry. For the itzg image, the FTB block looks like this:
+
+```yaml
+modpacks:
+  refEnv: FTB_MODPACK_ID
+  versionEnv: FTB_MODPACK_VERSION_ID
+  installMarkers: [.ftb-installed]
+  env: [{ name: TYPE, value: FTBA }]
+```
+
+### installMarkers (next release)
+
+`installMarkers` lists files, relative to the data mount, in which the image records a finished install without checking that the mods are still there. The mods live on their own volume per version and loader. Removing a pack or changing the server version therefore leaves these files next to an empty mods folder, and the image would skip the install.
+
+Before each start with the pack applied, the operator deletes the listed files when the mods mount is empty. `lost+found` and the operator's own wipe markers do not count. The image then installs the pack again.
+
+Limits: at most 4 entries, each up to 128 characters, with no absolute path and no `..`. Omit the field for installers that check their own files, such as mc-image-helper for Modrinth and CurseForge.
+
+## Theme packages
+
+Themes are a separate kind of package from modules. A theme holds colors and an optional sanitized CSS overlay, and it has its own `gp-module theme` commands. See [Themes and the theme marketplace](../themes/).
 
 ## Translations (v0.4.0)
 
