@@ -10,3 +10,9 @@ export const BASE = CUSTOM_DOMAIN ? "/" : "/website";
 
 export const GITHUB_URL = "https://github.com/GameplanePanel/Gameplane";
 export const VERSION = "v0.5.0";
+
+// The dashboard demo: Gameplane's web/ built with `npm run build:demo` from the
+// commit in demo/gameplane-ref (scripts/build-demo.sh), served under this path.
+// The demo build bakes the path in, so a change here also needs
+// GAMEPLANE_DEMO_BASE in scripts/build-demo.sh.
+export const DEMO_PATH = "/demo/";
