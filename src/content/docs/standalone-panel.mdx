@@ -39,7 +39,7 @@ docker compose -f deploy/standalone/compose.yaml logs gameplane-api
 
 Only two services run: `gameplane-api` and `web`. They need no host Kubernetes installation and no Docker socket mount. The API is reachable only on the Compose network, and nginx forwards requests to it. The dashboard binds to `127.0.0.1:8080`; set `GAMEPLANE_PORT` to change the port. Use `http://localhost:8080` locally. For remote access, put an HTTPS reverse proxy in front of the loopback port and forward WebSocket upgrades and streaming responses. Login cookies require a secure browser context, so an ordinary remote HTTP origin will not work.
 
-Run exactly one `gameplane-api` container. Do not scale it, and do not start a second API process against the same database, including PostgreSQL.
+Run exactly one `gameplane-api` container. Do not scale it, and do not start a second API process against the same database, including PostgreSQL. A persistent key file is required even with the experimental PostgreSQL driver. Standalone operation has only been qualified with one API process. A shared key with `GAMEPLANE_PANEL_KEY_PROVISIONED` does not make multiple replicas supported, because the audit-chain and user-management locks remain per-process. The chart accepts `api.postgresHA.enabled` for a combined install only.
 
 Create the first administrator against the same database volume. This Bash example reads the password without putting it in shell history or process arguments:
 
@@ -118,11 +118,12 @@ On Kubernetes, scale the API Deployment to zero, run a maintenance Job with the 
 
 ## Run the central panel on Kubernetes
 
-The panel can run in a Kubernetes cluster without using that cluster for games or giving the API Kubernetes access. From the checkout:
+The panel can run in a Kubernetes cluster without using that cluster for games or giving the API Kubernetes access. Build the checkout images and set `registry` and `tag` as shown in [Install from a source checkout](../installation/#install-from-a-source-checkout-next-release).
 
 ```sh
 helm upgrade --install gameplane charts/gameplane \
   --namespace gameplane-system --create-namespace \
+  --set-string "image.registry=$registry" --set-string "image.tag=$tag" \
   --values charts/gameplane/examples/standalone-panel-values.yaml
 ```
 

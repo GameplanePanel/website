@@ -24,9 +24,10 @@ Configure container images, registry access, and fundamental cluster behavior.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `image.registry` | string | `ghcr.io/gameplanepanel/gameplane` | Container registry where component images are published. Override to point to a private mirror for air-gapped installs. |
-| `image.tag` | string | *(empty — uses chart's `appVersion`)* | Image tag for all components. Empty defaults to the chart's `appVersion` (e.g., chart 0.4.0 pulls `0.4.0` images). Set to `"edge"` to track rolling images published on every master push. |
-| `image.pullPolicy` | enum | `IfNotPresent` | Kubernetes image pull behavior: `IfNotPresent`, `Always`, or `Never`. Use `Always` for `:edge` tags; use `IfNotPresent` for production release tags. |
+| `image.tag` | string | *(empty — `edge` in a source checkout, the chart's `appVersion` in a packaged release)* | *(next release)* Image tag for all components. Empty selects `edge` for a source checkout and the chart's `appVersion` for a packaged release (e.g., chart 0.4.0 pulls `0.4.0` images). Pin the matching release tag for a release checkout, or a complete set of images built from an older commit. Set to `"edge"` to track rolling images. |
+| `image.pullPolicy` | enum | `IfNotPresent` | Kubernetes image pull behavior: `IfNotPresent`, `Always`, or `Never`. Use `Always` for `:edge` tags; use `IfNotPresent` for production release tags. Images selected by a source checkout's `edge` fallback always pull on start. |
 | `image.pullSecrets` | list | `[]` | Array of image pull Secret names if your registry requires authentication. Example: `[{name: myregistry}]` |
+| `image.digests` | object | `{}` | *(next release)* Optional `sha256:` digest per first-party image, keyed by image name (`operator`, `api`, `web`, `agent`, `sentinel`, `sftp`, `mcp-server`, `capture-sidecar`, `audit-syslog-bridge`, `telemetry-receiver`, `tunnel-frp`, `tunnel-tailscale`, `tunnel-playit`). A listed image is pulled as `{registry}/{name}@{digest}` instead of by tag, so a moved tag cannot change what runs. Each release publishes an `image-digests.yaml` to pass with `-f`. A full image override such as `operator.agentImage` wins over its entry. |
 | `gamesNamespace` | string | `gameplane-games` | Kubernetes namespace where the operator creates GameServer pods. Does not need to exist at install time — the operator creates it. |
 
 ## Operator configuration
@@ -48,6 +49,7 @@ Control operator behavior, logging, high availability, and module storage.
 | `operator.pdb.enabled` | boolean | `false` | Creates a PodDisruptionBudget for the operator. With `pdb.minAvailable` or `pdb.maxUnavailable` unset, the budget defaults to `maxUnavailable: 1`. The same `pdb` block exists on `api`, `web`, `gateway` and `mcpServer`. |
 | `operator.filesIdleTimeout` | duration | `10m` | *(v0.5.0 and later)* How long a stopped server's file-only pod stays up after its last file operation before the operator removes it. Must be a positive duration. |
 | `operator.templateHostnames` | object | `{}` | *(v0.5.0 and later)* Default player-facing DNS names by GameTemplate name for NodePort and LoadBalancer servers, for example `minecraft-java: mc.example.net`. A server's `networking.hostname` overrides its default. |
+| `operator.wakeStartLimit` | integer | `0` | *(next release)* Startup CPU, memory and I/O headroom kept for waking servers after a worker loss. `0` is unlimited (native idle wake). With a positive limit, each waking game needs a game readiness probe or a declared A2S/RCON player query. |
 
 ## Networking and ingress
 
@@ -165,6 +167,7 @@ Configure persistent volumes and local module sources.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
+| `defaultModuleSource.oci.verify.enabled` | boolean | `true` | *(next release)* Cosign verification for official module bundles, on by default. The operator refuses a bundle not signed by the key in `cosignPublicKey`. The chart default was `false` through v0.5.0. Set `false` only for a registry that holds unsigned bundles, such as a local development registry or a mirror copied without its signatures. A mirror that re-signs with its own key replaces `cosignPublicKey`. |
 | `operator.localModules.existingClaim` | string | *(empty)* | PersistentVolumeClaim for local module bundles (homebrew/homelab pattern: drop module directories on disk and they appear in the catalog). Provide exactly one of `existingClaim` or `hostPath`. |
 | `operator.localModules.hostPath` | string | *(empty)* | Host path for local module bundles (node-local storage). Use only on single-node clusters; requires `nodeSelector` to pin the operator to that node. |
 
@@ -178,6 +181,18 @@ Configure the upload limit for the Files tab and the optional SFTP endpoint. Thi
 | `sftp.enabled` | boolean | `false` | *(v0.5.0 and later)* Run the SFTP endpoint for game server files. Off by default. Every login and file operation is authorised by the API as the signed-in user. |
 | `sftp.serviceType` | enum | `ClusterIP` | *(v0.5.0 and later)* Service type for the SFTP endpoint: `ClusterIP`, `NodePort` or `LoadBalancer`. Use `LoadBalancer` or `NodePort` to accept SFTP from outside the cluster. |
 | `sftp.publicAddress` | string | `""` | *(v0.5.0 and later)* Address shown to users in the SFTP profile, as a host or `host:port`. Empty means unknown. |
+
+## Theme marketplace
+
+*(next release)* The official theme source is seeded on first start, reconciled from these values on every start, and browsable by every signed-in user. The admin's enabled flag and refresh interval are kept.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `themes.officialSource.enabled` | boolean | `true` | Seed the official theme source. Set `false` on air-gapped installs that do not mirror it. The source can also be disabled later in **Settings → Theme sources**. |
+| `themes.officialSource.url` | string | `ghcr.io/gameplanepanel/gameplane-themes` | Registry the official theme source reads from. |
+| `themes.officialSource.themes` | list | the 33 official theme names | Theme names the official source indexes, one per theme folder. Add a new official theme here after its release. |
+| `themes.officialSource.verify.enabled` | boolean | `true` | Keyed cosign verification for official themes. The API refuses an official theme not signed by the key below. Set `false` only for a mirror that holds unsigned copies. |
+| `themes.officialSource.verify.cosignPublicKey` | string (PEM) | the official Gameplane signing public key | Public key used to verify official themes. Keep it byte-identical to `signing/cosign.pub`, as the module key is. |
 
 ## Cluster operations
 

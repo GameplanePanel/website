@@ -60,6 +60,125 @@ A disaster recovery manifest should document and preserve:
   Before a crisis, rehearse the recovery plan with synthetic or replica data on a staging cluster. A manifest that hasn't been validated is just a hope.
 </DocsCallout>
 
+### Export the Gameplane objects
+
+Without an etcd or cluster backup, export the Gameplane objects to a file. The export holds each object's `spec` without the fields that only make sense in the old cluster. GameTemplates are left out on purpose: the operator creates them again from the Modules. A Backup's snapshot ID lives in its status, which `kubectl apply` does not restore (see [Restore worlds without the Backup objects](#restore-worlds-without-the-backup-objects-next-release)).
+
+```sh
+kubectl get gameservers,backupschedules,modules,modulesources \
+  --all-namespaces -o json \
+  | jq 'del(.items[].status,
+            .items[].metadata.uid,
+            .items[].metadata.resourceVersion,
+            .items[].metadata.generation,
+            .items[].metadata.creationTimestamp,
+            .items[].metadata.managedFields,
+            .items[].metadata.ownerReferences)' \
+  > gameplane-objects.json
+```
+
+### Back up the panel database
+
+**SQLite (default).** The API is the only writer and its image has no shell, so stop the API and copy the files from a helper Pod. Never copy only a live `.db` file: the write-ahead log holds recent changes.
+
+```sh
+kubectl -n gameplane-system scale deployment gameplane-api --replicas=0
+kubectl -n gameplane-system wait --for=delete pod \
+  -l app.kubernetes.io/name=gameplane-api --timeout=120s
+
+kubectl -n gameplane-system apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: panel-db-copy
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: copy
+      image: busybox:1.38.0
+      command: ["sleep", "3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      volumeMounts:
+        - { name: data, mountPath: /data }
+  volumes:
+    - name: data
+      persistentVolumeClaim: { claimName: gameplane-api-data }
+EOF
+kubectl -n gameplane-system wait --for=condition=Ready pod/panel-db-copy --timeout=120s
+
+kubectl -n gameplane-system exec panel-db-copy -- \
+  tar -C /data -cf - . > panel-data-$(date -u +%Y%m%dT%H%M%SZ).tar
+kubectl -n gameplane-system delete pod panel-db-copy
+kubectl -n gameplane-system scale deployment gameplane-api --replicas=1
+```
+
+The archive holds `gameplane.db` and its `-wal` and `-shm` files. The panel is unavailable while the API is stopped. Running games and the operator are not affected. If you set `api.storage.existingClaim`, use that claim name. A storage-level snapshot of the PVC taken while the API is stopped is an equally valid backup.
+
+**PostgreSQL.** Backup, point-in-time recovery and failover belong to your database platform. Schedule base backups with WAL retention and test them. See [PostgreSQL physical recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#postgresql-physical-recovery).
+
+## Choose the procedure
+
+Start from what was lost, then follow the matching procedure.
+
+```mermaid
+flowchart TD
+  start["Something is lost"] --> what{"What failed?"}
+  what -- "One server's data is wrong or gone" --> world["Restore one server"]
+  what -- "Panel database unreachable, lost or corrupt" --> panel["Panel recovery runbook"]
+  what -- "A game worker node or pool" --> node["Recover volumes from the former pool"]
+  what -- "The backup repository" --> repo["Start a new repository and back up at once"]
+  what -- "The whole cluster" --> rebuild["Rebuild in dependency order"]
+```
+
+| Loss | Procedure |
+| --- | --- |
+| One server's data | [Restore one server](#restore-one-server) |
+| Panel database or management key | [Panel recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md) |
+| A game worker node or pool | [Recovering volumes on a former game worker pool](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#recovering-volumes-on-a-former-game-worker-pool) |
+| The backup repository | [Loss of the backup repository](#loss-of-the-backup-repository) |
+| The whole cluster | [Rebuild in dependency order](#rebuild-in-dependency-order) |
+
+## Restore one server
+
+Use this when the cluster and the panel work and one server's files are damaged, deleted or need to go back in time.
+
+1. In the dashboard open the server's **Backups** tab, or the **Backups** page.
+2. Pick a finished backup and choose **Restore**. For a restic backup the server is stopped, its data is replaced, and files created after the snapshot are removed. For a CSI volume snapshot the restore creates a new server and never touches the original.
+3. Wait for the restore to finish, start the server, and check the world in the game before telling players.
+
+The same restore with `kubectl`:
+
+```yaml
+apiVersion: gameplane.local/v1alpha1
+kind: Restore
+metadata:
+  name: my-game-restore-1
+  namespace: gameplane-games
+spec:
+  backupRef: { name: my-game-backup-1 }
+  serverRef: { name: my-game }
+```
+
+The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot ID. Follow it with `kubectl -n gameplane-games get restore my-game-restore-1 -w`. A restore that fails during the final copy can leave the data partly replaced. The server then stays stopped and the Restore's message says so. Check the data before you start it.
+
+A backup that finished is not always a consistent recovery point. Read [backup consistency and volume coverage](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage) before you rely on live backups of a game that keeps several volumes or a database-style save.
+
+## Loss of the backup repository
+
+Existing Backup objects still exist in the cluster but their snapshots are gone, so every restore from them fails. Game data on the PVCs is not affected.
+
+1. Create a new repository and update the repository Secret, or add a new backup destination and point the schedules at it.
+2. Run a backup of every important server at once. Until it finishes there is no recovery point.
+3. Delete the Backup objects that pointed at the lost repository, so nobody picks one for a restore.
+
 ## Rebuild in dependency order
 
 Prepare infrastructure first, install the matching release, then restore platform state before worlds.
@@ -98,14 +217,17 @@ A platform-wide rebuild must follow this sequence:
 
 - **Restore the database** using the backup dump captured from the original cluster:
 
-  - For SQLite: copy the backed-up `gameplane.db` into the API's PVC, then restart the API pod.
-  - For PostgreSQL: restore the dump into the database server (ensure the version matches), then verify connectivity from the API pod.
+  - For SQLite: the API image has no shell, so keep the API stopped and replace the database files from the helper Pod in [Back up the panel database](#back-up-the-panel-database). Keep the API stopped until the [access checks](#check-access-before-opening-the-panel) are done.
+  - For PostgreSQL: restore the dump into the database server (ensure the version matches), then verify connectivity from the API pod. Keep every API replica stopped until the access checks are done.
 
-  ```bash
-  # Example: restore SQLite via kubectl exec
-  kubectl -n gameplane-system exec -i deploy/gameplane-api -- \
-    cp /dev/stdin /data/gameplane.db < /path/to/gameplane.db.backup
-  kubectl -n gameplane-system rollout restart deploy/gameplane-api
+  ```sh
+  kubectl -n gameplane-system scale deployment gameplane-api --replicas=0
+  # start the panel-db-copy Pod as shown in Back up the panel database, then:
+  kubectl -n gameplane-system exec panel-db-copy -- \
+    sh -c 'rm -f /data/gameplane.db /data/gameplane.db-wal /data/gameplane.db-shm'
+  kubectl -n gameplane-system exec -i panel-db-copy -- \
+    tar -C /data -xf - < panel-data-<timestamp>.tar
+  kubectl -n gameplane-system delete pod panel-db-copy
   ```
 
 - **Restore Secrets** that the API and operator reference (OIDC client secrets, backup repo credentials, webhook auth tokens, TLS certs):
@@ -116,7 +238,7 @@ A platform-wide rebuild must follow this sequence:
 
   Ensure Secrets are created in the correct namespaces (`gameplane-system` for platform Secrets, `gameplane` for game-related Secrets).
 
-- **Verify the API is healthy** and can authenticate users:
+- **Verify the API is healthy** and can authenticate users (once the [access checks](#check-access-before-opening-the-panel) are done, if the database was restored):
 
   ```bash
   kubectl -n gameplane-system logs deploy/gameplane-api | grep "started\|listening"
@@ -215,7 +337,38 @@ A platform-wide rebuild must follow this sequence:
     }'
   ```
 
+- **Keep servers suspended until their worlds are back.** A recreated GameServer gets a new empty volume and a new UID. Set `spec.suspend: true` on each one, so players do not join an empty world, and clear it after the world is restored.
 - **Reconnect endpoints and re-enable player access** once servers are ready.
+
+## Check access before opening the panel
+
+An old database backup brings back users, grants and sessions that were removed after it was taken. Before the API serves traffic, remove stale accounts and grants, and invalidate restored sessions and share links. The steps are in [database loss and recovery order](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-loss-and-recovery-order), steps 3 and 4. Then start the API:
+
+```sh
+kubectl -n gameplane-system scale deployment gameplane-api --replicas=1
+kubectl -n gameplane-system rollout status deployment/gameplane-api
+```
+
+The panel links servers to owners and collaborators by user ID. Check each server's owner in the dashboard after the objects and the database are both back.
+
+## Restore worlds without the Backup objects (next release)
+
+This ships in the release after v0.5.0. Use this section when the Backup objects are gone or no longer name a snapshot. Which path applies depends on what survived:
+
+- **You kept backup archives.** On the server's Backups tab choose **Upload backup** and pick the file. A Gameplane archive is checked against the server's game and volumes before anything is replaced. See [Download and upload backups](../backup-archives/).
+- **Only the restic repository survived.** `kubectl apply` cannot bring back a Backup's snapshot ID, and Gameplane has no action that adopts an existing snapshot. Read the snapshot with the restic CLI on a machine that can reach the repository, then upload the result as a plain archive:
+
+  ```sh
+  export RESTIC_REPOSITORY=<value of the repo key>
+  export RESTIC_PASSWORD=<value of the password key>
+  restic snapshots --tag gameplane
+  restic restore <snapshot ID> --target ./restored
+  tar -C ./restored/data -czf my-game.tar.gz .
+  ```
+
+  Gameplane tags its snapshots `gameplane` and sets the snapshot host to `gameplane-<old server UID>`. Tags you set on the Backup are kept as well, and they are the easiest way to tell servers apart once the old UIDs are gone. A primary-only backup stores the data under `/data`. An all-data backup stores each volume under `/volumes`. A plain archive restores onto the server's primary data volume only, so extra volumes of an all-data backup have to be copied back by hand. Uploads are limited by `backups.maxUploadSize` (default `20Gi`).
+
+Tag every Backup or schedule with the server's name. It costs nothing and it is what makes the restic path practical.
 
 ## Validate and rehearse
 
@@ -234,6 +387,17 @@ Compare the rebuilt environment to the recovery manifest and run scheduled isola
 - **Quarterly or twice yearly:** run a full recovery drill on a staging cluster using a dated backup.
 - **Document the actual RPO and RTO:** measure how long each phase takes (database restore, CRD restoration, GameServer setup, world restore) and record any gaps in the recovery manifest.
 - **Rotate recovery credentials** as part of the drill; verify that old backups can still be restored with current secrets.
+- **Rebuild from real backups.** At least twice a year, rebuild into a separate cluster from your real backups and follow this page from the first step.
+
+### What CI already covers
+
+CI exercises parts of this runbook on every relevant change. That shows the mechanisms work, not that your backups do:
+
+- `TestRestore_RoundTrip` writes a marker to a server volume, backs it up to a restic repository, wipes the volume, restores it and compares the bytes.
+- `TestPanel_OfflineRecovery` restores a SQLite panel database while a game keeps running, and records the recovery time. See the [automated CI drill](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#automated-ci-drill-and-measured-results).
+- `TestPanel_PostgresPointInTimeRecovery` restores PostgreSQL to a named WAL restore point. `TestPanel_PostgresActiveActiveFailover` covers a two-replica API across a node loss and a database outage.
+
+None of these covers the loss of a storage system, a particular game's save format, or a complete rebuild of your cluster. Those are what your own drill is for.
 
 <DocsQuickReference
   label="RECOVERY ORDER"
@@ -249,6 +413,7 @@ Compare the rebuilt environment to the recovery manifest and run scheduled isola
 ## Related guides
 
 - [Backups & Recovery](../backups-recovery/) — create and restore game world snapshots
+- [Download and upload backups](../backup-archives/) — download a backup as an archive and restore a server from an uploaded file
 - [Backup Destinations](../backup-destinations/) — configure S3, GCS, SFTP, and local restic repositories
 - [Credential Rotation](../credential-rotation/) — rotate certificates, keys, and platform credentials
 - [Database Configuration & Lifecycle](../database-configuration/) — configure SQLite or PostgreSQL for the API

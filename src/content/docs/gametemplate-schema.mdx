@@ -125,6 +125,47 @@ Align ports, resources, security, probes, volumes, backups, files, mods, logs, R
 - `advertise` — Whether this port is exposed to users via `GameServer.spec.networking` and firewall/NetworkPolicy. RCON and query ports are typically `false`; defaults to `true`.
 - `wakeProtocol` — Which parser the wake-on-connect sentinel applies while the server is asleep. `"minecraft"` and `"terraria"` parse real handshakes (only genuine joins wake; server-list pings are answered without waking). `"generic"` wakes on any plausible traffic (for UDP-only games with no connection to hold). `"none"` never wakes. Defaults to `"generic"`.
 
+### DNS SRV records (next release)
+
+When the cluster runs with DNS publishing enabled (the operator's `--dns-enabled` flag) and a server has a DNS hostname, Gameplane publishes `_service._protocol.<hostname>` SRV records for that server. A client that looks up the record connects to the hostname without the player typing the port. Declare the records a template needs under `spec.srv`:
+
+```yaml
+spec:
+  ports:
+    - name: game
+      containerPort: 25565
+      protocol: TCP
+  srv:
+    - service: minecraft   # RFC 6335 service name, without the leading underscore
+      protocol: tcp        # tcp or udp
+      port: game           # name of an entry in spec.ports
+      priority: 0          # optional, 0-65535, default 0
+      weight: 0            # optional, 0-65535, default 0
+```
+
+The example publishes `_minecraft._tcp.<hostname>`, which lets a Minecraft Java player join with the bare hostname.
+
+Fields:
+
+- `service` — the RFC 6335 service name (for example `minecraft`).
+- `protocol` — `tcp` or `udp`, the transport the record names.
+- `port` — the name of a `spec.ports` entry that the record points at.
+- `priority` and `weight` — optional SRV values, each 0 to 65535.
+
+`gp-module validate` checks each entry and reports a failure as `template-schema-violation`, with the entry index in the message. It enforces these rules:
+
+- `service` is 1 to 15 lowercase letters, digits and hyphens, with at least one letter and no leading, trailing or doubled hyphen.
+- `protocol` is `tcp` or `udp`.
+- `port` names an entry of `spec.ports` that is advertised (`advertise` is not `false`).
+- `protocol` equals the protocol of that port. A port that declares no protocol is TCP.
+- Each `service` and `protocol` pair appears once in the list.
+- The list holds at most 8 entries.
+- `priority` and `weight`, when set, are integers from 0 to 65535.
+
+The operator applies the same port rules when it builds the records. An entry that names no advertised port, or a port of the other protocol, publishes no record, and the reason appears in the server's `status.dns`.
+
+A server pinned to an older template revision keeps that revision's `spec.srv` declaration. Changes to `spec.srv` in a newer revision reach that server when it moves to the newer revision.
+
 ### Storage and volumes
 
 `spec.storage` describes persistent storage layout:
@@ -135,11 +176,25 @@ Align ports, resources, security, probes, volumes, backups, files, mods, logs, R
 - `dataSource` — Seed a PVC from an existing CSI VolumeSnapshot on first creation (used by Restore operations; immutable once the PVC binds; not applicable to templates, only to per-server GameServers).
 - `extra[]` — Additional persistent volumes beyond the primary data volume. Use when a game's state lives in several directories with no safe common parent. Each entry declares a `name` (forms part of the PVC name), `mountPath` (absolute in-container path), and `size`.
 
+### Installed game build (next release)
+
+For SteamCMD games, the backup worker can read a single `steamapps/appmanifest_<appid>.acf` directly beneath the primary volume root. It records the App ID and build ID from a completed installation. Multiple installations on one volume leave the writer ambiguous.
+
+A module can identify its writer by placing a regular file called `.gameplane-build-id` at the primary volume root. After a successful install or update, atomically replace the file with the build identifier or artifact checksum verified by the installer, before the game opens the world. Use one token of up to 128 characters. It starts with a letter or digit and contains only ASCII letters, digits, dots, underscores, colons, plus signs or hyphens.
+
+The marker takes precedence over a Steam manifest. Use a value that changes when the installed artifact changes. Keep the artifact, or record how to fetch that exact build, including how to disable automatic updates on recovery.
+
 ### Resources and probes
 
 `spec.resources` — Default compute resources for the game container (requests and limits). When set on a GameServer, these override the template's defaults.
 
 `spec.probes` — Default readiness, liveness, and startup probes for the game container. The operator supplies sensible defaults when unset. Each probe uses the standard Kubernetes probe configuration (exec, httpGet, or tcpSocket).
+
+### Choosing a readiness probe (next release)
+
+Choose a probe that succeeds when the game has loaded its world. For example, the `itzg/minecraft-server` image ships the `mc-health` command for an exec probe. For a UDP game, a declared A2S player query or an RCON player-list command can supply the startup signal when the game has no readiness probe. A server can also set `spec.probes.readiness` for its particular image.
+
+Fleets with a positive `operator.wakeStartLimit` use this evidence to decide when another sleeping game can start. See [Cold-wake qualification](https://github.com/GameplanePanel/Gameplane/blob/master/docs/wake-qualification.md).
 
 ### Security
 
@@ -155,7 +210,7 @@ Align ports, resources, security, probes, volumes, backups, files, mods, logs, R
 
 - `protocol` — Wire protocol: `"source"` (Valve/Minecraft RCON), `"telnet"` (raw line-based TCP), `"websocket"` (Rust WebRcon), `"battleye"` (DayZ/Arma UDP), `"satisfactory"` (HTTPS API), `"palworld"` (REST API), `"nuclearoption"` (JSON-RPC 2.0), `"rest"` (generic HTTP/JSON), `"cli"` (stdin/PTY), `"none"` (no console). Defaults to `"source"`.
 - `port` — TCP/UDP port the RCON protocol listens on (optional; varies by protocol).
-- `passwordSecretRef` / `passwordEnv` / `passwordFile` — How the operator sources and injects the RCON password for the agent.
+- `passwordSecretRef` / `passwordEnv` / `passwordFile` — How the operator sources and injects the RCON password for the agent. The precedence, the external Secret grant and a `configSchema` password field are covered in [Module Authoring](../module-authoring/#rcon-passwords-next-release).
 - `authentication` — Whether the console requires a password (v0.4.0). Defaults to `true`. Set `false` for a console with no password, such as Nuclear Option's loopback-only remote-command port: the operator then creates no per-server `<gameserver>-rcon` Secret and injects no password. It cannot be combined with `passwordSecretRef`, `passwordEnv` or `passwordFile`.
 
 `spec.consoleMode` — Controls how the dashboard's Console tab attaches to the running game:

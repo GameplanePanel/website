@@ -33,7 +33,7 @@ The archive holds every volume the backup captured, each in its own folder, plus
 
 - Anyone who can view backups can download them (`backups:read`).
 - Volume snapshot (CSI) backups cannot be downloaded, because they stay inside the storage system. They show "—" instead of a **Download** button.
-- The download streams from a short-lived worker Pod, so the panel never holds the archive in memory. If the backup is deleted or pruned during the download, or the worker fails, your browser reports a broken transfer instead of saving a file that looks complete.
+- The download streams from a short-lived worker Pod, so the panel never holds the archive in memory. If the backup is deleted or pruned during the download, or the worker fails, your browser reports a broken transfer instead of saving a file that looks complete. The download window closes as soon as you press **Download**, and a note above the Backups table confirms that the browser has the download.
 
 ## Upload and restore
 
@@ -43,6 +43,8 @@ On a server's **Backups** tab, choose **Upload backup** and pick a `.tar.gz` or 
 2. **Checks run.** A Gameplane archive is checked against the server: the game and template must match, and every volume the server uses must be in the archive. A plain archive, such as a world copied from another host, asks you to confirm the game. Gameplane can then only run the safety checks on its contents.
 3. **Review.** Warnings appear here before you confirm, for example an older game version, or zip file permissions that will be reset.
 4. **Confirm the restore** within 30 minutes of the upload, or the restore fails. Gameplane then stops the server, replaces its data from the staging volume and starts it again. The staging volume is deleted when the restore ends, on success or failure.
+
+When every file of a plain archive sits in one folder, such as a zipped `world` folder, the review step names that folder and asks where the files go: keep the folder on the data volume, or use only its contents. Gameplane does not choose for you, so pick one before you confirm. API clients send `dropTopFolder` to `POST /restores/{name}:confirm` for such an archive.
 
 <DocsQuickReference
   label="BEFORE YOU CONFIRM"
