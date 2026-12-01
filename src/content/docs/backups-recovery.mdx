@@ -176,6 +176,15 @@ Restore into a new server for verification, or overwrite only after stopping wri
    - **Failed** — check events and logs for errors
 5. **Verify the restored data** by starting the server, checking player data, and testing critical gameplay features.
 
+### Safety backup before a restore (next release)
+
+Before a restic restore, or an uploaded-archive restore, overwrites an existing server, the operator stops the server and takes a safety backup of every volume it will replace. Only after that backup succeeds does the restore write anything. Its snapshot ID is recorded in the Restore's `status.preRestoreSnapshot`, and a later restore failure message names it, so you can restore the old data from it.
+
+- If the safety backup fails, the Restore fails before any data changes and the server stays suspended. A repository whose credentials cannot write therefore blocks restores; grant write access or turn the setting off.
+- An uploaded-archive restore uses the server's own backup repository first, then the namespace's backup destination. With neither, it runs without a safety backup and its `RecoveryPoint` condition says why.
+- Safety backups are removed after `backups.preRestoreRecoveryPoint.keepDays` (default 7 days). Set `backups.preRestoreRecoveryPoint.enabled: false` to turn them off.
+- A running restore keeps its own copy of its source, so deleting the source Backup no longer stops it.
+
 The flowchart below shows how the operator handles a restore request for each backup strategy.
 
 ```mermaid
