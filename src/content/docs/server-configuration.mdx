@@ -65,18 +65,17 @@ spec:
 
 When requests equal limits (as shown above), Kubernetes assigns the pod **Guaranteed QoS**, the highest tier. Guaranteed pods are the last to be evicted during node resource pressure, making them suitable for sensitive or high-value servers. Set limits higher than requests if you want to allow occasional bursts without consuming baseline capacity. Since v0.4.0 you do not need to edit YAML for this: turn on **Reserve less than the limit** in the resources settings or in Create Server to request less than the limit (Burstable QoS).
 
-### Storage expansion
+### Storage size
 
-GameTemplates can declare persistent volumes for game data (worlds, configs, logs). Expand these volumes without downtime by editing the GameServer spec:
+GameTemplates declare the persistent volume for game data (worlds, configs, logs). A GameServer can override its size:
 
 ```yaml
 spec:
   storage:
-    data:
-      capacity: 50Gi  # Increased from 20Gi
+    size: 50Gi
 ```
 
-Before increasing a PVC, confirm that your cluster's StorageClass supports `allowVolumeExpansion: true`. Most managed Kubernetes platforms (EKS, AKS, GKE) and distributions like k3s enable expansion by default, but on-premises clusters may not. If expansion is not supported, the operator reports a `StorageExpandFailed` condition.
+The size is applied only when the operator first creates the server's data volume (`<server>-data`). Changing `spec.storage.size` later does not resize the existing volume, and no condition reports it. To grow a volume that already exists, expand its PersistentVolumeClaim directly, for example `kubectl patch pvc <server>-data -n <namespace> -p '{"spec":{"resources":{"requests":{"storage":"50Gi"}}}}'`. This works only when the StorageClass sets `allowVolumeExpansion: true`. Most managed Kubernetes platforms (EKS, AKS, GKE) and distributions like k3s enable it, but on-premises clusters may not. Volumes cannot shrink.
 
 ## Environment and lifecycle
 
@@ -118,7 +117,7 @@ Do not include passwords, API keys, or tokens in plaintext `value` fields. A mis
 
 ### Graceful shutdown
 
-When a GameServer is suspended or deleted, the operator allows the game a grace period to save its state and disconnect players cleanly. Set `spec.stopGracePeriodSeconds` to control how long the operator waits:
+When a GameServer is suspended, the operator allows the game a grace period to save its state and disconnect players cleanly. Set `spec.stopGracePeriodSeconds` to control how long the operator waits:
 
 ```yaml
 spec:
@@ -127,7 +126,9 @@ spec:
 
 The operator first runs the template's **lifecycle.stop** sequence (if defined) — typically save-world and kick-all-players RCON commands — and waits up to this many seconds for the game to reach not-ready (as measured by the readiness probe). Once the probe reports not-ready or the grace period expires, the pod is forcibly terminated.
 
-For games that save slowly (e.g., large modded Minecraft worlds with many dimensions), set this high enough (60–180 seconds is typical). Too low, and players lose unsaved progress; too high, and server suspension or deletion becomes sluggish.
+For games that save slowly (e.g., large modded Minecraft worlds with many dimensions), set this high enough (60–180 seconds is typical). Too low, and players lose unsaved progress; too high, and server suspension becomes sluggish.
+
+Deleting a GameServer does not run this stop sequence. Kubernetes removes the pod with its default 30-second termination, so anything the game has not saved is lost. To keep the latest state, suspend the server first and delete it once it has stopped.
 
 ### Startup, readiness, and liveness probes
 
