@@ -97,7 +97,7 @@ The operator translates these to your load-balancer flavor's annotations or labe
 
 Set `spec.networking.hostname` to the DNS name players use. The operator adds it to the Service as an external-dns hint. On a LoadBalancer server, once the load balancer has published an address, `status.endpoints` and the dashboard report the hostname in place of that address. A ClusterIP server keeps reporting its cluster address.
 
-The operator does not create the DNS record. With external-dns watching Services, the record is created from the hint and follows the load balancer if it gets a new IP. A record you manage yourself must be updated by hand when that happens, or players reach the old address. The load balancer's address stays in `status.endpoints[].serviceAddress`, and address-conflict checks for `spec.networking.address` still compare against it.
+Without the optional DNS layer, the operator does not create the DNS record; with it, Gameplane publishes the address and SRV records itself (see [DNS records](../dns-records/)). With external-dns watching Services, the record is created from the hint and follows the load balancer if it gets a new IP. A record you manage yourself must be updated by hand when that happens, or players reach the old address. The load balancer's address stays in `status.endpoints[].serviceAddress`, and address-conflict checks for `spec.networking.address` still compare against it.
 
 This applies to every LoadBalancer server with a hostname, including servers created before the upgrade that introduced it. Before upgrading, check that each such hostname resolves to its server, or clear it where it is not the name players use.
 
