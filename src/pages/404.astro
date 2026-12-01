@@ -4,12 +4,26 @@ import Button from "../components/Button.astro";
 import Icon from "../components/Icon.astro";
 import markSvg from "../assets/logo/gameplane-mark.svg";
 import { withBase } from "../lib/url";
+import { DEMO_PATH } from "../config";
+
+const demoPath = withBase(DEMO_PATH);
 ---
 
 <MarketingLayout
   title="Page not found — Gameplane"
   description="This page doesn't exist. Check the docs or head back to the Gameplane homepage."
 >
+  <!--
+    GitHub Pages answers every missing path with this page, including the
+    dashboard demo's own routes (/demo/servers on a reload or a shared link).
+    Send those to the demo, which restores the route from ?route=.
+  -->
+  <script is:inline define:vars={{ demoPath }}>
+    if (location.pathname.startsWith(demoPath)) {
+      const route = "/" + location.pathname.slice(demoPath.length) + location.search + location.hash;
+      location.replace(demoPath + "?route=" + encodeURIComponent(route));
+    }
+  </script>
   <section class="flex flex-col items-center gap-5 px-6 pb-32 pt-24 md:pb-40 md:pt-36">
     <span class="font-primary text-7xl font-bold tracking-wide text-secondary-foreground md:text-8xl"
       >404</span
