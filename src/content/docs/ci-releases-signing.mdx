@@ -110,17 +110,20 @@ flowchart TD
   ]}
 />
 
-Release images carry Cosign signatures recorded in the public Sigstore Rekor transparency log. Verify any released or edge image with the `signing/cosign.pub` key. Pre-rotation releases (v0.2.0-beta.7 and earlier) used the retired Ed25519 key and require `signing/2026-07-24-cosign-legacy.pub` with the `--insecure-ignore-tlog=true` flag (see [Key Rotation](../credential-rotation/) for trust continuity).
+Release images carry Cosign signatures recorded in the public Sigstore Rekor transparency log. Verify v0.6.0 onward and current edge images with the `signing/cosign.pub` key. v0.2.0-beta.8 through v0.5.0 were signed with the key retired in December 2026, `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and require `signing/2026-07-24-cosign-legacy.pub` with the `--insecure-ignore-tlog=true` flag (see [Key Rotation](../credential-rotation/) for trust continuity).
 
-The flowchart below shows how the retired legacy key and the current key vouch for releases.
+The flowchart below shows how each retired key vouches for the next one and which releases each key verifies.
 
 ```mermaid
 flowchart LR
   Legacy["Retired Ed25519 key<br/>signing/2026-07-24-cosign-legacy.pub"]
+  Mid["Retired ECDSA P-256 key (2026-07 to 2026-12)<br/>signing/2026-12-03-cosign-legacy.pub"]
   Current["Current ECDSA P-256 key<br/>signing/cosign.pub"]
-  Legacy -->|"cross-signature over cosign.pub<br/>cosign.pub.legacy-sig"| Current
-  Legacy -->|"verifies releases before rotation"| Old["Pre-rotation artifacts (keyed, unlogged)"]
-  Current -->|"verifies releases from rotation onward"| New["Post-rotation artifacts (recorded in Rekor)"]
+  Legacy -->|"cross-signature<br/>2026-12-03-cosign-legacy.pub.legacy-sig"| Mid
+  Mid -->|"cross-signature<br/>cosign.pub.legacy-sig"| Current
+  Legacy -->|"verifies v0.2.0-beta.7 and earlier"| Old["Keyed, unlogged artifacts"]
+  Mid -->|"verifies v0.2.0-beta.8 to v0.5.0"| Middle["Artifacts recorded in Rekor"]
+  Current -->|"verifies v0.6.0 onward"| New["Artifacts recorded in Rekor"]
 ```
 
 Signing is mandatory and fail-closed: without `COSIGN_PRIVATE_KEY` the release job fails before anything is pushed. Every signing job (`release.yaml`, `publish-edge.yaml`, `images.yaml` and `republish-modules.yaml`) runs in the `release-signing` environment, whose deployment policy admits only `master` and `v*` tags, so a run on any other ref never receives the key. Images are pushed by digest, signed and verified, and only then tagged, so a published tag always names a signed image.

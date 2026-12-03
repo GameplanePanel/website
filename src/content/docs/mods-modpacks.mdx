@@ -92,7 +92,7 @@ Some CurseForge files are blocked from automatic download. The Modpacks tab list
 
 Servers that already run an unpinned Modrinth pack are pinned to their installed version at the next quiet moment, when no players are online. This takes one restart.
 
-### Reinstalling a pack after a version change (next release)
+### Reinstalling a pack after a version change (v0.6.0 and later)
 
 Some images record a finished install in a marker file. For FTB, that file is `.ftb-installed`. Each pack's mods live on their own volume per server version and loader. When you remove a pack or change the server version, that folder is empty while the marker file is still there, and the image would skip the install. Before the next start with the pack applied, Gameplane deletes those marker files if the mods folder is empty, so the image installs the pack again. Module authors set this with `installMarkers` in [Modpack providers](../module-authoring/#modpack-providers).
 
@@ -100,6 +100,6 @@ An admin can turn on **Share the CurseForge key with game servers** under Settin
 
 API change: `POST /servers/{name}/modpack` now returns `202 Accepted` with the modpack view (phase `Pending`) instead of `200 {"ok":true}`. It returns `409` while an earlier change is still in progress.
 
-### Browse packs for every loader (next release)
+### Browse packs for every loader (v0.6.0 and later)
 
-This ships in the release after v0.5.0. The Modpacks tab has an "All loaders" switch. Turned on, it lists packs for every loader and Minecraft version, not only the ones that match the server's current version, so a Fabric server can find NeoForge packs. The version picker shows which server version each pack version runs on. Installing a version for another loader or Minecraft version also switches the server to that version, and the confirmation says so.
+This ships in v0.6.0. The Modpacks tab has an "All loaders" switch. Turned on, it lists packs for every loader and Minecraft version, not only the ones that match the server's current version, so a Fabric server can find NeoForge packs. The version picker shows which server version each pack version runs on. Installing a version for another loader or Minecraft version also switches the server to that version, and the confirmation says so.

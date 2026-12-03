@@ -49,15 +49,15 @@ The repository joins runtime components, shared libraries, optional services, pa
 
 | Module | Purpose |
 |--------|---------|
-| `operator/` | controller-runtime Kubernetes operator; reconciles 10 CRDs (GameServer, GameTemplate, Cluster, Backup, BackupSchedule, BackupExport (next release), Restore, Module, ModuleSource, NetworkCapture) |
+| `operator/` | controller-runtime Kubernetes operator; reconciles 10 CRDs (GameServer, GameTemplate, Cluster, Backup, BackupSchedule, BackupExport (v0.6.0 and later), Restore, Module, ModuleSource, NetworkCapture) |
 | `api/` | REST and WebSocket gateway; authentication, RBAC, audit logging; SQLite or PostgreSQL backend |
 | `agent/` | In-pod sidecar managing console (RCON/PTY), files, logs, and heartbeats |
 | `netguard/` | SSRF dial-guard protecting against injection attacks |
 | `gameaction/` | Console-injection guard and command renderer |
 | `gameproto/` | Minecraft and Terraria wire protocol parser for handshake filtering |
 | `telemetryschema/` | Shared telemetry report contract: types, strict decoder, official module catalog and report signing, used by the API and the telemetry receiver |
-| `themepkg/` | Shared theme package contract (next release): manifest decode, theme tokens and contrast checks, the custom CSS sanitizer, preview checks and size limits, used by the API |
-| `bundlefetch/` | Shared fetch code (next release): OCI client, cosign verifier core, and git, HTTP, local and OCI source fetchers, used by the operator's module sources and the API's theme sources. It does not import Kubernetes packages |
+| `themepkg/` | Shared theme package contract (v0.6.0 and later): manifest decode, theme tokens and contrast checks, the custom CSS sanitizer, preview checks and size limits, used by the API |
+| `bundlefetch/` | Shared fetch code (v0.6.0 and later): OCI client, cosign verifier core, and git, HTTP, local and OCI source fetchers, used by the operator's module sources and the API's theme sources. It does not import Kubernetes packages |
 | `i18n/` | Shared language packs (embedded in the binaries), an ICU MessageFormat subset, the pack validator and the `i18n-check` tool, used by the API, dashboard, operator and gp-module |
 | `gp-module/` | Module authoring CLI: scaffold, validate, preview, package |
 | `svcutil/` | Shared environment parsing and graceful shutdown helpers |

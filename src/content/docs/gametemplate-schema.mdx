@@ -125,7 +125,7 @@ Align ports, resources, security, probes, volumes, backups, files, mods, logs, R
 - `advertise` — Whether this port is exposed to users via `GameServer.spec.networking` and firewall/NetworkPolicy. RCON and query ports are typically `false`; defaults to `true`.
 - `wakeProtocol` — Which parser the wake-on-connect sentinel applies while the server is asleep. `"minecraft"` and `"terraria"` parse real handshakes (only genuine joins wake; server-list pings are answered without waking). `"generic"` wakes on any plausible traffic (for UDP-only games with no connection to hold). `"none"` never wakes. Defaults to `"generic"`.
 
-### DNS SRV records (next release)
+### DNS SRV records (v0.6.0 and later)
 
 When the cluster runs with DNS publishing enabled (the operator's `--dns-enabled` flag) and a server has a DNS hostname, Gameplane publishes `_service._protocol.<hostname>` SRV records for that server. A client that looks up the record connects to the hostname without the player typing the port. Declare the records a template needs under `spec.srv`:
 
@@ -176,7 +176,7 @@ A server pinned to an older template revision keeps that revision's `spec.srv` d
 - `dataSource` — Seed a PVC from an existing CSI VolumeSnapshot on first creation (used by Restore operations; immutable once the PVC binds; not applicable to templates, only to per-server GameServers).
 - `extra[]` — Additional persistent volumes beyond the primary data volume. Use when a game's state lives in several directories with no safe common parent. Each entry declares a `name` (forms part of the PVC name), `mountPath` (absolute in-container path), and `size`.
 
-### Installed game build (next release)
+### Installed game build (v0.6.0 and later)
 
 For SteamCMD games, the backup worker can read a single `steamapps/appmanifest_<appid>.acf` directly beneath the primary volume root. It records the App ID and build ID from a completed installation. Multiple installations on one volume leave the writer ambiguous.
 
@@ -190,7 +190,7 @@ The marker takes precedence over a Steam manifest. Use a value that changes when
 
 `spec.probes` — Default readiness, liveness, and startup probes for the game container. The operator supplies sensible defaults when unset. Each probe uses the standard Kubernetes probe configuration (exec, httpGet, or tcpSocket).
 
-### Choosing a readiness probe (next release)
+### Choosing a readiness probe (v0.6.0 and later)
 
 Choose a probe that succeeds when the game has loaded its world. For example, the `itzg/minecraft-server` image ships the `mc-health` command for an exec probe. For a UDP game, a declared A2S player query or an RCON player-list command can supply the startup signal when the game has no readiness probe. A server can also set `spec.probes.readiness` for its particular image.
 

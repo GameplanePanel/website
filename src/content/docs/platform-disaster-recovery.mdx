@@ -198,7 +198,7 @@ A platform-wide rebuild must follow this sequence:
 
   ```bash
   helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-    --version 0.5.0 \
+    --version 0.6.0 \
     --namespace gameplane-system \
     --create-namespace \
     --values /path/to/recorded-values.yaml
@@ -351,9 +351,9 @@ kubectl -n gameplane-system rollout status deployment/gameplane-api
 
 The panel links servers to owners and collaborators by user ID. Check each server's owner in the dashboard after the objects and the database are both back.
 
-## Restore worlds without the Backup objects (next release)
+## Restore worlds without the Backup objects (v0.6.0 and later)
 
-This ships in the release after v0.5.0. Use this section when the Backup objects are gone or no longer name a snapshot. Which path applies depends on what survived:
+This ships in v0.6.0. Use this section when the Backup objects are gone or no longer name a snapshot. Which path applies depends on what survived:
 
 - **You kept backup archives.** On the server's Backups tab choose **Upload backup** and pick the file. A Gameplane archive is checked against the server's game and volumes before anything is replaced. See [Download and upload backups](../backup-archives/).
 - **Only the restic repository survived.** `kubectl apply` cannot bring back a Backup's snapshot ID, and Gameplane has no action that adopts an existing snapshot. Read the snapshot with the restic CLI on a machine that can reach the repository, then upload the result as a plain archive:

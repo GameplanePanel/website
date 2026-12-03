@@ -29,7 +29,7 @@ A `GameTemplate`'s `spec.rcon.protocol` selects the wire protocol the agent side
 
 A template can declare a console that needs no password by setting `rcon.authentication: false` (default `true`). The operator then mints no per-server `<gameserver>-rcon` Secret, mounts nothing for the agent and injects no password environment variable. The option cannot be combined with `passwordSecretRef`, `passwordEnv` or `passwordFile`. Nuclear Option's loopback-only remote-command port is the example.
 
-## Passwords from a config field or external Secret (next release)
+## Passwords from a config field or external Secret (v0.6.0 and later)
 
 The password can also come from a `configSchema` password field that exports the same variable as `passwordEnv`. A value the user types there becomes the server's RCON password. An external Secret (`passwordSecretRef`) needs its owner to grant access to each GameServer first. The precedence and the grant steps are in [RCON passwords](../module-authoring/#rcon-passwords-next-release).
 

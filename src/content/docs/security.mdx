@@ -39,7 +39,7 @@ Local accounts with argon2id hashing, or OIDC (Keycloak, Google, GitHub) with JW
 
 Permission-based RBAC with admin/operator/viewer roles, scoped per namespace or cluster-wide. Registering a cluster grants no user access by itself: remote access uses supplemental per-cluster grants, and a global union of permission names never authorizes a row in another cluster. Admin-level permissions (`users:manage`, `roles:manage`, `config:manage`, `cluster:manage`) can be granted, or the accounts that hold them edited, only by a holder of the `*` wildcard (v0.4.0). Module and template catalogs need a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
 
-### Owner-only operations (next release)
+### Owner-only operations (v0.6.0 and later)
 
 Transfer, wipe, delete and collaborator list edits are owner-only operations. Only the server's owner or an admin (a role holding `*` in the server's cluster and namespace) can perform them. The namespace `servers:write` permission alone does not grant them. A server with no recorded owner, for example one created with kubectl or GitOps, can be transferred, wiped or deleted only by an admin.
 
@@ -55,7 +55,7 @@ mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material
 
 In v0.3.0, remote clusters can run an optional [agent gateway](../remote-agent-gateway/). The central API reaches it with a dedicated mTLS identity: separate trust material from the local agent CA, and an exact URI SAN the gateway requires in the client certificate. The central API remains the user-authorization authority, so a trusted client certificate grants delegated access to the gateway's allowlisted agent operations only. It is not a user credential, so keep its private key restricted to the central API workload. The gateway exposes only allowlisted operations in its configured namespaces, never forwards browser cookies, bearer tokens or CSRF headers, and reaches agents over local agent mTLS on versioned, GameServer-UID-bound routes. Missing or malformed credentials fail closed with no fallback to a same-named local server. Removing trust or permissions blocks new operations but does not immediately end an existing stream; restart the gateway or set `gateway.maxRequestDuration` to bound that window.
 
-## Client IP and trusted proxies (next release)
+## Client IP and trusted proxies (v0.6.0 and later)
 
 The API records a client IP for every request. Login rate limiting (per-IP caps) and audit records key on it. The IP comes from the TCP peer. The `X-Forwarded-For` header is used only when that peer is a trusted proxy. Trusted proxies are set with `api.trustedProxies`, which defaults to the loopback and private ranges.
 
@@ -94,7 +94,7 @@ Anyone with a valid link can see the panel's configured instance name, the serve
 
 The server owner can change an active link's **Can start** permission under **Settings → Share links**. Use the **Link ID** shown at creation to identify its row later. Enabling wake access lets anyone who already has that URL wake the server from idle sleep. Disabling it removes that permission on the next request. The URL and expiry stay the same.
 
-## Hardened hosting profile (next release)
+## Hardened hosting profile (v0.6.0 and later)
 
 The chart defaults suit a homelab, where one admin owns the cluster and every game server on it. They are not the settings for a shared cluster whose tenants do not trust each other. The [hardened hosting values file](https://github.com/GameplanePanel/Gameplane/blob/master/charts/gameplane/examples/hardened-hosting-values.yaml) collects the stricter choices in one values file. Copy it, replace every placeholder address, and pass it with `-f`.
 
@@ -113,20 +113,20 @@ Signature verification of the official module and theme catalogs is on by defaul
 
 ## Steam display names
 
-With `api.steam.apiKeySecretRef.name` set, the API looks up public display names for Steam IDs in player lists. The key is read from the environment, is never logged and is never sent to the browser. Lookups leave only from the API pod. A display name is for display only: kick, ban and unban key on the Steam ID. Without a key, or when Steam is unreachable, player lists show raw Steam IDs. Each lookup has a per-request budget of 2 seconds by default (next release), set by `GAMEPLANE_STEAM_TIMEOUT`. A timed-out call falls back to raw Steam IDs the same way, and the lookup never blocks or fails the player list.
+With `api.steam.apiKeySecretRef.name` set, the API looks up public display names for Steam IDs in player lists. The key is read from the environment, is never logged and is never sent to the browser. Lookups leave only from the API pod. A display name is for display only: kick, ban and unban key on the Steam ID. Without a key, or when Steam is unreachable, player lists show raw Steam IDs. Each lookup has a per-request budget of 2 seconds by default (v0.6.0 and later), set by `GAMEPLANE_STEAM_TIMEOUT`. A timed-out call falls back to raw Steam IDs the same way, and the lookup never blocks or fails the player list.
 
 ## Telemetry
 
 Usage reports are pseudonymous and carry a fixed set of fields; see [platform settings and telemetry](../platform-settings-telemetry/). Extended reports are signed with Ed25519, using a key derived from a per-install secret and the install ID, so a receiver can refuse forged, stale and replayed reports. Signing does not stop invented installs. The public receiver accepts unauthenticated reports by design and limits them per source. The receiver's dashboard runs on a private port and needs a token of at least 32 characters.
 
-## Module and theme verification (next release)
+## Module and theme verification (v0.6.0 and later)
 
 - **Official sources.** The default `type: oci` source has `defaultModuleSource.oci.verify.enabled` on by default. The operator refuses an official bundle that is not signed by the shipped key. The official theme source (`themes.officialSource.verify.enabled`) is verified by default in the same way.
 - **Offline, keyed checks.** The verification is intentionally offline and keyed, which keeps air-gapped and self-hosted clusters working. Opt-in enforcement of transparency log inclusion is future work.
 - **Digest pinning.** `Module.spec.digest` pins exact bundle content. A moved tag fails the install with `DigestMismatch`.
 - **Third-party sources.** Verification and pinning are opt-in for third-party sources. A source with neither is trusted to serve a `GameTemplate` whose image and command run in your cluster. Only point Gameplane at module sources you trust, and prefer signed, pinned installs for third-party games. Authoring details are in [module authoring](../module-authoring/).
 
-## Released images: digests, SBOM and provenance (next release)
+## Released images: digests, SBOM and provenance (v0.6.0 and later)
 
 Every image the release workflow publishes is pushed by digest, scanned, signed with the project key and only then tagged, so a release tag always names a signed image. Each release also comes with three things:
 
@@ -146,7 +146,7 @@ docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{ json .Provenance 
 
 The SBOM and the provenance statement are stored in the image index, under the digest the signature covers, so a passing `cosign verify` on that digest also vouches for them. `:edge` images built from `master` carry the same attachments.
 
-## Live sessions and transfers (next release)
+## Live sessions and transfers (v0.6.0 and later)
 
 - **Dashboard streams.** Streams for the console, logs, live events and file transfers are re-checked the same way as SFTP sessions. Logout, session expiry, a password reset, a changed role or a removed server grant closes them within about 5 seconds.
 - **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `sftp.idleTimeout`. See [SFTP access](../sftp-access/).

@@ -213,7 +213,7 @@ The operator pulls the artifact, parses `module.yaml` + `template.yaml`, and cre
 
 If a module fails to upgrade (pull error, bad signature, incompatible operator), the previous template keeps running unchanged; the `Module.status.previousVersion` field records the last-known-good version for safe rollback.
 
-## RCON passwords (next release)
+## RCON passwords (v0.6.0 and later)
 
 The agent's RCON password comes from one of three sources. The operator picks the first that applies, in this order: `rcon.passwordSecretRef` (an external Secret), then `rcon.passwordFile` (a file the game image manages), then an operator-generated `<server>-rcon` Secret, which is the default.
 
@@ -254,7 +254,7 @@ modpacks:
   env: [{ name: TYPE, value: FTBA }]
 ```
 
-### installMarkers (next release)
+### installMarkers (v0.6.0 and later)
 
 `installMarkers` lists files, relative to the data mount, in which the image records a finished install without checking that the mods are still there. The mods live on their own volume per version and loader. Removing a pack or changing the server version therefore leaves these files next to an empty mods folder, and the image would skip the install.
 
