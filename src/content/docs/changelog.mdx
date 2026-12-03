@@ -13,8 +13,8 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="Unreleased" date="next release" highlight>
-    These changes ship in the release after v0.5.0.
+  <ChangeEntry version="v0.6.0" date="2026-12-03" highlight>
+    **Upgrade: new signing key:** images, charts, official module bundles and official themes from v0.6.0 on are signed with a new cosign key, `signing/cosign.pub`, which the old key signed. The chart carries the new key, so only installs that set `cosignPublicKey` themselves must replace it. Verify v0.5.0 and older with `signing/2026-12-03-cosign-legacy.pub`. [#1241](https://github.com/GameplanePanel/Gameplane/pull/1241)
     **Modpacks for every loader:** the Modpacks tab has an "All loaders" switch that lists packs for every loader and Minecraft version. Installing a version for another loader or Minecraft version also switches the server to it, and the confirmation says so.
     **Upgrade: repositories use master:** the GameplanePanel module, website and component repositories renamed their default branch from `main` to `master`. Change a git `ModuleSource` that tracks the module repository with `ref: main` to `ref: master` or a release tag.
     **Upgrade: git module sources default to master:** a git `ModuleSource` with no `spec.git.ref`, or an empty one, now indexes `master`. Set `ref: main` on a source whose repository still uses `main`. Sources that already store `ref: main` are unaffected.

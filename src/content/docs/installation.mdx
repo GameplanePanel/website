@@ -173,7 +173,7 @@ defaultModuleSource:
   oci:
     url: ghcr.io/gameplanepanel/gameplane-modules
     verify:
-      enabled: true                 # Verify cosign signatures on official modules (on by default from the next release; the chart default was false through v0.5.0)
+      enabled: true                 # Verify cosign signatures on official modules (on by default from v0.6.0; the chart default was false through v0.5.0)
 ```
 
 To manage sources via GitOps instead of letting Helm create the default, set `enabled: false` and apply `ModuleSource` resources manually.
@@ -192,7 +192,7 @@ Install a tagged release straight from the GitHub Container Registry (GHCR). Rep
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.5.0 \
+  --version 0.6.0 \
   --namespace gameplane-system --create-namespace \
   --values values.override.yaml
 ```
@@ -230,7 +230,7 @@ helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
 
 Only rebuilt components receive a `sha-<short>` tag for that commit. For a complete set of images from one revision, follow the source checkout steps below.
 
-### Install from a source checkout (next release)
+### Install from a source checkout (v0.6.0 and later)
 
 With `image.tag` empty, a source checkout's chart uses the rolling `:edge` images and pulls them on each container start. This fallback matches only current `master` after its edge images have been published. For a checkout of a release tag, pass `--set-string image.tag=<release-tag>`. For any other pinned commit, set `image.tag` to a complete set of images built from that commit.
 
@@ -312,7 +312,7 @@ Create a simple test GameServer to verify the operator is reconciling correctly:
 <DocsQuickReference
   label="INSTALL CHECK"
   items={[
-    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.5.0 --namespace gameplane-system --create-namespace --values values.override.yaml",
+    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.0 --namespace gameplane-system --create-namespace --values values.override.yaml",
     "kubectl -n gameplane-system get pods && kubectl get crds | grep gameplane",
     "Log in, select the cluster, and create a test server to verify the operator reconciles",
   ]}
@@ -320,14 +320,14 @@ Create a simple test GameServer to verify the operator is reconciling correctly:
 
 ## Verifying image signatures
 
-Every published image (tagged releases and `:edge`), the Helm chart, and official module bundles are signed with the project's cosign key, [`signing/cosign.pub`](https://github.com/GameplanePanel/Gameplane/blob/master/signing/cosign.pub), and recorded in the public Sigstore Rekor transparency log:
+Every published image (tagged releases and `:edge`), the Helm chart, and official module bundles are signed with the project's cosign key, [`signing/cosign.pub`](https://github.com/GameplanePanel/Gameplane/blob/master/signing/cosign.pub) (from v0.6.0), and recorded in the public Sigstore Rekor transparency log:
 
 ```bash
 cosign verify --key signing/cosign.pub \
-  ghcr.io/gameplanepanel/gameplane/operator:0.5.0
+  ghcr.io/gameplanepanel/gameplane/operator:0.6.0
 ```
 
-Pre-rotation releases (v0.2.0-beta.7 and earlier) used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
+The key was rotated in December 2026, so verify v0.2.0-beta.8 through v0.5.0 with `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
 
 ## Troubleshooting
 
@@ -337,7 +337,7 @@ The Helm chart defaults to pulling images from GitHub Container Registry (`ghcr.
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.5.0 \
+  --version 0.6.0 \
   --set image.registry=your-private-registry.com
 ```
 

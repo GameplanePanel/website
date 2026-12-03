@@ -89,10 +89,10 @@ All released images, the chart, and official game modules are signed with cosign
 
 ```sh
 cosign verify --key signing/cosign.pub \
-  ghcr.io/gameplanepanel/gameplane/operator:0.5.0
+  ghcr.io/gameplanepanel/gameplane/operator:0.6.0
 ```
 
-Pre-rotation releases (v0.2.0-beta.7 and earlier) used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
+The key was rotated in December 2026, so verify v0.2.0-beta.8 through v0.5.0 with `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
 
 ## Next steps
 

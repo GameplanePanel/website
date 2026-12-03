@@ -11,7 +11,7 @@ covers: ["k3s", "Single node", "Backup"]
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 
-This page covers behaviour that ships in the release after v0.5.0.
+This page covers behaviour that ships in v0.6.0.
 
 The short path for one machine at home: one k3s node, the panel, one game server, and a backup. It uses the chart defaults and leaves out what a homelab does not need. The full reference is [Install with Helm](../installation/).
 
@@ -68,13 +68,13 @@ ingress:
 
 ```sh
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.5.0 \
+  --version 0.6.0 \
   --namespace gameplane-system \
   -f values.yaml
 kubectl -n gameplane-system rollout status deployment/gameplane-api
 ```
 
-`0.5.0` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
+`0.6.0` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
 
 ```sh
 printf '%s' "$ADMIN_PASSWORD" | kubectl -n gameplane-system exec -i deploy/gameplane-api -- \
