@@ -60,6 +60,7 @@ Plan namespaces, ingress topology, and DNS before install:
 - **Games namespace**: game servers run in `gameplane-games` (configurable via `gamesNamespace`)
 - **Ingress hostname**: reserve a DNS name for the dashboard (e.g., `gameplane.your-domain.test`)
 - **External API address** (optional): if you plan cluster operations (joining nodes, downloading kubeconfig) from outside the cluster, provide the external Kubernetes API address (e.g., `1.2.3.4:6443` or `https://k8s.example.com:6443`)
+- **DNS records** (optional): with the DNS layer on (`dns.enabled`), Gameplane publishes the address and SRV records of your game servers at a DNS provider zone you connect, or hosts a zone for your own secondary DNS servers. Off by default; see [DNS records](../dns-records/) for the zones, credentials and chart values
 
 ### Node and pod capacity
 
@@ -120,6 +121,8 @@ api:
         - "gameplane-viewers"
 ```
 
+The `issuer` must be an `https://` URL: an `http://` issuer fails the chart render. If the identity provider uses a certificate from a private CA, put the CA certificate in a ConfigMap and set `api.trustedCA.configMapName` to its name (see the [Helm values reference](../helm-values-reference/)).
+
 No `bootstrap-admin` run is needed if OIDC is configured; new users inherit their mapped role on first login.
 
 ### Network policies and egress control
@@ -157,7 +160,7 @@ networkPolicies:
 Telemetry is on by default for new installs with a destination in effect, starting in v0.4.0. Nothing is sent until the first admin to sign in sees a first-login notice that lists every field and names the destination. Basic reports carry `version`, `servers` and `templates`. Extended reports add a random install ID, environment bands, server counts per official module, feature flags and the UI language. Admins control each tier in **Admin Settings → Telemetry**.
 
 - Set `api.telemetry.enabled: false` for a hard off, for air-gapped or privacy-sensitive clusters. It overrides the endpoint, the bundled receiver and the admin toggles, and hides the notice.
-- An empty `api.telemetry.endpoint` means the project's default receiver, `https://telemetry.gameplane.net/ingest`.
+- An empty `api.telemetry.endpoint` means the project's default receiver, `https://telemetry.gameplane.net/ingest`. A custom endpoint must be `https://`; an `http://` endpoint fails the chart render.
 - Existing installs upgrading from v0.3.0 that had saved **Send anonymous usage metrics** with no destination configured start sending basic reports to the default receiver after the upgrade. Set `api.telemetry.enabled: false` before upgrading to prevent this.
 
 Full field lists and the data-handling statement are in the [telemetry section of the install guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#telemetry).

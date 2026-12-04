@@ -210,7 +210,7 @@ Fleets with a positive `operator.wakeStartLimit` use this evidence to decide whe
 
 - `protocol` — Wire protocol: `"source"` (Valve/Minecraft RCON), `"telnet"` (raw line-based TCP), `"websocket"` (Rust WebRcon), `"battleye"` (DayZ/Arma UDP), `"satisfactory"` (HTTPS API), `"palworld"` (REST API), `"nuclearoption"` (JSON-RPC 2.0), `"rest"` (generic HTTP/JSON), `"cli"` (stdin/PTY), `"none"` (no console). Defaults to `"source"`.
 - `port` — TCP/UDP port the RCON protocol listens on (optional; varies by protocol).
-- `passwordSecretRef` / `passwordEnv` / `passwordFile` — How the operator sources and injects the RCON password for the agent. The precedence, the external Secret grant and a `configSchema` password field are covered in [Module Authoring](../module-authoring/#rcon-passwords-next-release).
+- `passwordSecretRef` / `passwordEnv` / `passwordFile` — How the operator sources and injects the RCON password for the agent. The precedence, the external Secret grant and a `configSchema` password field are covered in [Module Authoring](../module-authoring/#rcon-passwords-v060-and-later).
 - `authentication` — Whether the console requires a password (v0.4.0). Defaults to `true`. Set `false` for a console with no password, such as Nuclear Option's loopback-only remote-command port: the operator then creates no per-server `<gameserver>-rcon` Secret and injects no password. It cannot be combined with `passwordSecretRef`, `passwordEnv` or `passwordFile`.
 
 `spec.consoleMode` — Controls how the dashboard's Console tab attaches to the running game:

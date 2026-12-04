@@ -67,16 +67,27 @@ type: Opaque
 stringData:
   repo: "s3:s3.amazonaws.com/my-backup-bucket"
   password: "secure-password-here"
-  # Optional: environment-specific keys (e.g., AWS credentials, SSH key)
-  aws-access-key-id: "YOUR_KEY_ID"
-  aws-secret-access-key: "YOUR_SECRET_KEY"
+  # Optional: provider keys for your backend (see "Secret keys by backend")
+  AWS_ACCESS_KEY_ID: "YOUR_KEY_ID"
+  AWS_SECRET_ACCESS_KEY: "YOUR_SECRET_KEY"
 ```
 
 **Key fields:**
 
-- `repo`: the restic backend URL (e.g., `s3:...`, `sftp://...`, `rest:http://...`)
+- `repo`: the restic backend URL (e.g., `s3:...`, `sftp:user@host:/path`, `rest:http://...`)
 - `password`: the password set during repository initialization
-- Additional keys depend on your backend (AWS credentials, SSH keys, etc.)
+- Provider keys: the keys your backend needs, listed below
+
+### Secret keys by backend
+
+Gameplane passes the provider keys to the restic containers (backup, restore and download jobs) as environment variables from the Secret, never as command-line flags. The dashboard never returns their values.
+
+- **S3-compatible:** `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_DEFAULT_REGION` if the store asks for one.
+- **Backblaze B2:** `B2_ACCOUNT_ID` and `B2_ACCOUNT_KEY`.
+- **Azure Blob Storage:** `AZURE_ACCOUNT_NAME` and `AZURE_ACCOUNT_KEY`.
+- **SFTP** (`sftp:user@host:/path`): `ssh-privatekey`, an SSH private key without a passphrase, and `known_hosts`, the host's key lines (for example from `ssh-keyscan nas.lan`). Gameplane connects only to a host key listed in `known_hosts`. It does not trust on first use and has no option to skip the check. It opens only the SFTP subsystem.
+
+Destinations you saved before v0.6.0 for S3, B2, Azure or SFTP did not carry these keys to their jobs, so save them again in the dashboard with their keys.
 
 **Apply the Secret:**
 
@@ -115,7 +126,7 @@ Use a stable destination name and reference the Secret rather than exposing the 
 5. Enter the **password** (the restic repository password)
 6. Click **Save**
 
-The dashboard validates the credentials and creates a Kubernetes Secret with the label `gameplane.local/backup-destination=true`, storing the URL as `repo` and password as `password` in the Secret keys.
+The dashboard validates the credentials and creates a Kubernetes Secret with the label `gameplane.local/backup-destination=true`, storing the URL as `repo` and password as `password` in the Secret keys. For S3, B2, Azure and SFTP destinations, also enter the keys listed under [Secret keys by backend](#secret-keys-by-backend).
 
 ### Via kubectl
 
@@ -131,6 +142,8 @@ kubectl label secret my-backup-destination \
   -n gameplane-games \
   gameplane.local/backup-destination=true
 ```
+
+For an S3, B2, Azure or SFTP destination, add its keys from [Secret keys by backend](#secret-keys-by-backend) to the same Secret.
 
 ### Reuse the stable name across manual backups and schedules
 

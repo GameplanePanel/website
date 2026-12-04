@@ -18,10 +18,15 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 ## Audit log and chain integrity
 
-Mutation and denied-access records connect actor, method, resource, status, and time in a tamper-evident chain. Every audit event is hashed with its predecessor, which reliably detects naive in-DB tampering and corruption, but not a privileged database attacker who also rewrites the stored checkpoint — treat the external sinks (webhook, stdout, S3), not the chain itself, as the tamper-proof record. Audit records are kept indefinitely by default (set `api.audit.retentionDays` in Helm to cap retention).
+Mutation and denied-access records connect actor, method, resource, status, and time in a tamper-evident chain. Every audit event is hashed with its predecessor, which reliably detects naive in-DB tampering and corruption, but not a privileged database attacker who also rewrites the stored checkpoint — treat the external sinks (webhook, stdout, S3), not the chain itself, as the tamper-proof record. Audit records are kept indefinitely by default (set `api.audit.retentionDays` in Helm to cap retention). From v0.6.0, `api.audit.retentionKeepUndelivered` (off by default) stops retention from deleting events that the audit webhook has not delivered yet.
+
+### Audit webhook delivery (v0.6.0 and later)
+
+The audit webhook delivers events in order from the audit table and retries until the receiver accepts each one. A receiver outage or an API restart therefore delays events instead of losing them. Each event carries its row `id` and `hash`, which are also sent as the `Idempotency-Key` header, so a receiver can drop the repeat that can follow a restart. Events that `api.audit.retentionDays` removes before delivery are counted as `dropped`. The S3 sink and stdout stay best-effort. The webhook URL must be `https://` (see [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later)).
 
 - **Re-check chain integrity before relying on an exported audit window.** The API offers an admin-only `GET /admin/audit/verify` endpoint that validates the entire audit chain (recomputing hashes from the database) and reports whether it is intact or, if not, the ID of the first row where the chain breaks.
 - **Filter by actor, HTTP method, and status class.** The Dashboard's Audit page (Admin Settings → Audit & Observability) lets you narrow by actor, HTTP method, and status class (2xx/4xx/5xx). Denied requests (4xx) show up under that same status filter alongside everything else.
+- **Read the reason of each row.** From v0.6.0 the Audit page shows each row's reason under its action, such as a security override's before and after values and its risky marker, with the full text in a tooltip. Changes made through the SFTP endpoint carry an SFTP chip.
 - **Export CSV with the incident timezone and scope recorded.** Each export includes a header with the cluster name, namespace, resource UID, time range queried, and the authenticated actor who performed the export. This is essential for incident root-cause analysis.
 
 ## Metrics, system logs, and telemetry

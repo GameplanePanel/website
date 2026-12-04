@@ -16,7 +16,7 @@ Gameplane can serve your game servers' files over SFTP, so you can upload worlds
 
 ## Turn it on
 
-These examples use a source checkout of the chart. `--reuse-values` keeps the image registry and tag that the release was installed with. When you upgrade a checkout, pass the new build's tag as described in [Install from a source checkout](../installation/#install-from-a-source-checkout-next-release).
+These examples use a source checkout of the chart. `--reuse-values` keeps the image registry and tag that the release was installed with. When you upgrade a checkout, pass the new build's tag as described in [Install from a source checkout](../installation/#install-from-a-source-checkout-v060-and-later).
 
 Enable SFTP with Helm values:
 
@@ -38,7 +38,7 @@ Other values:
 - `sftp.port` (default `2222`): the port the SFTP server listens on.
 - `sftp.idleTimeout` (default `15m`): an idle SFTP session closes after this.
 - `sftp.maxSessionsPerUser` (default `4`) and `sftp.maxTransfersPerUser` (default `8`).
-- `files.maxUploadSize` (default `20Gi`): the largest single file one upload can send, through SFTP and the dashboard. It takes Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. The agent refuses a file that would not fit in the free space.
+- `files.maxUploadSize` (default `20Gi`): the largest single file one upload can send, through SFTP and the dashboard. It takes Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. The agent refuses a file that would not fit in the free space while leaving 64 MiB free. That margin is a best-effort safeguard; see [Security](../security/#live-sessions-and-transfers-v060-and-later).
 
 The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. For GitOps or offline renders (`helm template`, Argo CD), set `sftp.hostKeySecret` and the service token secret explicitly, because the chart cannot look up existing Secrets there.
 
@@ -76,6 +76,12 @@ sftp -P 2222 -i ~/.ssh/id_ed25519 alice@files.example.com
 **WinSCP:** file protocol **SFTP**, then host, port and username. Enter the password, or choose a private key under **Advanced, Authentication**.
 
 The first time you connect, compare the host key fingerprint with the one on your profile page. It is in the `SHA256:` form and must match exactly. If it differs, do not log in: someone else may be answering on that address, or the endpoint was rebuilt with a new key.
+
+## Interrupted uploads
+
+If the connection drops during an upload, nothing is saved, and an existing file keeps its old content. Stopping an upload with Ctrl-C in the OpenSSH `sftp` command is different: the client closes the file normally, and the server cannot tell that from a finished upload, so the part already sent is saved. Send the file again with `put`.
+
+From v0.6.0, a plain `put` with the OpenSSH `sftp` command no longer fails with "write remote: Failure" on a fast link. The endpoint accepts the 64 parts that OpenSSH sends at once.
 
 ## Usernames and what you see
 

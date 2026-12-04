@@ -49,7 +49,7 @@ The transfer, collaborator-edit and wipe patches are conditional on the server's
 
 ## API ↔ Agent
 
-mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material is present.
+mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material is present. From v0.6.0 the operator reissues an agent TLS Secret whose key does not match its certificate, or whose `ca.crt` is not the current CA.
 
 ## API ↔ remote gateway
 
@@ -59,7 +59,7 @@ In v0.3.0, remote clusters can run an optional [agent gateway](../remote-agent-g
 
 The API records a client IP for every request. Login rate limiting (per-IP caps) and audit records key on it. The IP comes from the TCP peer. The `X-Forwarded-For` header is used only when that peer is a trusted proxy. Trusted proxies are set with `api.trustedProxies`, which defaults to the loopback and private ranges.
 
-The per-IP limiter buckets key on the IPv6 /64 prefix, while IPv4 stays per address. Audit records keep the full address.
+The per-IP limiter buckets key on the IPv6 /64 prefix, while IPv4 stays per address. Audit records keep the full address. From v0.6.0 the API keeps at most 100,000 in-memory rate-limiter buckets per budget and evicts the least recently used one at the cap.
 
 A wrong `api.trustedProxies` can record a proxy instead of the client in audit logs, or put legitimate users behind one proxy address in a single rate-limit bucket. For example, to trust one ingress proxy at `203.0.113.1`:
 
@@ -86,6 +86,23 @@ The v0.4.0 hardening pass (PR #862) closed the following gaps. The complete mode
 - Standalone encryption keys are kept outside database volumes, with fail-closed file-access checks, read-only provisioned custody and authenticated transactional rotation. Database backups and key backups need separate access policies, and recovery requires the matching key. See [standalone storage and recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#storage-and-recovery).
 - Standalone connections require verified TLS, reject unsafe destinations at dial time, and bound finite responses, watch frames and retained observations. Private networks stay reachable unless `GAMEPLANE_REMOTE_ALLOWED_CIDRS` (Compose) or `api.remoteAllowedCIDRs` (Helm) restricts the workload API and gateway destinations.
 
+## Remote cluster kubeconfigs (v0.6.0 and later)
+
+The API and operator refuse a kubeconfig that sets its own `proxy-url`, or whose server is a cloud metadata endpoint or a link-local address. Every remote-cluster connection checks the resolved address when it dials, so a hostname that resolves to one of those addresses is refused too. Proxy settings from the process environment (`HTTPS_PROXY` and similar) are ignored for remote clusters, so the check always sees the real server address.
+
+Private and loopback addresses stay reachable, and `insecure-skip-tls-verify` is still accepted in the Helm install. Every cluster server must be an `https://` URL without credentials, query or fragment, in every entry. Plain `http://` and scheme-less servers are refused. The standalone policy above is stricter.
+
+## DNS layer (optional, v0.6.0 and later)
+
+The DNS layer (`dns.enabled`, off by default; see [DNS records](../dns-records/)) holds credentials for your DNS providers and can serve your zones. The part that talks to the network holds the secrets, and the part that decides does not.
+
+- **Provider credentials.** Each provider zone has one Secret in its provider's DNS namespace, labelled `gameplane.io/dns-credentials=<provider>`. The API writes it when an admin adds a zone. No route returns a value: the API and the dashboard only report whether the credentials are set, and the audit log records names, kinds and counts only. Disconnecting a zone deletes its Secret only when the API created it. A Secret an admin made before adding the zone is kept.
+- **Who can read them.** Only the DNS managers. Each enabled manager is its own Deployment with its own ServiceAccount, and it can read Secrets only in its own DNS namespace. A manager never sends a credential to the hub.
+- **TSIG keys.** Each secondary of a hosted zone has a TSIG key in a Secret you create, labelled `gameplane.io/dns-credentials=zone`. The API never creates, returns or edits a key. Only `hmac-sha256` is accepted. The zone manager answers only SOA, AXFR and IXFR, and only for a request signed with a verified key from the secondary's allowed CIDR. AXFR over UDP is refused. List each secondary as a single `/32` or `/128`, and give each its own key.
+- **mTLS between the hub and the managers.** The hub calls each manager over HTTPS on port 8443 with TLS 1.3 and a client certificate. The chart generates a CA (`gameplane-dns-ca`) at install time and reuses it on upgrade.
+- **Admins only, audited.** Zone and record routes need the administrator role on the target cluster. Zone and record changes are written to the audit log.
+- **Never overwrite what is not ours.** Gameplane changes or deletes only records whose ownership marker names this cluster and server.
+
 ## Share links
 
 Share links grant unauthenticated, token-bearing access to a single GameServer's status and connection address, optionally with permission to wake it. Because they are unauthenticated, their security rests on the token being hard to guess and hard to recover if the database or a backup leaks.
@@ -105,11 +122,42 @@ The chart defaults suit a homelab, where one admin owns the cluster and every ga
 | `networkPolicies.gameEgress.enabled` | `true` | `false` | Game pods get no general egress; approved destinations are opened explicitly. |
 | `operator.gameNamespaces` | `[]` | one namespace per tenant | Separate quotas, Secrets and policies per tenant. |
 | `api.trustedProxies` | every private range | the ingress controller's range | See Client IP and trusted proxies above. |
-| `operator.allowedImageRegistries` | `[]` (any registry) | an approved list | Limits where an admin's image override may pull from. |
+| `operator.allowedImageRegistries` | `[]` (any registry) | an approved list | Limits where a server's game and agent images may pull from: an admin's image override and the images of the GameTemplate the server runs (template, selected version, agent override). Include the registries of the modules you use. |
 | `image.digests` | `{}` (tags) | the release's `image-digests.yaml` | See Released images below. |
 | `api.telemetry.enabled` | `true` | `false` | Hard off for privacy-sensitive hosting. |
 
 Signature verification of the official module and theme catalogs is on by default in every profile. The profile does not change the shared process namespace between a game container and its agent. For tenants that must not be able to affect each other even after a game process is compromised, run their servers on separate nodes or separate clusters.
+
+## URLs that carry credentials (v0.6.0 and later)
+
+These URLs carry a credential and must be `https://`. Plain `http://` is refused, with no opt-in. The rule covers:
+
+- **OIDC issuers**, from the dashboard and from `api.oidc.issuer`, and every request made from them: the authorization and token endpoints the discovery document names, key and userinfo fetches, and redirects. The code exchange sends the client secret.
+- **Notification sink URLs** (`discord`, `slack`, `webhook`, `ntfy`). They carry the `Authorization` value, the ntfy token or a capability token in the path. SMTP keeps its own `tls` setting.
+- **Remote cluster kubeconfig servers** in the Helm install, in every cluster entry. The embedded token or client key goes to that server.
+- **The S3 audit endpoint** (`api.audit.s3.*`). The plain-HTTP opt-in is gone: the `api.audit.s3.insecure` chart value was removed.
+- **A custom audit webhook** (`api.audit.webhook.url`), which receives every audit event with the `Authorization` value from `api.audit.webhook.authSecretRef`.
+- **A custom telemetry endpoint** (`api.telemetry.endpoint`), which receives the ingest token. The project default endpoint was already https.
+
+The bundled audit syslog bridge and the bundled telemetry receiver are exempt. The chart wires them itself and they stay in-cluster plain HTTP until the links between Gameplane's own components get TLS. The exemption covers only the bundled Service's own URL in the API's namespace, so it is not an opt-in for any other receiver.
+
+The rule is checked twice: when the setting is accepted (the dashboard API, the chart render) and when the client uses it. A value saved before the rule, a Secret written with `kubectl`, or a redirect is refused at use time. An upgrade rewrites nothing, so these change on upgrade:
+
+- A dashboard OIDC provider with an `http://` issuer no longer builds. Its sign-in button returns the generic error and the cause is logged. Authentication settings cannot be saved until the issuer is changed.
+- An `http://` `api.oidc.issuer` fails `helm upgrade`.
+- A saved `http://` notification sink fails each delivery, and its test send answers 502.
+- A registered cluster whose kubeconfig server is `http://` turns Unhealthy with reason `BadKubeconfig`, until the kubeconfig is replaced.
+- An `http://` `api.audit.webhook.url` or `api.telemetry.endpoint` fails the chart render.
+
+For a receiver whose certificate comes from a private CA (an in-cluster Keycloak, ntfy or MinIO), set `api.trustedCA.configMapName` to a ConfigMap of PEM certificates. The API adds them to its system roots. TLS verification is never skipped.
+
+Not covered by this rule yet, so these still accept `http://`:
+
+- Backup destination repositories (`rest:http://…` or `s3:http://…`).
+- Module and theme sources: `http` archive sources and OCI registries with `insecure: true`.
+- The MCP server's loopback link, and the in-cluster links between Gameplane's own components.
+
+**Documented exception: game admin APIs inside the pod.** Palworld's REST API, FS25's web API and txAdmin, and Rust's WebRCON only offer plain HTTP or `ws://`. The agent talks to them on the pod's loopback address (`127.0.0.1`), so that traffic never leaves the pod. It is the only plain HTTP the rule allows.
 
 ## Steam display names
 
@@ -151,8 +199,10 @@ The SBOM and the provenance statement are stored in the image index, under the d
 - **Dashboard streams.** Streams for the console, logs, live events and file transfers are re-checked the same way as SFTP sessions. Logout, session expiry, a password reset, a changed role or a removed server grant closes them within about 5 seconds.
 - **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `sftp.idleTimeout`. See [SFTP access](../sftp-access/).
 - **Upload free space.** Uploads are capped by `files.maxUploadSize` and by the volume's free space.
-  - A known-length upload is refused before it writes when it does not fit beside the bytes that other in-flight uploads have reserved.
-  - An upload of unknown length (chunked, which includes every SFTP write) is refused unless the free space beyond those reservations covers a 64 MiB headroom floor (`streamHeadroomBytes`) plus the resume offset. It is aborted mid-copy once that free space falls below the floor. Small files therefore cannot be written to a volume with less than that floor free.
+  - Every upload must leave a 64 MiB headroom floor (`streamHeadroomBytes`) free beyond what other in-flight uploads have reserved.
+  - A known-length upload reserves its whole size, plus the resume offset, before it writes.
+  - An upload of unknown length (chunked, which includes every SFTP write) reserves the resume offset plus one 8 MiB chunk, claims each further chunk before copying it, and is aborted when a chunk does not fit above the floor. Files therefore cannot be written to a volume with less than that floor free.
+  - The floor is a best-effort safeguard, not reserved capacity. The game and other writers on the volume are not counted, and storage quotas are not visible to the agent.
 
 <DocsCallout icon="shield-alert" title="Found a security issue?">
   Report it privately via GitHub Security Advisories rather than a public issue — we'll coordinate

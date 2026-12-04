@@ -108,7 +108,7 @@ Configure identity providers through Helm install-time settings or the dashboard
 
 ### Runtime configuration (dashboard)
 
-Add OIDC providers under **Admin Settings → Authentication → Add provider**. Fill in the issuer URL, client ID, and client secret (stored securely in a Kubernetes Secret). The callback URL is automatically derived from your external URL setting.
+Add OIDC providers under **Admin Settings → Authentication → Add provider**. Fill in the issuer URL, client ID, and client secret (stored securely in a Kubernetes Secret). The callback URL is automatically derived from your external URL setting. From v0.6.0 the issuer must be an `https://` URL, and so must the authorization and token endpoints it advertises, because the client secret is sent to the token endpoint. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later).
 
 Supported providers include Keycloak, Authentik, Google, GitHub, and any RFC-7519 compliant OpenID Connect provider. Detailed setup guides for Keycloak, Authentik, Google, and GitHub follow the same issuer/client ID/secret pattern.
 
