@@ -25,7 +25,7 @@ Production clusters require explicitly tested version tuples.
 | StorageClass | Supported CSI | Default or named | Needs a default StorageClass with ReadWriteOnce volumes. Access mode, expansion, topology, and reclaim must be known. CI uses Kind's local-path provisioner. |
 | Pod Security admission | Restricted level | Policy version v1.34 (`podSecurity.version`) | The pinned policy version is the one CI tests. |
 | CPU architecture | amd64 or arm64 | Both | Every release image is a two-platform index. |
-| Network policy | A plugin that enforces NetworkPolicy | Optional | Needed for the isolation the chart renders. CI tests it with Cilium. The other suites run on kindnet, which does not enforce NetworkPolicy. |
+| Network policy | A plugin that enforces NetworkPolicy | Optional | Needed for the isolation the chart renders. CI tests it with Cilium in the `network-isolation` and `monitoring` buckets. The other suites run on kindnet, which does not enforce NetworkPolicy. |
 | CSI volume snapshots | Optional | Not in the default suites | Only needed for the `volume-snapshot` backup strategy. |
 | Ingress controller | Optional | ingress-nginx | The chart's annotations and the upload and share-link Ingresses are written for ingress-nginx. Other controllers can route the dashboard, but the nginx-specific annotations (body size, timeouts, rate limits, access-log suppression for share links) have no effect. Set the equivalents yourself. See [Ingress and TLS access](../ingress-tls-access/). |
 | Load balancer address pools | Optional | MetalLB or Cilium LB IPAM | CI tests MetalLB. |

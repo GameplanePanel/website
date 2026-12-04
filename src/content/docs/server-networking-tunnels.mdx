@@ -357,7 +357,7 @@ To avoid reconnects on wake:
 5. **Check NetworkPolicy:**
    With `networkPolicies.enabled` (the default), the games namespace denies egress by default, and the operator creates a `<server-name>-tunnel-egress` NetworkPolicy that lets the tunnel pod reach DNS (TCP/UDP 53), the game's advertised container ports, and its relay:
    - **frp:** the frp server's `serverAddr:serverPort` (default TCP 7000)
-   - **Tailscale:** the control plane on TCP 443 and DERP relays on UDP 41641
+   - **Tailscale:** the control plane and DERP relays on TCP 443, and direct connections on UDP 41641
    - **playit:** any destination on any port, because playit publishes no fixed relay endpoints (from v0.3.0; in v0.2.0-beta.8 playit cannot reach its relay under this policy)
 
    If the tunnel pod cannot reach the relay, verify the NetworkPolicy is not blocking it:

@@ -27,7 +27,7 @@ Configure container images, registry access, and fundamental cluster behavior.
 | `image.tag` | string | *(empty — `edge` in a source checkout, the chart's `appVersion` in a packaged release)* | *(v0.6.0 and later)* Image tag for all components. Empty selects `edge` for a source checkout and the chart's `appVersion` for a packaged release (e.g., chart 0.4.0 pulls `0.4.0` images). Pin the matching release tag for a release checkout, or a complete set of images built from an older commit. Set to `"edge"` to track rolling images. |
 | `image.pullPolicy` | enum | `IfNotPresent` | Kubernetes image pull behavior: `IfNotPresent`, `Always`, or `Never`. Use `Always` for `:edge` tags; use `IfNotPresent` for production release tags. Images selected by a source checkout's `edge` fallback always pull on start. |
 | `image.pullSecrets` | list | `[]` | Array of image pull Secret names if your registry requires authentication. Example: `[{name: myregistry}]` |
-| `image.digests` | object | `{}` | *(v0.6.0 and later)* Optional `sha256:` digest per first-party image, keyed by image name (`operator`, `api`, `web`, `agent`, `sentinel`, `sftp`, `mcp-server`, `capture-sidecar`, `audit-syslog-bridge`, `telemetry-receiver`, `tunnel-frp`, `tunnel-tailscale`, `tunnel-playit`). A listed image is pulled as `{registry}/{name}@{digest}` instead of by tag, so a moved tag cannot change what runs. Each release publishes an `image-digests.yaml` to pass with `-f`. A full image override such as `operator.agentImage` wins over its entry. |
+| `image.digests` | object | `{}` | *(v0.6.0 and later)* Optional `sha256:` digest per first-party image, keyed by image name (`operator`, `api`, `web`, `agent`, `sentinel`, `sftp`, `mcp-server`, `capture-sidecar`, `audit-syslog-bridge`, `telemetry-receiver`, `tunnel-frp`, `tunnel-tailscale`, `tunnel-playit`, `dns-hub`, `dns-manager`). A listed image is pulled as `{registry}/{name}@{digest}` instead of by tag, so a moved tag cannot change what runs. Each release publishes an `image-digests.yaml` to pass with `-f`. A full image override such as `operator.agentImage` wins over its entry. |
 | `gamesNamespace` | string | `gameplane-games` | Kubernetes namespace where the operator creates GameServer pods. Does not need to exist at install time — the operator creates it. |
 
 ## Operator configuration
@@ -50,6 +50,7 @@ Control operator behavior, logging, high availability, and module storage.
 | `operator.filesIdleTimeout` | duration | `10m` | *(v0.5.0 and later)* How long a stopped server's file-only pod stays up after its last file operation before the operator removes it. Must be a positive duration. |
 | `operator.templateHostnames` | object | `{}` | *(v0.5.0 and later)* Default player-facing DNS names by GameTemplate name for NodePort and LoadBalancer servers, for example `minecraft-java: mc.example.net`. A server's `networking.hostname` overrides its default. |
 | `operator.wakeStartLimit` | integer | `0` | *(v0.6.0 and later)* Startup CPU, memory and I/O headroom kept for waking servers after a worker loss. `0` is unlimited (native idle wake). With a positive limit, each waking game needs a game readiness probe or a declared A2S/RCON player query. |
+| `operator.allowedImageRegistries` | list | `[]` | *(v0.6.0 and later)* Registry hosts or host/path prefixes (for example `ghcr.io` or `docker.io/itzg`) that the game and agent images of a GameServer may pull from: the `spec.image` override, the GameTemplate image, the selected version image and a template agent image. List the registries your modules use as well. Empty leaves them unrestricted. Operator-configured images (default agent, config-init, sentinel, tunnel) are never checked. |
 
 ## Networking and ingress
 
@@ -72,7 +73,7 @@ Configure local accounts and OIDC single sign-on. Local password-based accounts 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.oidc.enabled` | boolean | `false` | Enable OIDC identity provider integration for single sign-on. When disabled, only local password authentication is available. |
-| `api.oidc.issuer` | string | *(required if enabled)* | OIDC provider issuer URL (e.g., `https://accounts.google.com`, `https://keycloak.example.com/realms/gameplane`). |
+| `api.oidc.issuer` | string | *(required if enabled)* | OIDC provider issuer URL (e.g., `https://accounts.google.com`, `https://keycloak.example.com/realms/gameplane`). Must be `https://`; an `http://` issuer fails the chart render. For a private CA, set `api.trustedCA.configMapName`. |
 | `api.oidc.clientID` | string | *(required if enabled)* | OAuth 2.0 Client ID issued by your OIDC provider. |
 | `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
 | `api.oidc.redirectURL` | string | *(empty)* | Explicit OAuth redirect URL. When empty, derived from `ingress.host` (e.g., `https://gameplane.local/auth/oidc/callback`). Override only if your ingress URL differs from the redirect URL your OIDC provider expects. |
@@ -118,17 +119,25 @@ The following OIDC fields enable install-time role mapping and customization of 
 | `crds.autoApply.image` | string | `registry.k8s.io/kubectl:v1.36.3` | `kubectl` image the hook runs. Retag to a private mirror for air-gapped installs. |
 | `crds.autoApply.pullPolicy` | enum | `IfNotPresent` | Pull policy for the hook image, separate from `image.pullPolicy` so tracking `:edge` does not re-pull it on every upgrade. |
 
+## Trusted certificate authorities
+
+Extra CA certificates the API trusts for outbound https, for example an OIDC issuer, notification sink or S3 audit endpoint served with a private CA.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `api.trustedCA.configMapName` | string | `""` | *(v0.6.0 and later)* Name of a ConfigMap in the release namespace whose keys hold PEM certificates. Every key is mounted and added to the system roots (`SSL_CERT_DIR`). Empty means system roots only. Create the ConfigMap before `helm upgrade`: the API pod does not start while it is missing. The API reads the certificates once at start, so restart it after a change. TLS verification is never skipped. |
+
 ## Agent mTLS and S3 audit sink
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.agentMTLS.caSecretRef.name` | string | `gameplane-agent-ca` | Secret holding the CA for in-pod agent mTLS (`ca.crt`, `ca.key`). By default the chart generates it at install and reuses it on upgrade. From v0.3.0 you can bring your own: pre-create the Secret in the release namespace and set its name, and the chart does not generate it. Data key names are fixed. A referenced Secret that does not exist then fails a live install or upgrade, and rotating a custom Secret rolls the API and operator. |
 | `api.agentMTLS.clientCertRef.name` | string | `gameplane-agent-client` | Secret holding the API/operator client certificate (`tls.crt`, `tls.key`). Same rules as above. |
-| `api.audit.s3.endpoint` | string | *(empty)* | S3-compatible endpoint `host:port` (for example `minio:9000`). Leave empty to disable the S3 sink. |
+| `api.audit.s3.endpoint` | string | *(empty)* | S3-compatible endpoint `host:port` (for example `minio:9000`). Leave empty to disable the S3 sink. The API always connects over HTTPS with verified TLS. |
 | `api.audit.s3.bucket` | string | *(empty)* | Bucket name (required when `endpoint` is set). |
 | `api.audit.s3.prefix` | string | *(empty)* | Object key prefix, for example `gameplane-audit`. Empty = bucket root. |
 | `api.audit.s3.region` | string | *(empty)* | S3 region. Empty defaults to `us-east-1`. |
-| `api.audit.s3.insecure` | boolean | `false` | Use plain HTTP instead of HTTPS (no TLS at all), for local S3-compatible endpoints. TLS verification is never skipped. |
+| `api.audit.s3.insecure` | removed | n/a | *(Removed in v0.6.0.)* Plain HTTP to the S3 endpoint is refused. Setting it to `true` fails the chart render. |
 | `api.audit.s3.credentialsSecretRef` | object | *(empty name)* | Secret holding the S3 credentials. Leave `name` empty to disable the S3 sink. |
 
 ## API database and persistence
@@ -143,7 +152,8 @@ Configure data persistence, audit logging, and telemetry.
 | `api.storage.storageClassName` | string | *(empty)* | Storage class for the SQLite PVC. When empty, uses the cluster's default storage class. |
 | `api.storage.existingClaim` | string | *(empty)* | **Available since v0.3.0** — Use an existing PersistentVolumeClaim instead of creating one. Leave empty to create a new PVC. When migrating, ensure the existing claim has the `helm.sh/resource-policy: keep` annotation. |
 | `api.audit.retentionDays` | integer | `0` | Audit event retention in days. `0` keeps all events indefinitely; set a positive number to prune older records daily. |
-| `api.audit.webhook.url` | string | *(empty)* | Outbound webhook URL for audit events. The API POSTs each event as JSON (best-effort, non-blocking). Point it at a log aggregator, SIEM, or the bundled `audit-syslog-bridge`. |
+| `api.audit.retentionKeepUndelivered` | boolean | `false` | *(v0.6.0 and later)* When `true`, retention never deletes an event the webhook has not delivered yet, however old. A long receiver outage grows the audit table instead of losing events; those events count as `retained`. No effect without `webhook.url` or the syslog bridge. |
+| `api.audit.webhook.url` | string | *(empty)* | Outbound webhook URL for audit events. Must be `https://`; an `http://` URL fails the chart render (for a private CA, set `api.trustedCA.configMapName`). The API POSTs each event as JSON, in order, and retries until the receiver accepts it, so an outage or an API restart delays events instead of losing them. Delivery never blocks a request. An event can arrive twice after a restart, so each carries its row `id` and `hash` (also sent as the `Idempotency-Key` header). Events removed by `retentionDays` before delivery count as `dropped`. Point it at a log aggregator, SIEM, or the bundled `audit-syslog-bridge`. |
 
 ## Observability and monitoring
 
@@ -156,7 +166,7 @@ Configure logging, metrics, and alerting sinks.
 | `api.audit.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
 | `api.audit.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
 | `api.telemetry.enabled` | boolean | `true` | Hard on/off for usage telemetry. `false` means the API never sends telemetry, whatever the admin switches say, and no first-login notice is shown. Use it for air-gapped and privacy-sensitive clusters. From v0.4.0, a new install with a destination in effect sends basic and extended reports by default, after the first-login notice; see [telemetry in the installation guide](../installation/#telemetry). |
-| `api.telemetry.endpoint` | string | *(empty)* | Where reports go. Empty means the project's default provider, `https://telemetry.gameplane.net/ingest`. Set a URL such as `https://telemetry.example.com/ingest` to send reports to your own receiver instead; it replaces the default and disables the bundled receiver auto-wiring. |
+| `api.telemetry.endpoint` | string | *(empty)* | Where reports go. Empty means the project's default provider, `https://telemetry.gameplane.net/ingest`. Set a URL such as `https://telemetry.example.com/ingest` to send reports to your own receiver instead; it replaces the default and disables the bundled receiver auto-wiring. The URL must be `https://`; an `http://` endpoint fails the chart render. |
 | `api.telemetry.authSecretRef.name` | string | `""` | Secret (key `token`) whose value the API sends verbatim as the `Authorization` header. The bundled receiver requires it, and it is recommended whenever the receiver is enabled. |
 | `api.telemetry.interval` | duration | `24h` | Spacing between reports. The chart marks this value as testing only; leave it at the default. |
 | `serviceMonitors.enabled` | boolean | `false` | Create Prometheus Operator ServiceMonitor resources for scraping Gameplane metrics. Requires Prometheus Operator to be installed in your cluster. |
@@ -251,6 +261,37 @@ Configure optional integrations.
 | `api.telemetry.receiver.dashboard.ingressFrom` | list | `[]` | Extra NetworkPolicy peers allowed to reach the receiver's dashboard port `8081`. Port-forward works without any entry. |
 
 To run a receiver for other installs, see [Run a telemetry provider on Kubernetes](../telemetry-provider-kubernetes/).
+
+## Backups
+
+Safety backup taken before a restore overwrites a server's data.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `backups.preRestoreRecoveryPoint.enabled` | boolean | `true` | *(v0.6.0 and later)* Take a restic snapshot of the server's current data (tag `gameplane-pre-restore`) and start the restore only once it succeeded. Restic restores store the snapshot in the backup's repository. Upload restores use the server's own repository (`backupPolicy.repoRef`), else the namespace's backup destination, and run without one when there is neither. The repository credentials must allow writing. `false` restores straight over the data. |
+| `backups.preRestoreRecoveryPoint.keepDays` | integer | `7` | *(v0.6.0 and later)* Days a recovery point is kept before Gameplane forgets it, from `0` to `3650`. `0` keeps every recovery point until you remove it yourself. |
+
+## DNS record managers
+
+The optional DNS layer publishes game server records to your DNS providers. It is off by default: with `dns.enabled: false` the chart renders nothing for DNS. See [DNS records](../dns-records/) for setup. The chart requires `operator.enabled`, at least one enabled manager, and `argoCD.enabled: false`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `dns.enabled` | boolean | `false` | *(v0.6.0 and later)* Turns the DNS layer on: a hub plus one Deployment per enabled manager, talking over HTTPS with mutual TLS generated by the chart. |
+| `dns.clusterID` | string | *(empty)* | Stable cluster identity written into every ownership marker. Empty uses `gateway.clusterID`, then the `kube-system` UID read from the live cluster. An offline render (`helm template`, Argo CD) with neither must set it. The identity in use is stored in the ConfigMap `gameplane-dns-identity`; a different explicit value later is refused. |
+| `dns.managers.cloudflare.enabled` | boolean | `false` | Cloudflare manager. |
+| `dns.managers.ovh.enabled` | boolean | `false` | OVH manager. |
+| `dns.managers.hetzner.enabled` | boolean | `false` | Hetzner manager. |
+| `dns.managers.rfc2136.enabled` | boolean | `false` | RFC 2136 dynamic-update manager (BIND, PowerDNS, Knot and others). |
+| `dns.managers.rfc2136.ports` | list | `[53]` | Egress ports (TCP and UDP) to the dynamic-update server named in a zone's credentials, when network policies are on. |
+| `dns.managers.zone.enabled` | boolean | `false` | Zone manager: a hidden primary that serves hosted zones to your secondary DNS servers. |
+| `dns.managers.zone.serviceType` | enum | `LoadBalancer` | `LoadBalancer` or `NodePort` for the zone manager's public Service on port 53 (TCP and UDP). The secondaries are outside the cluster. |
+| `dns.managers.zone.loadBalancerIP` | string | *(empty)* | Requested external IP for the zone manager's `LoadBalancer`, when the cloud supports it. |
+| `dns.managers.zone.nodePort` | integer | `null` | Fixed node port from 30000 to 32767 for the `NodePort` type, used for TCP and UDP. `null` lets Kubernetes choose. |
+| `dns.hub.image`, `dns.image` | object | `{repository: "", tag: ""}` | Repository and tag of the hub and manager images. Empty means `dns-hub` and `dns-manager` from `image.registry`, at the chart's image tag. |
+| `dns.hub.resources`, `dns.managers.<name>.resources` | object | none | Kubernetes resources blocks for the hub and each manager. |
+| `dns.panelSubjects` | list | `[]` | For remote operator-only installs (`api.enabled=false`): the subjects of the central panel's kubeconfig for this cluster. They get what the API needs to manage zones here. Empty grants nothing, and zones on this cluster cannot be managed from the panel. |
+| `dns.nodeSelector`, `dns.tolerations`, `dns.affinity`, `dns.topologySpreadConstraints`, `dns.priorityClassName` | mixed | `{}`, `[]`, `{}`, `[]`, `""` | Placement of the hub and every manager. |
 
 ## Example: minimal production install
 

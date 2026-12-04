@@ -24,7 +24,7 @@ You can take a finished backup out of Gameplane as a single file, and restore a 
 
 ## Download a backup
 
-On a server's **Backups** tab or on the **Backups** page, choose **Download** on a finished backup. Then pick the format:
+On a server's **Backups** tab or on the **Backups** page, choose **Download** on a finished backup. From v0.6.0 the backup details drawer also has a Download button for finished restic backups. Then pick the format:
 
 - **.tar.gz** (the default) keeps file permissions.
 - **.zip** opens everywhere, but file permissions are reset to the server's defaults when you restore it.
@@ -32,7 +32,7 @@ On a server's **Backups** tab or on the **Backups** page, choose **Download** on
 The archive holds every volume the backup captured, each in its own folder, plus a `gameplane-backup.json` manifest. The manifest records the server, namespace, template and revision, game version, capture time, restic snapshot ID and Gameplane version.
 
 - Anyone who can view backups can download them (`backups:read`).
-- Volume snapshot (CSI) backups cannot be downloaded, because they stay inside the storage system. They show "—" instead of a **Download** button.
+- Volume snapshot (CSI) backups cannot be downloaded, because they stay inside the storage system. They show "—" instead of a **Download** button, and their details drawer explains why.
 - The download streams from a short-lived worker Pod, so the panel never holds the archive in memory. If the backup is deleted or pruned during the download, or the worker fails, your browser reports a broken transfer instead of saving a file that looks complete. The download window closes as soon as you press **Download**, and a note above the Backups table confirms that the browser has the download.
 
 ## Upload and restore
@@ -40,9 +40,9 @@ The archive holds every volume the backup captured, each in its own folder, plus
 On a server's **Backups** tab, choose **Upload backup** and pick a `.tar.gz` or `.zip` file. This needs the `backups:restore` permission.
 
 1. **Pick the file.** It is uploaded to a temporary staging volume and unpacked there. Nothing on the server changes yet.
-2. **Checks run.** A Gameplane archive is checked against the server: the game and template must match, and every volume the server uses must be in the archive. A plain archive, such as a world copied from another host, asks you to confirm the game. Gameplane can then only run the safety checks on its contents.
+2. **Checks run.** A Gameplane archive is checked against the server: the game and template must match, and every volume the server uses must be in the archive. A plain archive, such as a world copied from another host, asks you to confirm the game. Gameplane can then only run the safety checks on its contents. Free space is checked on every volume before anything is replaced (see Limits below).
 3. **Review.** Warnings appear here before you confirm, for example an older game version, or zip file permissions that will be reset.
-4. **Confirm the restore** within 30 minutes of the upload, or the restore fails. Gameplane then stops the server, replaces its data from the staging volume and starts it again. The staging volume is deleted when the restore ends, on success or failure.
+4. **Confirm the restore** within 30 minutes of the upload, or the restore fails. Before the copy starts, Gameplane takes a recovery point of the server's current data: into the server's own backup repository (its backup policy's `repoRef`) when that Secret holds `repo` and `password`, else into the namespace's backup destination. With neither, the restore runs without one, and the Restore's `RecoveryPoint` condition says so. Then Gameplane stops the server, replaces its data from the staging volume and starts it again. The staging volume is deleted when the restore ends, on success or failure.
 
 When every file of a plain archive sits in one folder, such as a zipped `world` folder, the review step names that folder and asks where the files go: keep the folder on the data volume, or use only its contents. Gameplane does not choose for you, so pick one before you confirm. API clients send `dropTopFolder` to `POST /restores/{name}:confirm` for such an archive.
 
@@ -55,22 +55,26 @@ When every file of a plain archive sits in one folder, such as a zipped `world` 
   ]}
 />
 
+From v0.6.0 an upload restore onto an ext4 volume no longer fails on the volume's `lost+found` folder.
+
 Unsafe archives are refused with a plain reason, and nothing is written to the server. The checks refuse absolute paths, `..` names, links that point outside the data folder, device files, truncated or oversized content, and archives made by a newer Gameplane.
 
 ## Limits and settings for operators
 
 | Helm value | Default | What it does |
 | --- | --- | --- |
-| `backups.maxUploadSize` | `20Gi` | Largest upload. Bigger files are refused as soon as the upload starts, and nothing is stored. |
+| `backups.maxUploadSize` | `20Gi` | Largest upload. Bigger files are refused as soon as the upload starts, and nothing is stored. An uploaded archive is also checked against the free space of every volume it restores to, before any volume is replaced. |
 | `backups.uploadStagingStorageClass` | empty | StorageClass for the staging volume. Empty uses the cluster's default StorageClass. With neither, uploads are refused before the server stops, and the message names this value. |
 | `backups.maxConcurrentExports` | `3` | Downloads that can run at once in one namespace. |
 | `backups.exportTTL` | `1h` | Longest time one download can run. |
-| `backups.preRestoreRecoveryPoint.enabled` | `true` | Next release. Take a safety backup into the server's backup repository before a restore overwrites it, including an upload restore when a repository exists. |
-| `backups.preRestoreRecoveryPoint.keepDays` | `7` | Next release. Days a safety backup is kept before it is removed. `0` keeps them; allowed range 0 to 3650. |
+| `backups.preRestoreRecoveryPoint.enabled` | `true` | Take a recovery point (a safety backup) of the server's data before a restore overwrites it, including an upload restore when a repository exists. |
+| `backups.preRestoreRecoveryPoint.keepDays` | `7` | Days a recovery point is kept before it is removed. `0` keeps them; allowed range 0 to 3650. |
+
+Every upload, including a dashboard upload of a known size, must leave a 64 MiB margin free on the server's volume, and is refused on a nearly full one. The margin is a best-effort safeguard: the game and other writers can still use the space.
 
 Each download is a `BackupExport` resource (`backupexports.gameplane.local`, short name `bkx`) that the operator turns into a worker Pod.
 
-If a restore fails during the final copy, it ends **Failed**, the server stays stopped, and the message says the data may be partly replaced. Check the data before you start the server again.
+If a restore fails during the final copy, it ends **Failed**, the server stays stopped, and the message says the data may be partly replaced. If a recovery point was taken, the message names it, so you can restore that snapshot with restic from the same repository. Check the data before you start the server again.
 
 ## Next steps
 

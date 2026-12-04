@@ -68,6 +68,10 @@ The API server exposes custom application metrics via Prometheus:
 | `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes |
 | `gameplane_audit_s3_events_total` | `result` | Audit S3 mirror delivery outcomes |
 | `gameplane_notify_deliveries_total` | `kind`, `result` | Notification sink delivery outcomes |
+| `gameplane_api_ratelimit_buckets` | — | Rate-limiter buckets held in memory (from v0.6.0). |
+| `gameplane_api_ratelimit_bucket_evictions_total` | — | Least recently used rate-limiter buckets evicted at the cap (from v0.6.0). |
+
+The rate limiter keeps at most 100,000 in-memory buckets per budget and evicts the least recently used one at the cap.
 
 ## Agent metrics
 

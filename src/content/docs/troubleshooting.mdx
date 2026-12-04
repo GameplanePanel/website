@@ -88,6 +88,7 @@ Games keep running while the panel is down.
 - "Invalid credentials" for an account you know: the message is the same for a wrong password and an unknown user, on purpose. Reset the password with `bootstrap-admin --force` (see [installation](../installation/)).
 - Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).
 - OIDC sign-in fails or local login was turned off: see the lockout guard and break-glass section in [security](../security/) and [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md).
+- "issuer discovery failed" or a generic sign-in error on an OIDC provider: the issuer URL must be `https://`, and a plain `http://` issuer is refused. Also check that a private-CA IdP's certificate is trusted by the API: put the CA certificate in a ConfigMap and set `api.trustedCA.configMapName`. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later).
 - Signed in, but a server or action is missing: the role is bound in another namespace or lacks the permission. See [users, authentication and RBAC](../users-auth-rbac/).
 
 ### Server stays Pending
@@ -97,6 +98,8 @@ Run `kubectl -n gameplane-games describe pod <server>-0` and read the events at 
 - `FailedScheduling` with insufficient CPU or memory: no node has room for the requests. Lower the server's resources, free capacity or add a node. See [sizing](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md).
 - `FailedScheduling` with a node selector or taint: a game worker policy is set and no labeled, tainted worker matches. See [management workers](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#management-workers).
 - `PVCProvisioningFailed`, or the PVC stays Pending: the StorageClass does not exist or cannot provision. Run `kubectl -n gameplane-games get pvc` and check `operator.gameDataStorage.storageClassName`.
+- `Ready=False` with reason `DataClaimNotOwned`: a PersistentVolumeClaim named `<server>-data` already exists and the server does not control it. The operator leaves the claim unchanged. To reuse its data, annotate it with the server's name: `kubectl -n gameplane-games annotate pvc <server>-data gameplane.local/reattach-to=<server>`. To start empty, delete or rename the claim. See [backups and recovery](../backups-recovery/) and [platform disaster recovery](../platform-disaster-recovery/).
+- A workload policy condition on the server: its image, the selected version image or the template's agent image is outside `operator.allowedImageRegistries`. Add the registry to the list, or change the image.
 - `exceeded quota` on the StatefulSet: the namespace quota is used up. See [tenant namespace quotas](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#tenant-namespace-quotas).
 - No Pod at all, and the `SecurityAllowed` condition is False: the template is refused under Restricted pod security (no numeric user, Hostport exposure, or a root override that is not allowed). See [pod security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#pod-security) and [server security overrides](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#server-security-overrides).
 - No Pod at all, and the `PortAllocation` condition is False: the port pool has no free port. See [server networking and tunnels](../server-networking-tunnels/).
@@ -140,13 +143,16 @@ The dashboard reaches a server through its agent sidecar.
 
 Open the backup in the dashboard, or run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`.
 
-- Repository Secret not found, or a key missing: the Secret named in `repoRef` needs the keys `repo` and `password`, in the server's namespace.
+- Repository Secret not found, or a key missing: the Secret named in `repoRef` needs the keys `repo` and `password`, in the server's namespace. An `sftp:` repository also needs `ssh-privatekey` and `known_hosts`.
+- `Access Denied`, `no credentials` or `AuthorizationFailure` from S3, B2 or Azure: the destination has no provider credentials, or the wrong ones. Save it again in the dashboard with the access key (S3), application key (B2) or account key (Azure). See [backup destinations](../backup-destinations/#secret-keys-by-backend).
+- `knownhosts: key mismatch` or `has no entry` on an SFTP repository: the SFTP server's host key is not the one in the destination's `known_hosts`. Check the server's fingerprint, then save the destination again with the right `known_hosts` line.
 - The Job runs and times out connecting: backup Pods may reach only the ports in `networkPolicies.backupEgress` (443 and 22 by default). Add your repository's port.
 - `permission denied` on a file: the backup worker cannot read a file that only the game's user may read. Check the ownership of the server's files.
 - Job Pod Pending: no capacity or no quota for the worker. See [backup resources](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#overrides-and-upgrades).
 - Backup succeeded but `Consistency` is False: the copy was taken while the game wrote to several volumes. See [backup consistency](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage).
-- Restore failed and the server stays stopped: the data may be partly replaced. Check it, or run the restore again, before you start the server.
-- Upload refused: the file is larger than `backups.maxUploadSize`, there is no StorageClass for the staging volume, or the archive failed a safety check. The message names which. See [backup archives](../backup-archives/).
+- Restore failed and the server stays stopped: the data may be partly replaced. The message names the recovery point Gameplane took before the restore (`status.preRestoreSnapshot`). Restore that snapshot, or check the data and run the restore again, before you start the server. If the recovery point itself failed, nothing was changed.
+- Restore failed at the recovery point: Gameplane could not write the safety snapshot to the repository. Check that the repository credentials allow writing and that the repository is reachable, or set `backups.preRestoreRecoveryPoint.enabled` to `false` to restore without one. Nothing was changed.
+- Upload refused: the file is larger than `backups.maxUploadSize`, there is no StorageClass for the staging volume, the archive failed a safety check, or the file would leave less than 64 MiB free on the server's volume. The message names which. See [backup archives](../backup-archives/).
 
 Who may run which operation at the same time is described in [shared operation ownership](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#shared-operation-ownership).
 
@@ -164,6 +170,7 @@ Who may run which operation at the same time is described in [shared operation o
 | A nil or missing value error | `--reuse-values` skips defaults of new keys. Run again with `--reset-then-reuse-values`, or pass your values file with `-f`. See [installation](../installation/). |
 | A message that starts with "First upgrade at api.replicas=1" or "Wait for the HA-capable PostgreSQL singleton rollout" | PostgreSQL high availability is enabled in two steps. See [high availability](../high-availability/). |
 | "api requires api.replicas=1 unless native PostgreSQL HA is enabled" | More than one API replica needs `api.postgresHA.enabled`. |
+| `helm upgrade` fails on an `http://` URL | From v0.6.0, `api.oidc.issuer`, `api.audit.webhook.url` and `api.telemetry.endpoint` must be `https://`, and `api.audit.s3.insecure: true` is refused. Move the receiver to https first. For a private CA, set `api.trustedCA.configMapName`. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later). |
 | The CRD apply hook Job fails | The cluster cannot pull `crds.autoApply.image`, or the hook cannot be scheduled. See the Helm CRD caveat in [installation](../installation/). |
 | Game Pods restart after the upgrade | A change to the generated Pod template rolls each server once. The release notes say when this happens. |
 

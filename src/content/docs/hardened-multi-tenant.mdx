@@ -27,7 +27,7 @@ These are properties of the current design. No setting removes them.
 - **A game container is not a sandbox.** Game and agent containers in one Pod share a process namespace so the agent can measure the game. A compromised game process shares a trust boundary with its agent. Restricted pod security reduces what the process can do on the node, and it is not a boundary against hostile code. See [pod security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#pod-security).
 - **Gameplane does not set a RuntimeClass.** Sandboxed runtimes such as gVisor or Kata Containers cannot be selected per server through Gameplane. The available separation is dedicated game worker nodes (see below).
 - **Modules decide what runs.** A module chooses the image, command and config of a game Pod. Anyone who can add a module source or upload a module can run an image of their choice. Keep `modules:*` permissions with administrators.
-- **The dashboard acts in the default games namespace.** The API accepts requests for `gamesNamespace` plus the namespaces listed in its `GAMEPLANE_EXTRA_NAMESPACES` environment variable. The chart does not set that variable today, so servers in the extra namespaces of `operator.gameNamespaces` are reconciled, isolated and quota-bound by the operator but are managed with `kubectl` or GitOps, not through the dashboard. Plan the tenant layout with this in mind.
+- **The dashboard acts in the default games namespace.** The API accepts requests for `gamesNamespace` plus the namespaces listed in its `GAMEPLANE_EXTRA_NAMESPACES` environment variable. The chart sets that variable only for the namespaces listed in `nativeRBAC.additionalAPIGameNamespaces` (default empty). By default, servers in the extra namespaces of `operator.gameNamespaces` are reconciled, isolated and quota-bound by the operator but are managed with `kubectl` or GitOps, not through the dashboard. Plan the tenant layout with this in mind.
 - **The audit hash chain is not keyed.** It detects accidental corruption and simple tampering. Someone with write access to the database can forge it. External sinks are the record to trust. See [audit log integrity](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#audit-log-integrity).
 - **Capacity for large fleets is not qualified yet.** See [Sizing](../sizing/).
 
@@ -44,8 +44,8 @@ These are properties of the current design. No setting removes them.
 | `operator.tenantQuotas` | none | one entry per tenant namespace |
 | `operator.gameWorkloadPolicy` | none | dedicated, tainted game workers with request and limit bounds |
 | `operator.allowedImageRegistries` | empty (no restriction) | the registries you approve |
-| `defaultModuleSource.oci.verify.enabled` | `false` | `true` |
-| `themes.officialSource.verify.enabled` | `false` | `true` |
+| `defaultModuleSource.oci.verify.enabled` | `true` | keep `true` |
+| `themes.officialSource.verify.enabled` | `true` | keep `true` |
 | `api.trustedProxies` | loopback and all private ranges | the ranges your ingress proxies run in |
 | `api.audit.stdout` / `api.audit.webhook.url` | off / empty | at least one external sink |
 | Root overrides (`allowRootOverrides`, per cluster) | off | keep off |
@@ -117,8 +117,8 @@ For tenants that must not share a kernel with each other, use a separate worker 
 
 ## 4. Images and modules
 
-- Set `operator.allowedImageRegistries` to the registry hosts or `host/path` prefixes you approve. It limits the per-server image override. Images named by a module's template are not checked by this list, so the module source is the control that matters.
-- Turn on signature checks for the official catalogs:
+- Set `operator.allowedImageRegistries` to the registry hosts or `host/path` prefixes you approve. It limits the per-server image override and the images named by the GameTemplate a server runs (the template image, the selected version image and the agent override). A template written by a user with the operator role therefore cannot run an image from an unapproved registry. Add the registries your modules use (for example `ghcr.io/gameplanepanel` and `docker.io/itzg`), or those servers are refused.
+- Keep signature checks on for the official catalogs. They are on by default (`defaultModuleSource.oci.verify.enabled` and `themes.officialSource.verify.enabled`), so do not set them to `false`:
 
   ```yaml
   defaultModuleSource:
