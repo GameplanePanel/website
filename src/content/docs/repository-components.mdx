@@ -63,6 +63,8 @@ The repository joins runtime components, shared libraries, optional services, pa
 | `svcutil/` | Shared environment parsing and graceful shutdown helpers |
 | `tunnel/` | Relay client supervisor (frp, Tailscale, playit) |
 | `mcp-server/` | Read-only Model Context Protocol server for cluster debugging |
+| `sftp/` | Optional SFTP endpoint for game server files; every login and file operation goes through the Gameplane API |
+| `dns/` | Optional DNS hub and per-provider DNS record managers that publish server hostnames (submodule, `GameplanePanel/dns`) |
 | `audit-syslog-bridge/` | RFC 5424 HTTP-to-syslog forwarder for audit events |
 | `telemetry-receiver/` | Usage telemetry ingest service |
 | `sentinel/` | Wake-on-connect proxy for sleeping pods |

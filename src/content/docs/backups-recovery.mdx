@@ -182,6 +182,7 @@ Before a restic restore, or an uploaded-archive restore, overwrites an existing 
 
 - If the safety backup fails, the Restore fails before any data changes and the server stays suspended. A repository whose credentials cannot write therefore blocks restores; grant write access or turn the setting off.
 - An uploaded-archive restore uses the server's own backup repository first, then the namespace's backup destination. With neither, it runs without a safety backup and its `RecoveryPoint` condition says why.
+- Volume-snapshot restores never take a safety backup, because they create a new server.
 - Safety backups are removed after `backups.preRestoreRecoveryPoint.keepDays` (default 7 days). Set `backups.preRestoreRecoveryPoint.enabled: false` to turn them off.
 - A running restore keeps its own copy of its source, so deleting the source Backup no longer stops it.
 

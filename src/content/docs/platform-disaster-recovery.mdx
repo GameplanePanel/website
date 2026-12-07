@@ -62,7 +62,7 @@ A disaster recovery manifest should document and preserve:
 
 ### Export the Gameplane objects
 
-Without an etcd or cluster backup, export the Gameplane objects to a file. The export holds each object's `spec` without the fields that only make sense in the old cluster. GameTemplates are left out on purpose: the operator creates them again from the Modules. A Backup's snapshot ID lives in its status, which `kubectl apply` does not restore (see [Restore worlds without the Backup objects](#restore-worlds-without-the-backup-objects-next-release)).
+Without an etcd or cluster backup, export the Gameplane objects to a file. The export holds each object's `spec` without the fields that only make sense in the old cluster. GameTemplates are left out on purpose: the operator creates them again from the Modules. A Backup's snapshot ID lives in its status, which `kubectl apply` does not restore (see [Restore worlds without the Backup objects](#restore-worlds-without-the-backup-objects-v060-and-later)).
 
 ```sh
 kubectl get gameservers,backupschedules,modules,modulesources \
@@ -167,7 +167,11 @@ spec:
   serverRef: { name: my-game }
 ```
 
-The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot ID. Follow it with `kubectl -n gameplane-games get restore my-game-restore-1 -w`. A restore that fails during the final copy can leave the data partly replaced. The server then stays stopped and the Restore's message says so. Check the data before you start it.
+The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot ID. Follow it with `kubectl -n gameplane-games get restore my-game-restore-1 -w`.
+
+Before a restic restore writes to the server's volume, Gameplane takes a restic snapshot of the data that is there now (a recovery point) and waits for it to finish. It is tagged `gameplane-pre-restore`, goes into the same repository as the backup, and its ID is in the Restore's `status.preRestoreSnapshot`. The repository credentials must allow writing. If the recovery point fails, the restore does not start, nothing is changed, and the server stays stopped. Gameplane removes each recovery point 7 days after it was taken (`backups.preRestoreRecoveryPoint.keepDays`; `0` keeps them all). To keep one for good, delete its `recovery-point-forget-<restore UID>` Job in the server's namespace. To restore without a recovery point, set `backups.preRestoreRecoveryPoint.enabled` to `false`.
+
+A restore that fails during the final copy can still leave the data partly replaced. The server then stays stopped and the Restore's message names the recovery point, so you can restore that snapshot with restic from the same repository. Check the data before you start the server.
 
 A backup that finished is not always a consistent recovery point. Read [backup consistency and volume coverage](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage) before you rely on live backups of a game that keeps several volumes or a database-style save.
 
@@ -230,7 +234,7 @@ A platform-wide rebuild must follow this sequence:
   kubectl -n gameplane-system delete pod panel-db-copy
   ```
 
-- **Restore Secrets** that the API and operator reference (OIDC client secrets, backup repo credentials, webhook auth tokens, TLS certs):
+- **Restore Secrets** that the API and operator reference (OIDC client secrets, backup repo credentials, webhook auth tokens, TLS certs). A backup repository Secret holds `repo` and `password`, plus the provider keys its backend needs; an `sftp:` repository also needs `ssh-privatekey` and `known_hosts` (see [Backup Destinations](../backup-destinations/#secret-keys-by-backend)):
 
   ```bash
   kubectl apply -f /path/to/secrets-backup.yaml
@@ -337,7 +341,7 @@ A platform-wide rebuild must follow this sequence:
     }'
   ```
 
-- **Keep servers suspended until their worlds are back.** A recreated GameServer gets a new empty volume and a new UID. Set `spec.suspend: true` on each one, so players do not join an empty world, and clear it after the world is restored.
+- **Keep servers suspended until their worlds are back.** A recreated GameServer gets a new empty volume and a new UID, unless a claim named `<server>-data` still exists. The operator never adopts such a claim on its own. The server stays `Pending` with `Ready=False` (reason `DataClaimNotOwned`) and the claim is left untouched. To reuse the retained data, annotate the claim with the server's name (see [Re-attach retained data](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#re-attach-retained-data)). To start empty, delete or rename the old claim. Set `spec.suspend: true` on each server, so players do not join an empty world, and clear it after the world is restored.
 - **Reconnect endpoints and re-enable player access** once servers are ready.
 
 ## Check access before opening the panel

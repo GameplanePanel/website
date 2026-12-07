@@ -39,6 +39,7 @@ flowchart TB
     operator["Operator (operator/)<br/>controller-runtime reconcilers"]
     sats["audit-syslog-bridge,<br/>telemetry-receiver [optional]"]
     mcp["mcp-server [optional]<br/>read-only, stdio via kubectl exec"]
+    dns["DNS hub + managers [optional]<br/>publish server DNS records"]
   end
   kube[("Kubernetes API<br/>Gameplane CRDs")]
   subgraph games["gameplane-games namespace"]
@@ -112,6 +113,18 @@ One central API and dashboard can manage independent clusters registered with th
 - **Existing local installs** keep direct API-to-agent connections. Remote gateway access needs both private gateway reachability and direct Kubernetes API access from the central API; it does not tunnel Kubernetes operations or replicate game storage.
 
 In a combined installation, the `Cluster` health phase reports Kubernetes connectivity and does not probe the gateway; a standalone panel polls remote Kubernetes health from the API every 30 seconds. See the [remote agent gateway guide](../remote-agent-gateway/) for installation and the [multi-cluster guide](../multi-cluster/) for what works across clusters. The gateway ships in v0.3.0.
+
+## DNS layer (optional)
+
+When `dns.enabled` is set, the operator builds a `DNSRecordSet` for each GameServer that has a hostname. It does not reconcile `DNSZone` or `DNSRecordSet` itself; the DNS hub does. The layer has three kinds of component:
+
+| Component | Role |
+| --- | --- |
+| DNS hub (`dns-hub`) | One Deployment per game cluster. Reconciles `DNSZone` and `DNSRecordSet`, routes each record to the zone with the longest matching suffix, checks ownership markers, queues and retries changes, and writes the status the dashboard shows. It has no access to Secrets. |
+| DNS manager (`dns-manager`) | One Deployment per enabled provider type: Cloudflare, OVH, Hetzner or RFC 2136. Holds the credentials of its zones and creates, replaces and deletes records at that provider for the hub. |
+| Zone manager (`dns-manager --provider zone`) | The hidden primary of a hosted zone. Holds the whole zone, serves AXFR and IXFR to the allowed secondaries and sends them NOTIFY. It never answers public queries. |
+
+The hub reaches each manager over HTTPS with mutual TLS (TLS 1.3, port 8443), using certificates from a chart-generated CA. Provider credentials are read only by the manager of that provider and never reach the hub. See [DNS records](../dns-records/).
 
 ## Optional components
 

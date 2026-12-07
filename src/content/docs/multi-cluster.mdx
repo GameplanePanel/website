@@ -82,6 +82,8 @@ Connection health reports Kubernetes API connectivity. It does not establish gat
 
 ### Grant access per cluster
 
+From v0.6.0, every cluster server in a Helm install's kubeconfig must be an `https://` URL with no credentials, query or fragment. The API and operator refuse a kubeconfig that sets its own `proxy-url`, or whose server is a cloud metadata or link-local address. A cluster whose kubeconfig server is `http://` shows as Unhealthy with reason `BadKubeconfig` until the kubeconfig is replaced. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later) and [remote cluster kubeconfigs](../security/#remote-cluster-kubeconfigs-v060-and-later).
+
 Kubernetes credentials and dashboard grants are separate. The registered kubeconfig must be able to read the target cluster's resources, and users need a grant for the cluster and namespace they use. In **Users & RBAC**, create a role, edit the user, choose the remote cluster for a supplemental grant, pick the role and namespace, and add it. The user's local primary role stays separate, and changing grants revokes their sessions so they sign in again. For node inventory, use a role containing `cluster:read` with **All namespaces**; namespace-only server grants do not expose inventory. Remote all-namespace roles may hold `cluster:read`, `modules:read`, `modules:manage`, `templates:read`, `templates:write` and namespaced permissions; wildcard and central-administration permissions are rejected. Module and template access on a remote cluster needs an **All namespaces** grant on that cluster; a grant on `local` does not authorize a remote catalog.
 
 ## Define the control boundary
