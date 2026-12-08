@@ -416,7 +416,7 @@ Zones show one of these states in **Admin Settings → DNS zones**:
 | Pending | Not checked yet, or the check failed for another reason. The message says why. |
 | Paused | An administrator paused changes. Gameplane makes none, and the records stay as they are. |
 
-A zone whose check failed is checked again about every minute, and connects by itself once the cause is fixed. Each zone also shows when it last synced and how many records Gameplane owns in it. From the next release, a zone at a provider updates that count and its last-change time after every record change (before, both kept the values from when the zone was added), a stopped manager shows as Manager unreachable within 2 minutes, and game servers drop their DNS status and reason after DNS is turned off for the cluster.
+A zone whose check failed is checked again about every minute, and connects by itself once the cause is fixed. Each zone also shows when it last synced and how many records Gameplane owns in it. From v0.6.1, a zone at a provider updates that count and its last-change time after every record change (before, both kept the values from when the zone was added), a stopped manager shows as Manager unreachable within 2 minutes, and game servers drop their DNS status and reason after DNS is turned off for the cluster.
 
 Servers show these reasons when a record is not published:
 

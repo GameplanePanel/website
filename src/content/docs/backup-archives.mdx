@@ -63,7 +63,7 @@ Unsafe archives are refused with a plain reason, and nothing is written to the s
 
 | Helm value | Default | What it does |
 | --- | --- | --- |
-| `backups.maxUploadSize` | `20Gi` | Largest upload. Bigger files are refused as soon as the upload starts, and nothing is stored. An uploaded archive is also checked against the free space of every volume it restores to, before any volume is replaced. From the next release, the dashboard's nginx and a separate `gameplane-backups-upload` Ingress also follow this value for `/restores:upload` and stream the upload to the API without buffering it, so uploads through the dashboard are no longer cut at 512 MiB. Other ingress controllers need an equivalent per-route body-size setting, with request buffering off. |
+| `backups.maxUploadSize` | `20Gi` | Largest upload. Bigger files are refused as soon as the upload starts, and nothing is stored. An uploaded archive is also checked against the free space of every volume it restores to, before any volume is replaced. From v0.6.1, the dashboard's nginx and a separate `gameplane-backups-upload` Ingress also follow this value for `/restores:upload` and stream the upload to the API without buffering it, so uploads through the dashboard are no longer cut at 512 MiB. Other ingress controllers need an equivalent per-route body-size setting, with request buffering off. |
 | `backups.uploadStagingStorageClass` | empty | StorageClass for the staging volume. Empty uses the cluster's default StorageClass. With neither, uploads are refused before the server stops, and the message names this value. |
 | `backups.maxConcurrentExports` | `3` | Downloads that can run at once in one namespace. |
 | `backups.exportTTL` | `1h` | Longest time one download can run. |
