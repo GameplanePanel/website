@@ -13,7 +13,16 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="v0.6.0" date="2026-12-03" highlight>
+  <ChangeEntry version="Unreleased" date="next release" highlight>
+    These changes ship in the release after v0.6.0.
+    **Theme catalog without an installed theme:** Settings → Theme shows the Installed themes card and its Browse themes button even before you install a theme. A theme whose signature check failed is checked again at every refresh of its source, and a Not verified theme has no Preview button and a disabled Install button. [#1246](https://github.com/GameplanePanel/Gameplane/pull/1246)
+    **Backup uploads through the dashboard:** restoring from an uploaded archive no longer stops at 512 MiB. The dashboard's nginx and a new `gameplane-backups-upload` Ingress follow `backups.maxUploadSize` for that route and stream the upload to the API without buffering it. Other ingress controllers need an equivalent per-route body-size setting. [#1248](https://github.com/GameplanePanel/Gameplane/pull/1248)
+    **DNS zone counts and status:** a provider zone shows how many records Gameplane owns in it and when it last changed, updated after every record change. A stopped DNS manager shows as Manager unreachable within 2 minutes, and servers drop their DNS status after DNS is turned off. [#1249](https://github.com/GameplanePanel/Gameplane/pull/1249)
+    **Faster SFTP removes:** removing many files over SFTP, such as `rm *` in a large mods folder, costs one API call per file instead of three. `rm` only removes a file and `rmdir` only an empty folder. A change made by another client can show in `stat` up to 5 seconds late. [#1252](https://github.com/GameplanePanel/Gameplane/pull/1252)
+    **Install any modpack version with All loaders:** a pack version built for a Minecraft version the module has no server version for is no longer hidden. Installing it switches the server to the closest server version with the same loader and the Java runtime that Minecraft version needs. [#1260](https://github.com/GameplanePanel/Gameplane/pull/1260)
+  </ChangeEntry>
+
+  <ChangeEntry version="v0.6.0" date="2026-12-03">
     **Upgrade: new signing key:** images, charts, official module bundles and official themes from v0.6.0 on are signed with a new cosign key, `signing/cosign.pub`, which the old key signed. The chart carries the new key, so only installs that set `cosignPublicKey` themselves must replace it. Verify v0.5.0 and older with `signing/2026-12-03-cosign-legacy.pub`. [#1241](https://github.com/GameplanePanel/Gameplane/pull/1241)
     **Modpacks for every loader:** the Modpacks tab has an "All loaders" switch that lists packs for every loader and Minecraft version. Installing a version for another loader or Minecraft version also switches the server to it, and the confirmation says so.
     **Upgrade: repositories use master:** the GameplanePanel module, website and component repositories renamed their default branch from `main` to `master`. Change a git `ModuleSource` that tracks the module repository with `ref: main` to `ref: master` or a release tag.
