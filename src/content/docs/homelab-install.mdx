@@ -68,13 +68,13 @@ ingress:
 
 ```sh
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.0 \
+  --version 0.6.1 \
   --namespace gameplane-system \
   -f values.yaml
 kubectl -n gameplane-system rollout status deployment/gameplane-api
 ```
 
-`0.6.0` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
+`0.6.1` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
 
 ```sh
 printf '%s' "$ADMIN_PASSWORD" | kubectl -n gameplane-system exec -i deploy/gameplane-api -- \
