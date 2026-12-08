@@ -83,6 +83,10 @@ If the connection drops during an upload, nothing is saved, and an existing file
 
 From v0.6.0, a plain `put` with the OpenSSH `sftp` command no longer fails with "write remote: Failure" on a fast link. The endpoint accepts the 64 parts that OpenSSH sends at once.
 
+## Listing cache (next release)
+
+Each SFTP connection remembers the folders it listed, so commands that list a folder and then work on every file in it, such as `rm *`, make one API call per file instead of three while the listing is cached. For 5 seconds after a listing, `stat` answers from it, so a change made by another client or in the dashboard can show up to 5 seconds late. `rm` uses a listed entry for up to 2 minutes to tell a file from a folder, but the delete itself only removes a file: if another client put a folder in place of a listed file, `rm` fails and the folder stays. `rmdir` likewise only removes an empty folder. Changes made through the same connection are never answered from the cache. A connection caches at most 20,000 entries in all: a listing that would go past that is not cached, and then each file costs a check again.
+
 ## Usernames and what you see
 
 The username chooses where the session starts.

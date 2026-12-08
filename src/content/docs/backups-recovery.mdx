@@ -197,7 +197,7 @@ flowchart TD
   src -- "yes, snapshotID set" --> pin["Pin snapshotID into Restore.status"]
   pin --> strat{"Backup strategy"}
   strat -- "restic snapshot" --> susp["Suspend target GameServer"]
-  susp --> job["restic restore --target / --delete Job"]
+  susp --> job["restic restore --target / --delete --include /data --retry-lock 10m Job"]
   job --> resume["Resume GameServer"]
   strat -- "volume snapshot" --> own{"Original server owns every<br/>referenced Secret and ConfigMap?"}
   own -- no --> fail
