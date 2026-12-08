@@ -21,9 +21,14 @@ Flux installs the chart through the Helm SDK, so it runs the chart's hooks. The 
 
 ## Default: the chart's hook owns the CRDs
 
-One `OCIRepository` and one `HelmRelease` are enough. Replace `<version>` with a released chart version.
+One `OCIRepository` and one `HelmRelease` are enough, in a `gameplane-system` namespace that exists before them; the first document below creates it. Replace `<version>` with a released chart version.
 
 ```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gameplane-system
+---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
