@@ -196,7 +196,7 @@ Registration grants no workload access, including to the bootstrap admin. Its in
 
 Open the user in the **Users** tab. Under **Cluster & namespace grants**, select the remote cluster and the role. Choose a game namespace for a namespace grant, or **All namespaces** for a role that should apply across that cluster, then click **Add**.
 
-Inventory, module and template permissions need an **All namespaces** grant on that target; a grant limited to one namespace does not authorize them. Adding a grant ends that user's sessions, so they must sign in again. Remote grants cannot include central administration permissions or the built-in admin wildcard, so use a custom workload role rather than the built-in admin role. Wait for the registration to connect before adding a target grant, because registration metadata can appear before its client loads.
+Inventory, module and template permissions need an **All namespaces** grant on that target; a grant limited to one namespace does not authorize them. Through v0.6.1, adding a grant ends that user's sessions, so they must sign in again; from the next release it applies on their next request without signing them out. Remote grants cannot include central administration permissions or the built-in admin wildcard, so use a custom workload role rather than the built-in admin role. Wait for the registration to connect before adding a target grant, because registration metadata can appear before its client loads.
 
 On **Modules**, select the remote cluster before installing a module or opening **Manage sources**. Under **Admin settings → Backup destinations**, select the workload cluster before adding a repository. Credentials stay in that cluster's game namespace, and creating a destination also requires `destinations:manage` on the target namespace.
 
@@ -248,7 +248,7 @@ For database loss, key loss, authorization reconciliation, or restoring the pane
 | API cannot write `/data` | Restore volume ownership to `65532:65532`. A host bind mount needs those permissions too. |
 | API reports a missing key or credential authentication failure | Restore the original `panel.key` with its database. A new key cannot decrypt existing credentials. |
 | Registered cluster is unhealthy | Check the Kubernetes API address from the panel's network, the kubeconfig's embedded credentials and CA data, and the target RBAC. Health polling runs every 30 seconds. |
-| Cluster appears, but workload requests return 403 | Add the user's remote cluster and namespace grant, then sign in again. Also check the kubeconfig identity's Kubernetes permissions. |
+| Cluster appears, but workload requests return 403 | Add the user's remote cluster and namespace grant (through v0.6.1, then sign in again). Also check the kubeconfig identity's Kubernetes permissions. |
 | Inventory works, but files or RCON do not | Check gateway routing, its cluster ID, certificate hostname and the central client URI SAN. Kubernetes health does not test the gateway. |
 | Module uploads fail | Check ConfigMap permissions and the matching operator namespace on the panel and the target. |
 
