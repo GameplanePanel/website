@@ -191,7 +191,7 @@ The API initializes a new capture to Pending through the status subresource. Wit
 
 Inventory needs no `watch`, namespace or StorageClass enumeration, Secret access, node proxy access or cluster-admin. The namespace list comes from the central API's configured game-namespace allowlist and the user's grants, not from discovering every namespace. Provisioned storage is the sum of bound PV capacity, not measured disk use. Without metrics-server access, node capacity stays visible and current CPU and memory usage is unknown. A denied node or PV read is reported as an inventory error; it is never shown as an empty healthy cluster or retried against the central cluster.
 
-To let a dashboard user see a remote cluster's inventory, create a role containing `cluster:read` in **Users & RBAC**, edit the user, choose the remote cluster, select the role and **All namespaces**, and add the grant. The user must sign in again because grant changes revoke sessions.
+To let a dashboard user see a remote cluster's inventory, create a role containing `cluster:read` in **Users & RBAC**, edit the user, choose the remote cluster, select the role and **All namespaces**, and add the grant. Through v0.6.1 the user must sign in again because grant changes revoke sessions; from the next release the grant applies on their next request.
 
 ## Private networking
 

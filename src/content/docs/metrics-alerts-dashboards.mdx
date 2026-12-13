@@ -105,7 +105,7 @@ Relay health is exported from each tunnel pod (`gameplane_tunnel_ready`, `gamepl
 
 ## Alert rules
 
-Enable PrometheusRules in Helm values to activate recommended alerts:
+Enable PrometheusRules in Helm values to activate recommended alerts. The rules ship only when the operator is enabled:
 
 ```yaml
 prometheusRules:
@@ -125,9 +125,11 @@ prometheusRules:
 
 | Alert | Signal | Duration | Severity |
 |---|---|---|---|
+| **GameplaneScrapeTargetMissing** | A running agent or tunnel container is missing from scrape discovery | 5m | warning |
 | **GameplaneScrapeUnavailable** | An agent or tunnel metrics target cannot be scraped | 5m | warning |
 | **GameplaneRelayUnavailable** | A tunnel's relay connection or forwards are unavailable | 2m | warning |
 | **GameplaneRelayHealthUnknown** | A provider that can report health cannot confirm it (excludes Playit) | 5m | info |
+| **GameplaneRelaySaturated** | A relay rejected traffic at its flow limit or dropped queued UDP packets in the last 5 minutes | immediate | warning |
 | **GameplanePerformanceUnknown** | A declared game measurement is unavailable | 5m | warning |
 | **GameplanePerformanceDegraded** | A game measurement crossed its module-declared threshold | 5m | warning |
 

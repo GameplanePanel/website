@@ -13,7 +13,12 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="v0.6.1" date="2026-12-08" highlight>
+  <ChangeEntry version="Unreleased" date="next release" highlight>
+    These changes ship in the release after v0.6.1.
+    **Role and access changes no longer sign the user out:** changing a user's role, or adding or removing one of their role assignments, no longer ends their dashboard and SFTP sessions. The new permissions apply on their next request, and open consoles, log streams and transfers that the new permissions no longer allow close within a few seconds. Password resets, disabled accounts and sign-off still end sessions as before. [#1247](https://github.com/GameplanePanel/Gameplane/pull/1247)
+  </ChangeEntry>
+
+  <ChangeEntry version="v0.6.1" date="2026-12-08">
     **Theme catalog without an installed theme:** Settings → Theme shows the Installed themes card and its Browse themes button even before you install a theme. A theme whose signature check failed is checked again at every refresh of its source, and a Not verified theme has no Preview button and a disabled Install button. [#1246](https://github.com/GameplanePanel/Gameplane/pull/1246)
     **Backup uploads through the dashboard:** restoring from an uploaded archive no longer stops at 512 MiB. The dashboard's nginx and a new `gameplane-backups-upload` Ingress follow `backups.maxUploadSize` for that route and stream the upload to the API without buffering it. Other ingress controllers need an equivalent per-route body-size setting. [#1248](https://github.com/GameplanePanel/Gameplane/pull/1248)
     **DNS zone counts and status:** a provider zone shows how many records Gameplane owns in it and when it last changed, updated after every record change. A stopped DNS manager shows as Manager unreachable within 2 minutes, and servers drop their DNS status after DNS is turned off. [#1249](https://github.com/GameplanePanel/Gameplane/pull/1249)
