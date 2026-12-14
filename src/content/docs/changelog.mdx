@@ -13,9 +13,13 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="Unreleased" date="next release" highlight>
-    These changes ship in the release after v0.6.1.
+  <ChangeEntry version="v0.6.2" date="2026-12-14" highlight>
+    **Upgrade: audit syslog bridge TLS value:** the audit syslog bridge refuses to start when `SYSLOG_TLS` is anything other than `true`, `false` or empty; before, a value such as `TRUE` or `yes` silently sent audit events in plaintext. Chart installs are affected only if `api.audit.webhook.syslogBridge.syslog.tls` is set to another value. [#1278](https://github.com/GameplanePanel/Gameplane/pull/1278)
+    **Upgrade: pinned images and digests:** `--reuse-values` keeps image pins for the capture sidecar and DNS images and any `image.digests` from an earlier release. Update or remove the pins and pass this release's `image-digests.yaml` with `-f` to get the fixes below. [#1275](https://github.com/GameplanePanel/Gameplane/pull/1275)
     **Role and access changes no longer sign the user out:** changing a user's role, or adding or removing one of their role assignments, no longer ends their dashboard and SFTP sessions. The new permissions apply on their next request, and open consoles, log streams and transfers that the new permissions no longer allow close within a few seconds. Password resets, disabled accounts and sign-off still end sessions as before. [#1247](https://github.com/GameplanePanel/Gameplane/pull/1247)
+    **More read-only MCP tools:** the MCP server gains 21 read-only tools for per-user mode, from live server status, players and mods to log history, DNS, the audit log, roles and users. The panel's own permissions still decide what each user sees. [#1273](https://github.com/GameplanePanel/Gameplane/pull/1273)
+    **Tunnel relay fixes:** the frp tunnel becomes ready when `BACKING_SERVICE_PORT` has an empty entry, and unrecoverable relay errors are recognised by their real exit code or permission error instead of error text. [#1276](https://github.com/GameplanePanel/Gameplane/pull/1276)
+    **Security updates:** Go images use `golang.org/x/net` v0.64.0 or later for GO-2026-7051, the dashboard resolves `dompurify` to 3.5.1, and the SFTP, tunnel, MCP, DNS and capture components take their latest dependency updates. [#1274](https://github.com/GameplanePanel/Gameplane/pull/1274) [#1275](https://github.com/GameplanePanel/Gameplane/pull/1275) [#1289](https://github.com/GameplanePanel/Gameplane/pull/1289)
   </ChangeEntry>
 
   <ChangeEntry version="v0.6.1" date="2026-12-08">
