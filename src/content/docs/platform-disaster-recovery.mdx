@@ -198,11 +198,12 @@ A platform-wide rebuild must follow this sequence:
 
 ### 2. Install the matching Gameplane release
 
-- **Install the exact version** that was running when the backup was taken. Use the backup manifest's recorded Helm values:
+- **Install the exact version** that was running when the backup was taken. Set `RECORDED_CHART_VERSION` to the chart version in the backup manifest, and use its recorded Helm values:
 
   ```bash
+  RECORDED_CHART_VERSION="<chart version from the backup manifest>"
   helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-    --version 0.6.2 \
+    --version "$RECORDED_CHART_VERSION" \
     --namespace gameplane-system \
     --create-namespace \
     --values /path/to/recorded-values.yaml
