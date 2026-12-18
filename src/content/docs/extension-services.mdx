@@ -47,13 +47,14 @@ Each extension solves a narrow integration problem without becoming a mutation b
 
 ### audit-syslog-bridge
 
-A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit webhook sink and forwards whatever JSON body it receives verbatim as the syslog message, so it works with any JSON webhook source, not just Gameplane's audit events.
+A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit webhook sink and forwards whatever JSON body it receives as the syslog message (surrounding whitespace trimmed, control characters turned into spaces), so it works with any JSON webhook source, not just Gameplane's audit events.
 
 **Enable:** `api.audit.webhook.syslogBridge.enabled=true`
 
 **Transport recommendations:**
 - **TCP (default)** — recommended for audit trails; surfaces a dead collector as a `502` (→ API `failed`). UDP has no delivery confirmation and caps message size.
 - **TLS wrapping** — set `SYSLOG_TLS=true` for verified connections to the collector. From v0.6.2 the bridge refuses to start when `SYSLOG_TLS` is anything other than `true`, `false` or empty.
+- **Time limit (next release)** — each event gets 10 seconds in total to reach the collector, also over TLS; past that the bridge answers `502`. The API already stops waiting after 5 seconds.
 
 **Authentication:** Set `AUTH_HEADER` to gate who may inject records (the chart wires it from the same Secret as the API's webhook token).
 
