@@ -83,6 +83,12 @@ If the connection drops during an upload, nothing is saved, and an existing file
 
 From v0.6.0, a plain `put` with the OpenSSH `sftp` command no longer fails with "write remote: Failure" on a fast link. The endpoint accepts the 64 parts that OpenSSH sends at once.
 
+## Owners and chown (next release)
+
+From the next release, `ls -l` shows each entry's numeric owner and group. Files and folders you create over SFTP or in the Files tab belong to the agent (uid 65532) and to the game's filesystem group (the template's `fsGroup`), with group write, so the game server can change, rename and delete them. You do not need `chown` after an upload.
+
+`chown` and `chgrp` work when the game pod is not under Restricted admission (`podSecurity.enforceRestricted=false`) and the template sets the game's `runAsUser`. They need `servers:write`, change one entry at a time (OpenSSH has no recursive `chown`), and accept only the game's uid and gid, the `fsGroup` and the agent's own ids. Any other owner, root included, is refused with "Permission denied". Under Restricted admission they fail with "Operation unsupported". The agent sidecar gets the `CHOWN` capability for this, so game servers restart once after the operator upgrade.
+
 ## Listing cache (v0.6.1 and later)
 
 Each SFTP connection remembers the folders it listed, so commands that list a folder and then work on every file in it, such as `rm *`, make one API call per file instead of three while the listing is cached. For 5 seconds after a listing, `stat` answers from it, so a change made by another client or in the dashboard can show up to 5 seconds late. `rm` uses a listed entry for up to 2 minutes to tell a file from a folder, but the delete itself only removes a file: if another client put a folder in place of a listed file, `rm` fails and the folder stays. `rmdir` likewise only removes an empty folder. This type check needs a current agent: a template that pins `spec.agent.image` to an older agent skips it until the pin is updated. Changes made through the same connection are never answered from the cache. A connection caches at most 20,000 entries in all: a listing that would go past that is not cached, and then each file costs a check again.
