@@ -171,7 +171,7 @@ Use the person's entry in **Users** to inspect and revoke credentials you manage
 
 **The host key changed warning.** Compare the fingerprint with your profile page. If it differs, the endpoint's key changed, for example after the `gameplane-sftp-host-key` Secret was deleted. Do not accept the new key until an admin confirms it.
 
-**"Permission denied" on upload or rename.** You can read the server but lack `servers:write` on it, or the path is a server folder itself.
+**"Permission denied" on upload or rename.** The server folder itself is protected. Through v0.6.x, check `servers:write`. In the v0.7 beta, check the Files permissions for the selected server and each affected path. Upload needs `files.upload` plus create or write access and `files.mkdir` for each missing parent. Rename needs `files.rename` on both paths, permission to remove the source, and permission to create the destination. A directory move checks the entire tree. Reconnect if the server was recreated.
 
 **An upload stops with "file too large".** The file is bigger than `files.maxUploadSize`. Raise the value with `helm upgrade --reuse-values`.
 

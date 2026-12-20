@@ -14,14 +14,18 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 
 ## Console and log sockets
 
-Game servers expose real-time console and log output via WebSocket. Both require a valid session (Bearer token in the `Authorization` header) and the appropriate permission on the target server.
+Use the browser’s panel session cookie and an allowed origin. Include the selected `cluster`, `namespace` and `expectedUID` in the WebSocket URL. Keep them on reconnect. If a server is replaced, reload it and confirm the new identity before opening another socket. Personal MCP tokens cannot open these streams.
 
-| Stream | Transport | Permission | Description |
-|--------|-----------|------------|-------------|
-| `/ws/servers/{name}/console` | WebSocket | `servers:console` | Proxy the module-configured agent console (RCON or raw line protocol). |
-| `/ws/servers/{name}/console-pty` | WebSocket | `servers:console` | Attach to PTY-capable game workloads; bridges stdin/stdout via the Kubernetes pod-attach API. |
-| `/ws/servers/{name}/logs` | WebSocket | `servers:read` | Tail the configured game log file through the agent. |
-| `/ws/servers/{name}/logs/pod?from=start\|end` | WebSocket | `servers:read` | Stream container stdout through Kubernetes; `from=start` stitches init containers and setup logs before the game container, `from=end` tails recent game output only. |
+| WebSocket | Through v0.6.x | v0.7 beta server actions | Payload |
+|---|---|---|---|
+| `/ws/servers/{name}/console` | `servers:console` | `console.send` and `logs.live` | Send commands to the agent console and receive replies. |
+| `/ws/servers/{name}/console-pty` | `servers:console` | `console.send` and `logs.live` | Attach to a PTY-capable workload through Kubernetes. |
+| `/ws/servers/{name}/logs` | `servers:read` | `logs.live` | Follow the configured game log through the agent. |
+| `/ws/servers/{name}/logs/pod` | `servers:read` | `logs.live` | Follow container output through Kubernetes. |
+
+In the beta, the server must be visible. If `logs.history` is missing or Blocked, either log stream starts at the end with zero replay. Asking for `from=start` or setting `tail` cannot restore old lines. A game log stream in this mode requires an updated agent and, on a remote cluster, an updated gateway. The API refuses the stream if the upstream cannot guarantee live-only output.
+
+With history access, `from=start` can include earlier lines. Pod setup and init output also require full baseline read access, just as they do over HTTP. Open streams recheck the rights used to start them.
 
 <DocsCallout icon="info" title="Remote clusters (v0.3.0)">
   Sockets target the cluster of the server you opened. Pod stdout/startup logs and PTY attach use that cluster's Kubernetes API. The RCON console, game log file tail and other agent-based streams go through the cluster's optional [agent gateway](../remote-agent-gateway/). A cluster without a compatible gateway fails these streams rather than reaching a same-named local server.
@@ -29,18 +33,18 @@ Game servers expose real-time console and log output via WebSocket. Both require
 
 ## Events and lifecycle
 
-The `/events` stream (Server-Sent Events) broadcasts Kubernetes watch notifications for all resources in scope. File downloads use plain HTTP rather than WebSocket.
+In the v0.7 beta, `/events` requires a panel session and one verified cluster and namespace. A visible server, permission to read the server or template collection, or access to a recovery collection can open the stream. Hidden and missing scopes return the same response. `servers:inventory` alone grants HTTP inventory only.
 
-| Stream | Transport | Permission | Description |
-|--------|-----------|------------|-------------|
-| `/events` | SSE | `servers:read` | Cluster-resource invalidation events (not durable history; clients must poll for any events they missed while disconnected). |
-| `[GET] /servers/{name}/logs/download` | HTTP | `servers:read` | Download a server's complete game log file without opening a socket. |
+| Stream | Transport | Access | Description |
+|---|---|---|---|
+| `/events` | SSE | Current read decisions | Invalidate affected views. Re-fetch on reconnect to catch missed changes. |
+| `GET /servers/{name}/logs/download` | HTTP | `logs.download` in the beta, `servers:read` through v0.6.x | Export the game log. This is separate from live and history access. |
 | `cluster change` | client lifecycle | `scope-aware` | A socket stays bound to the cluster and namespace of the server that opened it, and reconnects retain that target. Leaving the server view closes its streams, so a new view opens fresh sockets in its own scope and never inherits stale state. |
 | `disconnect` | close + UI state | — | Use bounded exponential backoff on reconnect and display stale/disconnected state to the user instead of silently retrying forever. |
 
 ## Authentication and scope
 
-Sessions, origin rules, namespace, and cluster scope match the REST API; see [REST API Reference](../rest-api-reference/) for session validation and CSRF token requirements.
+See the [REST API Reference](../rest-api-reference/) for session validation, cluster and namespace selection, and CSRF requirements.
 
 <DocsCallout icon="info" title="Sessions and CSRF still apply">
   WebSocket upgrades require a valid session, and adjacent REST mutations (e.g., sending commands while monitoring the console) still require CSRF tokens in the `X-Gameplane-CSRF` header.
@@ -62,28 +66,31 @@ Example timeline:
 
 ### WebSocket console and logs
 
-Frames are newline-delimited UTF-8 text (same framing as the agent):
+Send one JSON message per console frame. The command console uses plain text in `body`. The PTY console encodes input and output bytes as base64. Both report errors as plain text in `body` with `kind` set to `err`.
 
+```text
+{"kind":"cmd","body":"status"}
+{"kind":"out","body":"Server running"}
 ```
-stdin / command line: {"kind":"stdin","body":"<base64-encoded bytes>"}
-stdout / log line: {"kind":"stdout","body":"<base64-encoded bytes>"}
-resize (PTY only): {"kind":"resize","cols":80,"rows":24}
-error: {"kind":"err","body":"<plain-text message>"}
+
+```text
+{"kind":"stdin","body":"aGkK"}
+{"kind":"stdout","body":"b2sK"}
+{"kind":"resize","cols":80,"rows":24}
 ```
+
+Both log sockets send text directly. Split the text on line breaks for display.
 
 ### Server-Sent Events (/events)
 
-Standard `text/event-stream` format: each event has a JSON-encoded Kubernetes resource (GameServer, Backup, etc.) and a Kubernetes event type (`ADDED`, `MODIFIED`, `DELETED`, `ERROR`):
+Use `EventSource.onmessage`. Each unnamed message contains `kind`, `eventType` (`ADDED`, `MODIFIED` or `DELETED`) and the authorized `object`. For example, an authorized deletion looks like this in the beta.
+
+```text
+data: {"kind":"servers","eventType":"DELETED","object":{"metadata":{"namespace":"gameplane-games","name":"survival","uid":"1f46716c-7163-4c82-8ab5-a92eb934a854"}}}
 
 ```
-event: ADDED
-data: {"apiVersion":"gameplane.io/v1alpha1","kind":"GameServer",...}
 
-event: MODIFIED
-data: {"apiVersion":"gameplane.io/v1alpha1","kind":"Backup",...}
-```
-
-Clients should reset the SSE connection if they receive an ERROR event (usually means a permission change or token revocation).
+Server, backup, schedule and restore deletions carry only identifiers. Treat messages as hints to refresh the relevant resources. After a disconnect, check the session and current access again. Do not wait for an `ERROR` event.
 
 ## WebSocket close codes
 

@@ -107,7 +107,9 @@ Most lifecycle actions return HTTP 202 (Accepted), indicating the operator will 
 - **Wipe data** (`POST /servers/{name}:wipe-data`) — suspends the server, erases all files in the world volume, and resumes (for "reset world" workflows). Requires confirmation (server name typed back as `confirm` parameter). Backups, restores and wipes of the same server take one lifecycle ownership, so they never read or change the volume at the same time, and wipe workers finish before the server resumes (v0.4.0).
 
 **Configuration copying (HTTP 200):**
-- **Clone** (`POST /servers/{name}:clone`) — creates a new GameServer by copying the entire spec from the source (image, version, config, resources, networking), with a specified `newName`. The clone inherits the source's spec.suspend value (so a running source produces a running clone); stop it afterward if you want it to come up stopped. World data is not copied.
+- **Clone** (`POST /servers/{name}:clone`) creates a server with the requested `newName` from the source configuration. It inherits `spec.suspend`, so a running source can produce a running clone. World data stays on the source.
+
+In the v0.7 beta, the creator owns the new server. The panel checks source access, provisioning, placement and template rights. An inline backup policy also needs the applicable schedule, job and destination rights at the new placement. The clone starts with capture and node diagnostics off and gets no control pins from the source. Enable capture explicitly on the new server if needed.
 
 ### Quick actions (template-defined)
 
