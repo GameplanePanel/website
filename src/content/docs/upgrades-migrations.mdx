@@ -15,7 +15,24 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane releases are pinned with signed container images and strict Kubernetes compatibility. Every upgrade is reversible if planned carefully; every migration is documented in the release notes.
+Check the release notes and Kubernetes compatibility before selecting an image. Database changes can prevent a chart rollback.
+
+<DocsCallout icon="shield-alert" title="The v0.7 beta requires a fenced access cutover">
+Read the [operator procedure](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/upgrades/per-server-access.md) before changing the release. Keep the old API serving until the maintenance window. A normal rolling upgrade cannot perform this cutover.
+</DocsCallout>
+
+### Moving to the v0.7 beta
+
+1. Run `access-reset dry-run` and review the affected accounts, primary administrators, old collaborator and supplemental grants, and unavailable clusters. Record the latest audit event and its hash independently.
+2. Isolate writers and drain old readers. Keep the API in maintenance with `api.accessMaintenance=true` and an empty `api.accessResetCheckpoint`. Repeat the dry run under the fence. Verify a private database backup and matching workload records before activation.
+3. Run `access-reset activate` with the verified backup and fenced inputs. Run `access-reset checkpoint` before leaving maintenance. Upgrade agents, gateways, SFTP and capture sidecars on each cluster.
+4. Set `api.accessMaintenance=false` and supply the checkpoint's `policy` digest in `api.accessResetCheckpoint`. Keep that digest for later Argo CD or offline renders. Reserve `fresh` for a verified empty database. Verify access behind the fence and review removed grants in Users before reopening. Review returning clusters separately.
+
+Keep a version 2 recovery checkpoint from the trusted installation. Run `access-reset verify-recovery` before reopening a restore.
+
+The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after credential changes and full audit pruning. Never run an older API against an activated database.
+
+### Routine release upgrades
 
 Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this page uses; v0.3.0 and earlier releases stay under `ghcr.io/valgulnecron`.
 
@@ -167,7 +184,7 @@ If migrations fail or core workflows are broken, use the release-specific rollba
 
 ### Rollback if needed
 
-Only use the rollback procedure if migrations failed or core workflows are broken:
+Use the following example only if the release notes permit rolling back against the current database. For the v0.7 access cutover, [restore under a fence](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/upgrades/per-server-access.md#restore-under-a-fence).
 
 ```bash
 # 1. Review the release notes for this version's rollback procedure

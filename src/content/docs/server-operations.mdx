@@ -119,23 +119,23 @@ Templates can define up to 32 quick action buttons that run arbitrary RCON comma
 
 ## Ownership and safety
 
-Treat transfers and destructive actions as audited workflows with a recovery path.
+Treat transfers and destructive actions as audited workflows with a recovery path. See [server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) for the v0.7 beta. Confirm the server's identity and check effective access before each change. Edit generated backup schedules in **Server Settings**. New, cloned and CSI-restored servers start with packet capture off. Enable it explicitly on the new server.
 
 ### Safe change checklist
 
 <DocsQuickReference
   label="SAFE CHANGE CHECK"
   items={[
-    "Check owner, collaborators, and current conditions",
+    "Check owner, members, and current conditions",
     "Create or verify a recent backup before world changes",
     "Run the action and confirm events, status, and audit entry",
   ]}
 />
 
-- **Owner** — only the owner or an admin can delete, transfer ownership, edit collaborators, or wipe data; collaborators can use the other lifecycle actions (start, stop, restart, wake, clone)
+- **Owner on v0.6.x** — only the owner or an admin can delete, transfer ownership, edit collaborators, or wipe data; collaborators can use the other lifecycle actions (start, stop, restart, wake, clone)
 - **Backups** — always verify a recent backup exists before running wipe-data or clone
 - **Audit trail** — every action is logged with the user, timestamp, and outcome in the audit event stream
-- **Recovery** — stopped servers retain all data; even deleted servers can be restored from a backup
+- **Recovery** — verify that the backup and its destination will remain available after deletion.
 
 ### Tracing an alert to its root event
 

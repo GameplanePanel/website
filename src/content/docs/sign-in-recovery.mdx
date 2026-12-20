@@ -88,7 +88,7 @@ If you exceed either limit, wait 1 minute and retry. A browser that has signed i
 
 ## Recover access safely
 
-An administrator with the `users:manage` role can reset any local user's password. Test recovery in a private/incognito browser window.
+Reset an existing local password only if you can manage that account. For a pending v0.7 beta invitation, review and renew the [setup link](../user-administration/#beta-invitations) instead. Test recovery in a private browser window.
 
 **Admin-initiated password reset**: If a user forgets their local password or is locked out, an administrator can reset it:
 1. Go to **Admin Settings → Users**
@@ -118,7 +118,9 @@ Then log in with your local account (if it exists).
 kubectl exec -n gameplane-system -it deploy/gameplane-api -c api -- \
   /api bootstrap-admin --username admin --password-stdin
 ```
-Type the new password at the prompt (hidden). Log in as `admin` with the new password.
+Enter the password through standard input. To reset an existing account and make it a primary administrator, confirm the username first and add `--force`. The v0.7 beta refuses pending invitations even with `--force`. Choose a different username to leave an invitation pending.
+
+For a verified, activated beta installation, malformed sign-in settings prevent local sign-in. Inspect the stored settings first. To archive a malformed row and replace it with local-only sign-in, run `bootstrap-admin --enable-local-login --archive-invalid-auth`. If you also specify an administrator and password, the provider and administrator changes commit together. Check the archive key printed by the command. Reconfigure sign-in and refresh the [recovery checkpoint](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint). Never repair an unverified restore to make it pass verification.
 
 The `bootstrap-admin` command must be run on any API pod that can reach the database. In a single-pod deployment, use the pod above. In a replicated or high-availability setup, run it on any single replica — the changes are immediately visible to all API instances.
 

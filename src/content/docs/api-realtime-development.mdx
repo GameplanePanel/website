@@ -47,7 +47,9 @@ Handlers stay close to Kubernetes resources while enforcing session, CSRF, permi
 
 The API supports two authentication flows: **local password** (argon2id hashing) and **OIDC** (via `coreos/go-oidc/v3`). Sessions are stored in the database with CSRF tokens and configurable expiry. A password reset ends every session of that account (v0.4.0). Every API request runs through the `Session` middleware, which validates the session cookie and populates the request context.
 
-Authorization is role-based with three built-in roles (admin, operator, viewer) plus custom roles. The RBAC middleware (`internal/rbac/`) checks the user's permission against a rule table (method + path → permission), and falls back to per-GameServer owner/collaborator checks for fine-grained access. Since v0.4.0 (breaking), a holder of `users:manage`, `roles:manage`, `config:manage` or `cluster:manage` without `*` cannot grant `*` or another admin-level permission, edit or reset an administrator, or edit auth providers. `/admin/config/auth` and `/admin/auth` need `*`.
+In the **v0.7 beta**, use the verified workload binding and evaluate the operation, its prerequisites and its selectors. Use the same registration, namespace and server UID through dispatch. A fleet inventory permission alone cannot open an event stream. Review the [server permission model](../ownership-danger-zone/#per-server-access-in-the-v07-beta) before implementing a handler.
+
+On **v0.6.x**, the RBAC middleware (`internal/rbac/`) checks a route permission and can fall back to ownership or collaboration. Administrative duties and sign-in settings have extra checks.
 
 **Permission discovery:** The `GET /roles` endpoint lists all permissions and role assignments (read by the dashboard settings UI).
 
@@ -114,13 +116,15 @@ data: {"type":"GameServer","name":"my-server","action":"ADDED","timestamp":"2025
 data: {"type":"GameServer","name":"my-server","action":"MODIFIED","status":"Running"}
 ```
 
-The stream multiplexes events across all servers the user has permission to see (role + collaborator fallback). Reconnects are automatic on the client side (browser EventSource API); the API accepts unlimited concurrent SSE clients.
+The stream includes only visible resources. A change in effective access can close the stream. On reconnect, refresh the authorized list and discard stale entries.
 
-**Use cases:** status updates (server phase: Running → Stopped), quota changes, collaborator additions, backup completion.
+Use the event to refresh the affected server's status or membership. Keep unsaved drafts scoped to the original server UID.
 
 ### WebSocket console and logs
 
-Console (RCON/PTY execution) and pod logs are bidirectional WebSocket streams (`/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty`, `/ws/servers/{name}/logs`, `/ws/servers/{name}/logs/pod`). The WebSocket handler:
+In the **v0.7 beta**, `logs.live` without effective `logs.history` starts at the end, including when a Block removes history. The panel strips replay options and requires a live-only stream from the agent and gateway. Setup and init logs have additional checks on both HTTP and WebSocket routes.
+
+Console and pod logs use `/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty`, `/ws/servers/{name}/logs` and `/ws/servers/{name}/logs/pod`. Each handler follows these steps.
 
 1. Validates session and permission (same middleware as REST)
 2. Dials the in-pod agent over mTLS
@@ -189,7 +193,7 @@ func (h *handlers) serversEdit(w http.ResponseWriter, r *http.Request) {
     return
   }
   
-  // 5. Check ownership/collaborator permission (RBAC fallback)
+  // 5. Recheck the action on the verified target before dispatch
   user := auth.UserFromContext(r.Context())
   if !user.IsAdmin && server.Spec.Owner != user.ID && !slices.Contains(server.Spec.Collaborators, user.ID) {
     httperr.Forbidden(w, "you do not have access to this server")

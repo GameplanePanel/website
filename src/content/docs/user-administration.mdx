@@ -14,13 +14,21 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-<DocsCallout icon="info" title="Service accounts are planned">
-  Gameplane has no service accounts or API tokens yet; machine-to-machine tokens are planned for v1.1. Until then, give automation its own local user with the narrowest role that works, and never share a person's login.
-</DocsCallout>
+## Beta invitations
 
-## Invite a local user
+In the v0.7 beta, open **Users & RBAC → Invite user**. Choose a panel role explicitly. **Assigned servers only** grants no panel permissions. Choose each server and review its roles or individual permissions before confirming. You can also invite someone without selecting any servers.
 
-Create a unique identity, secure initial credential, and the minimum global role; add per-server collaboration separately.
+An authorized account creator can set the first password. For passwordless invitations, use a one-time setup link. Configure `api.invitations.publicURL` with the public HTTPS origin. Email delivery also requires `api.invitations.smtpSecretName`. Keep the SMTP password in the referenced Secret. See the [installation settings and Secret keys](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/standalone-panel.md#enabling-setup-links).
+
+- **Manual delivery** lets an authorized account creator copy a link and share it privately. With local sign-in disabled or the public origin missing, a manual invitation stays pending.
+- **Email delivery** sends the link directly to the recipient. Check **Account setup** for a delivery failure.
+- **Renewal** replaces the old link and keeps the same delivery method and recipient. Links expire after one hour. Review the account's current access first. If the original inviter was deleted, a primary administrator can review and renew the pending invitation.
+
+The recipient sets a password and then signs in. Setup checks the account and selected server identities again. Review suspended accounts, replaced servers or changed assignments before issuing a new link. Use **Reset password** only to replace an existing local password.
+
+## Invite a local user on v0.6.x
+
+Create a unique account, choose the minimum required panel role and grant per-server collaboration separately.
 
 <DocsSectionList
   items={[

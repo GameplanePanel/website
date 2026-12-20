@@ -11,7 +11,11 @@ covers: ["REST API", "Routes", "Methods", "Permissions"]
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 
-The Gameplane API is a same-origin HTTP surface that mirrors Kubernetes API semantics. Every request requires a valid session token and CSRF token, respects namespace and cluster scope rules, and enforces fine-grained RBAC permissions.
+Gameplane serves the dashboard and its API from the same origin. Authenticated browser requests use a session cookie. Send the CSRF token on mutations.
+
+<DocsCallout icon="info" title="Migrating a v0.6.x client to the v0.7 beta">
+The route tables below describe v0.6.x. Authorized calls to `PUT /servers/{name}:collaborators` now return **410 Gone**. Hidden servers stay hidden. Read `GET /servers/{name}/access` for the verified target, preview changes through `POST /servers/{name}/access/members/preview`, then submit the matching decision to the members endpoint. A new account requires an explicit panel role. See the [beta API contract](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/api/docs/openapi.yaml) and [server guide](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+</DocsCallout>
 
 ## Resource Collections
 
