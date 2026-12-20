@@ -27,7 +27,7 @@ Run one central Gameplane API and dashboard, plus an operator and an optional ga
 
 ## What the gateway carries
 
-The gateway extends registered clusters with the RCON console, game log files, file management, player operations, live status, agent-based mods and capture files. Registry browsing, modpacks and ID-list mods use the selected cluster's Kubernetes client and game template, and provider credentials stay in the central installation. See [Multi-cluster topology](../multi-cluster/) for the full list of what works and what does not across clusters.
+The gateway extends registered clusters with the RCON console, game log files, file management, player operations, live status, agent-based mods, capture files and backup archive transfers. Registry browsing, modpacks and ID-list mods use the selected cluster's Kubernetes client and game template, and provider credentials stay in the central installation. See [Multi-cluster topology](../multi-cluster/) for the full list of what works and what does not across clusters.
 
 The topology below shows the central API, the gateway, and the agent in a registered cluster.
 
@@ -40,10 +40,14 @@ flowchart LR
         k8s["Kubernetes API"]
         gw["Gateway<br/>gateway subcommand, TCP 8443"]
         agent["Agent Service<br/>TCP 8090 agent, TCP 9091 capture"]
+        files["Stopped server files<br/>TCP 8090"]
+        workers["Archive export and receive<br/>TCP 9443"]
     end
     api -- "Kubernetes API: resources, logs, PTY, stdin" --> k8s
-    api -- "mTLS: agent operations and capture files" --> gw
+    api -- "mTLS agent, capture and archive operations" --> gw
     gw -- "mTLS, /v1/targets/{uid}" --> agent
+    gw -- "mTLS" --> files
+    gw -- "mTLS" --> workers
 ```
 
 ## Prepare the remote cluster
@@ -66,7 +70,7 @@ The gateway also requires an exact `gateway.peerURI` URI SAN in the central clie
 - The gateway reloads its server and trust material on new TLS handshakes, rechecks central-peer trust on requests, and reloads agent credentials for new upstream requests. Allow time for Kubernetes Secret volume projection to update, and overlap client and server trust before retiring old certificates.
 - Streams and transfers have no fixed total-duration cap by default (`gateway.maxRequestDuration: 0s`). They still end at the central client certificate's expiry, when the caller disconnects, or when the gateway shuts down. A positive value such as `1h` adds a total lifetime, capped by certificate expiry.
 - Ordinary operations and Kubernetes identity lookups stay bounded to 30 seconds, and connection, TLS handshake and response-header timeouts remain in place.
-- Removing trust or permissions prevents new operations but does not immediately revoke an existing stream. Restart the gateway to end active sessions sooner, or set a maximum lifetime. Reconnecting checks authorization and trust again.
+- The **v0.7 beta** central API rechecks the session and workload access on active streams. Revocation, a new Block or a failed recheck ends the affected stream within five seconds. Changing the gateway's TLS trust can leave existing connections open. Restart it to close those connections sooner, or set a maximum lifetime.
 - When upgrading with reused Helm values, change an existing `gateway.maxRequestDuration: 5m` to `0s` to remove the old cutoff.
 
 ## Deploy the gateway with Helm
@@ -112,7 +116,7 @@ helm upgrade --install gameplane ./charts/gameplane \
     {
       icon: "shield-check",
       label: "Game network policies",
-      text: "When networkPolicies.enabled is true, the chart also creates matching agent ingress rules. When game network policies are disabled, no new game Pod isolation is introduced; any externally managed default-deny policies must allow gateway traffic on TCP 8090 and TCP 9091 for capture files.",
+      text: "The gateway has its own egress policy. In the v0.7 beta, networkPolicies.enabled also adds matching ingress rules for game pods, file-only pods and archive workers. If you manage ingress yourself, allow the corresponding ports under Private networking.",
     },
     {
       icon: "activity",
@@ -197,13 +201,14 @@ To let a dashboard user see a remote cluster's inventory, create a role containi
 
 The gateway Service is **ClusterIP on TCP 8443**. Provide private routing or a private TLS-passthrough relay to reach it; the chart creates no public ingress, NodePort or LoadBalancer. TLS must reach the gateway unchanged, because the gateway verifies the central client's certificate itself.
 
-A dedicated NetworkPolicy is installed whenever the gateway is enabled, even if the chart's game network policies are disabled. It permits only:
+The chart always installs a gateway NetworkPolicy. In the **v0.7 beta**, check these flows against the [chart's namespace and pod selectors](https://github.com/GameplanePanel/Gameplane/blob/07fe440c572470aa0b308ade44fbee52dc8746e4/docs/gateway-install.md#private-networking).
 
 - Incoming TCP 8443 from the configured `peerCIDRs` or `peerSelectors`.
 - DNS on TCP and UDP 53 to the configured DNS pods, or to exact `dnsCIDRs` for NodeLocal DNS.
 - TCP 443 and 6443 to `apiServerCIDRs` in the local cluster.
-- TCP 8090 to game agents in the explicitly allowed namespaces.
-- TCP 9091 to capture sidecars in those same namespaces.
+- TCP 8090 to game agents and file-only pods in the configured namespaces.
+- TCP 9091 to game pods for capture sidecars in those namespaces.
+- TCP 9443 to archive workers labelled `gameplane.local/archive-worker` with mode `export` or `receive` in those namespaces. The copy worker accepts no gateway traffic.
 
 Use the source IPs the target cluster actually observes, accounting for private relay or SNAT behavior. `peerSelectors` identify pods inside this cluster, such as a relay, and cannot select pods by labels in another cluster; give both a namespace selector and a pod selector to narrow a relay allowance. Include the Kubernetes Service and post-DNAT API endpoint addresses your CNI needs. Enforcement requires a supporting CNI, and overlapping policies are additive.
 
@@ -299,7 +304,8 @@ Capture files use a separate allowlisted route that accepts only GET and DELETE 
 1. Confirm the gateway Pod is Ready in the remote cluster. Readiness is a TCP check and shows only an open listener.
 2. Confirm the cluster reports healthy: the `Cluster` resource's `Healthy` phase in a combined installation, or the cluster's health on the **Clusters** page in a standalone panel. That proves Kubernetes connectivity, not the gateway.
 3. In the dashboard, open a test server in that cluster and try the console, file manager and players. These routes prove the central API can authenticate to the gateway and reach the agent.
-4. If you use captures, confirm the capture controls are enabled; they stay disabled when the gateway's capabilities are missing or incompatible.
+4. In the v0.7 beta, stop a disposable test server and read a file. Confirm that the game stays stopped. On a test server with backups, download a known archive and stage a [backup upload](../backup-archives/#upload-and-restore). Leave the overwrite unconfirmed.
+5. If you use captures, check that the capture controls are enabled. They stay disabled when the gateway's capabilities are missing or incompatible.
 
 Confirm a test server works end to end before relying on interactive management.
 
@@ -307,7 +313,7 @@ Confirm a test server works end to end before relying on interactive management.
 
 From v0.3.0 the operator injects `GAMEPLANE_SERVER_UID` into agents. Updating the operator can change existing StatefulSet templates and roll game Pods during reconciliation, so schedule it for a maintenance window. Remote requests use only `/v1/targets/{uid}/...`; old agents, or an operator that has not populated the UID, fail closed with 404 and there is no fallback to legacy agent paths.
 
-Capture sidecars also receive the server UID, and new capture starts bind the output to both the server UID and NetworkCapture UID on disk. Files from an older sidecar stay available through the local path but fail closed on the remote route. Upgrade all components before expecting remote capture downloads or cleanup.
+In the **v0.7 beta**, upgrade the operator and capture sidecars before reopening capture access. Both local and remote file requests require the original server and capture UIDs stored with the file. Review older files before replacing the pod. Neither API path can adopt a file that lacks those UIDs.
 
 ## Troubleshoot
 
@@ -321,14 +327,17 @@ Capture sidecars also receive the server UID, and new capture starts bind the ou
 | Node inventory shows an error | The registered kubeconfig identity lacks the inventory ClusterRole; a denied read is an error, never an empty cluster. |
 | Capture start returns 403 after the capture appears | The registered identity lacks `update` on `networkcaptures/status`. Check the capture list before retrying. |
 | Capture controls are disabled | The gateway's capabilities are missing or incompatible, or that cluster has captures disabled. Upgrade the gateway, operator and capture sidecar together. |
-| Old capture will not download remotely | The file predates the identity binding. Use the site's local maintenance path. |
+| Older capture will not download | Check the file's identity binding. For an unbound file, follow [capture cleanup recovery](#capture-cleanup-recovery). |
+| Only stopped files or backup transfers time out | Check the separate [file-only and archive worker rules](#private-networking). During an upload, check the staging claim and receiver pod before retrying. |
 | A revoked certificate still works on an open stream | Trust removal blocks new operations only. Restart the gateway or set `gateway.maxRequestDuration`. |
 
 ### Capture cleanup recovery
 
 For an unreconciled (empty-phase), Pending or Running capture, request `:capture-stop`, wait for the operator to report a terminal phase, then retry deletion. The stop flow also handles Pending captures whose sidecar started before a status write failed. Repair operator permissions on `networkcaptures/status` if completion cannot persist.
 
-An upgraded sidecar returns 204 after deleting a matching bound file, or 410 after confirming that neither its identity nor the PCAP exists and no writer is active. A retry after a lost response uses the retained identity tombstone. The API keeps the record on ambiguous 404, 409 or 5xx responses, transport errors and unavailable sidecars. Repair gateway connectivity, credentials or sidecar availability and retry; none of these failures proves the file is gone. The API skips file cleanup only for an operator-confirmed never-started capture with no recorded Pod UID.
+For remote cleanup, an upgraded sidecar returns 204 after deleting a matching bound file or 410 after confirming that neither its identity nor the PCAP exists and no writer is active. A retry after a lost response uses the retained identity tombstone. The API keeps the record on ambiguous 404, 409 or 5xx responses, transport errors and unavailable sidecars. Repair gateway connectivity, credentials or sidecar availability and retry. The API skips file cleanup only for an operator-confirmed never-started capture with no recorded Pod UID.
+
+For a local game pod, the API can remove the record even if file cleanup fails. If you see `fileCleanupUnconfirmed`, check the audit event and inspect storage on the original pod before retiring it. Follow your site's storage maintenance procedure for retained files.
 
 If the site cannot be restored, an administrator must inspect the capture's `gameplane.local/capture-pod-uid` annotation, the actual Pod UID and capture storage. A container restart preserves emptyDir data, while replacing the Pod removes the old emptyDir. Confirm capture activity has stopped before any manual cleanup. Only then may an administrator delete the record on the selected cluster:
 

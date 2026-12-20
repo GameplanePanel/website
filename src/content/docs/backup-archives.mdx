@@ -78,6 +78,8 @@ Every upload, including a dashboard upload of a known size, must leave a 64 MiB 
 
 Each download is a `BackupExport` resource (`backupexports.gameplane.local`, short name `bkx`) that the operator turns into a worker Pod.
 
+In the **v0.7 beta**, the API waits up to two minutes for an upload receiver. If `status.phase` is `Receiving` and `status.upload.receiverService` is empty, check the staging volume, the `<restore>-receive` pod and its Service selector. For a registered cluster, check [gateway access to the worker on TCP 9443](../remote-agent-gateway/#private-networking).
+
 If a restore fails during the final copy, it ends **Failed**, the server stays stopped, and the message says the data may be partly replaced. If a recovery point was taken, the message names it, so you can restore that snapshot with restic from the same repository. Check the data before you start the server again.
 
 ## Next steps
