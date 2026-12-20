@@ -59,7 +59,7 @@ The same server pages and permissions apply to local and remote servers. Every o
 
 Use matching API, operator and agent versions in every cluster. Remote requests use only the UID-bound agent route; an older agent, or an operator that has not yet injected the server UID, fails closed with a 404 and there is no fallback to legacy agent paths. Upgrading the operator can roll existing game Pods, so schedule it for a maintenance window. Capture downloads and cleanup additionally need an upgraded capture sidecar: files written by an older sidecar stay available locally but are refused on the remote route. The [agent gateway guide](../remote-agent-gateway/) covers the upgrade details.
 
-In the **v0.7 beta**, local and remote capture file operations both require a sidecar that checks the capture UID. Confirm support for live-only logs, fresh player rosters, file access and scoped content operations before reopening each cluster. See the [upgrade checklist](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/upgrades/per-server-access.md#before-the-window).
+In the **v0.7 beta**, local and remote capture file operations both require a sidecar that checks the capture UID. Confirm support for live-only logs, fresh player rosters, file access and scoped content operations before reopening each cluster. See the [upgrade checklist](https://github.com/GameplanePanel/Gameplane/blob/4505d2d2e3bfcd597436b851038e81177041358e/docs/upgrades/per-server-access.md#before-the-window).
 
 ### One view across locations
 

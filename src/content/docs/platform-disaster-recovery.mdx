@@ -20,7 +20,7 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 </DocsCallout>
 
 <DocsCallout icon="shield-alert" title="Recovering the panel on the v0.7 beta">
-  Keep all readers, sign-ins and writers fenced. Follow [the beta recovery procedure](https://github.com/GameplanePanel/Gameplane/blob/8530aa94a68f0652d863f3237dc45865102476aa/docs/upgrades/per-server-access.md#restore-under-a-fence) before restoring or starting an API. Use a matching SQL and workload backup and a version 2 checkpoint kept independently of the backup. The v0.6.x rebuild commands below do not perform these checks.
+  Keep all readers, sign-ins and writers fenced. Follow [the beta recovery procedure](https://github.com/GameplanePanel/Gameplane/blob/4505d2d2e3bfcd597436b851038e81177041358e/docs/upgrades/per-server-access.md#restore-under-a-fence) before restoring or starting an API. Use a matching SQL and workload backup and a version 2 checkpoint from the current binary, kept independently of the backup. The v0.6.x rebuild commands below do not perform these checks.
 </DocsCallout>
 
 Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this page uses; v0.3.0 and earlier releases stay under `ghcr.io/valgulnecron`.
@@ -197,7 +197,7 @@ Existing Backup objects still exist in the cluster but their snapshots are gone,
 
 ## Rebuild in dependency order
 
-The commands here describe the v0.6.x rebuild. On the v0.7 beta, preserve the current fence and use the [verified restore sequence](https://github.com/GameplanePanel/Gameplane/blob/8530aa94a68f0652d863f3237dc45865102476aa/docs/upgrades/per-server-access.md#restore-under-a-fence). Include the GameServer annotations, immutable template and permission history ConfigMaps and module provenance records in the workload backup. A server recreated with the same name has a new UID.
+The commands here describe the v0.6.x rebuild. On the v0.7 beta, preserve the current fence and use the [verified restore sequence](https://github.com/GameplanePanel/Gameplane/blob/4505d2d2e3bfcd597436b851038e81177041358e/docs/upgrades/per-server-access.md#restore-under-a-fence). Include the GameServer annotations, immutable template and permission history ConfigMaps and module provenance records in the workload backup. A server recreated with the same name has a new UID.
 
 A platform-wide rebuild must follow this sequence:
 
@@ -359,7 +359,7 @@ A platform-wide rebuild must follow this sequence:
 
 ## Check access before opening the panel
 
-**On the v0.7 beta**, a pre-reset backup requires another fenced dry run and activation. For a post-reset backup, run `access-reset verify-recovery` against the independent checkpoint and verify the workload identities and audit position. Keep a mismatch fenced. Never run a pre-cutover binary against an activated database. See the [beta upgrade steps](../upgrades-migrations/#moving-to-the-v07-beta) for reopening and reviewing access.
+**On the v0.7 beta**, a pre-reset backup requires another fenced dry run and activation. For a post-reset backup, run `access-reset verify-recovery` against the independent checkpoint and verify the workload identities, retained audit history and event visibility. Keep any mismatch fenced. Regenerating a checkpoint on an unverified restore cannot prove that later revocations survived. Never run a pre-cutover binary against an activated database. See the [beta upgrade steps](../upgrades-migrations/#moving-to-the-v07-beta) for reopening and reviewing access.
 
 **On v0.6.x**, an old database backup can bring back users, grants and sessions removed after the backup. Before serving traffic, remove stale accounts and grants and invalidate restored sessions and share links. Follow [database loss and recovery order](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-loss-and-recovery-order), steps 3 and 4. Then start the v0.6.x API.
 
