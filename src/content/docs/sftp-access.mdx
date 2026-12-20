@@ -23,7 +23,13 @@ Use a compatible API, SFTP daemon, agent and remote gateway. A server appears wh
 - A cached listing can supply metadata for five seconds. A separate `stat` or `lstat` still checks permission against the live server UID. When the names or server IDs change during a directory refresh, reopen the folder.
 - Access is checked again within five seconds during a transfer. After two seconds idle, the daemon checks before returning buffered bytes. A new range request performs its own check.
 
-See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/63027daf5a8f2d28ff0ed941dd1ecea606b905dc/docs/sftp.md#permissions) for individual path requirements.
+See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/sftp.md#permissions) for individual path requirements.
+
+### Local service token in the v0.7 beta
+
+For GitOps or offline renders, set `sftp.useExistingLocalServiceToken=true`. Before the API or SFTP pods start, have your secret manager provide the `token` key in `gameplane-sftp-service-token` in the release namespace. Keep that Secret outside Helm values and Git. Leave `sftp.apiURL` empty. By default Helm generates the token, and an offline render can change it every time.
+
+Check the Secret before upgrading. Earlier builds could discard a revocation after 30 days. Rotate any token you cannot verify. In the beta a revoked token stays revoked after a restart. Keep the current Secret on rollback or generate a fresh one. See [how to generate and rotate the token](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/sftp.md#local-service-token).
 
 ## Turn it on
 
@@ -51,7 +57,7 @@ Other values:
 - `sftp.maxSessionsPerUser` (default `4`) and `sftp.maxTransfersPerUser` (default `8`).
 - `files.maxUploadSize` (default `20Gi`): the largest single file one upload can send, through SFTP and the dashboard. It takes Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. The agent refuses a file that would not fit in the free space while leaving 64 MiB free. That margin is a best-effort safeguard; see [Security](../security/#live-sessions-and-transfers-v060-and-later).
 
-The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. For GitOps or offline renders (`helm template`, Argo CD), set `sftp.hostKeySecret` and the service token secret explicitly, because the chart cannot look up existing Secrets there.
+The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. Set `sftp.hostKeySecret` for GitOps or offline renders. In the v0.7 beta, also supply the [local service token](#local-service-token-in-the-v07-beta) outside Helm.
 
 Check that the pod is running:
 
@@ -128,7 +134,7 @@ Any refused login (wrong password, revoked key, no access to the server in the u
 
 ## Remote clusters
 
-Each cluster has its own SFTP endpoint, with its own address and host key. The same credentials work on each endpoint if the user can read the servers there.
+Each cluster has its own SFTP endpoint, address and host key. In the v0.7 beta, verify that the user can connect to the intended servers on that registration. When upgrading from v0.6.x, re-enroll every remote endpoint with a new service token and save the verified address and host key again before opening access. Keep `sftp.useExistingLocalServiceToken` off on remote clusters.
 
 An admin sets up a remote endpoint under **Clusters**, in the cluster's SFTP drawer:
 
