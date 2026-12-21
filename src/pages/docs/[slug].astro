@@ -33,7 +33,8 @@ const { Content, headings } = await render(doc);
 const computeReadTime = (doc: Props["doc"]) => {
   if (doc.data.readTime) return doc.data.readTime;
 
-  const words = (doc.body ?? "").split(/\s+/).filter(Boolean).length;
+  const words = (doc.body ?? "").split(/\s+/)
+    .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
   return `${Math.max(1, Math.ceil(words / 200))} MIN`;
 };
 
