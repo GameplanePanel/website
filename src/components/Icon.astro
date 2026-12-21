@@ -1,13 +1,24 @@
 ---
+import type { HTMLAttributes } from "astro/types";
 import { icons } from "./icons";
 
-interface Props {
+/** Attributes the template sets itself; callers cannot pass them. */
+type Fixed =
+  | "viewBox"
+  | "fill"
+  | "stroke"
+  | "stroke-width"
+  | "stroke-linecap"
+  | "stroke-linejoin"
+  | "aria-hidden";
+
+interface Props extends Omit<HTMLAttributes<"svg">, Fixed | "class" | "name"> {
   name: string;
   class?: string;
   strokeWidth?: number;
 }
 
-const { name, class: className, strokeWidth = 2 } = Astro.props;
+const { name, class: className, strokeWidth = 2, ...rest } = Astro.props;
 const nodes = icons[name];
 if (!nodes) {
   throw new Error(`Unknown icon: ${name}`);
@@ -23,6 +34,7 @@ if (!nodes) {
   stroke-linecap="round"
   stroke-linejoin="round"
   aria-hidden="true"
+  {...rest}
 >
   {
     nodes.map(([tag, attrs]) => {
