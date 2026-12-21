@@ -9,6 +9,8 @@ export const SITE = CUSTOM_DOMAIN ?? "https://gameplanepanel.github.io";
 export const BASE = CUSTOM_DOMAIN ? "/" : "/website";
 
 export const GITHUB_URL = "https://github.com/GameplanePanel/Gameplane";
+// This site's own repository, used for "Edit this page" links.
+export const WEBSITE_REPO_URL = "https://github.com/GameplanePanel/website";
 export const VERSION = "v0.6.3";
 
 // The dashboard demo: Gameplane's web/ built with `npm run build:demo` from the

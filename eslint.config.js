@@ -1,6 +1,6 @@
-// ESLint 9 flat config. Severity choices mirror the main Gameplane repo's
-// web/eslint.config.js: no-explicit-any and no-floating-promises are errors.
-// Prettier handles formatting by convention; ESLint covers correctness.
+// ESLint flat config. Severity choices mirror the main Gameplane repo's web
+// lint rules (web/.oxlintrc.json): no-explicit-any and no-floating-promises
+// are errors.
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";

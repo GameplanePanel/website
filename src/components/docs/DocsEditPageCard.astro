@@ -1,13 +1,13 @@
 ---
 import Icon from "../Icon.astro";
+import { WEBSITE_REPO_URL } from "../../config";
 
 interface Props {
   slug: string;
-  githubUrl?: string;
 }
 
-const { slug, githubUrl = "https://github.com/GameplanePanel/website" } = Astro.props;
-const editUrl = `${githubUrl}/edit/master/src/content/docs/${slug}.mdx`;
+const { slug } = Astro.props;
+const editUrl = `${WEBSITE_REPO_URL}/edit/master/src/content/docs/${slug}.mdx`;
 ---
 
 <div class="rounded-m border border-border bg-card p-5">

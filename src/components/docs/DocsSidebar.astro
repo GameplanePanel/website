@@ -19,16 +19,9 @@ const docsByGroup = new Map<string | null, typeof docs>();
 // Bucket docs by group (null for no group)
 for (const doc of docs) {
   const groupId = doc.data.group ?? null;
-  if (!docsByGroup.has(groupId)) {
-    docsByGroup.set(groupId, []);
-  }
-  docsByGroup.get(groupId)!.push(doc);
-}
-
-// Find the first doc of each group (hub page)
-function getGroupHubDoc(groupId: string) {
-  const groupDocs = docsByGroup.get(groupId);
-  return groupDocs?.[0];
+  const bucket = docsByGroup.get(groupId) ?? [];
+  bucket.push(doc);
+  docsByGroup.set(groupId, bucket);
 }
 
 // Check if a doc is active (considering group membership)
@@ -93,9 +86,9 @@ function isGroupActive(groupId: string) {
 
           {/* Groups with child docs */}
           {sectionGroups.map((group) => {
-            const hubDoc = getGroupHubDoc(group.id);
             const groupActive = isGroupActive(group.id);
             const groupDocs = docsByGroup.get(group.id) ?? [];
+            const hubDoc = groupDocs[0]; // First doc of the group is the hub page
             const childDocs = groupDocs.slice(1); // All except the hub
 
             return (

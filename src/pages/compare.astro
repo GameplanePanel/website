@@ -19,7 +19,7 @@ interface Cell {
 }
 
 const parseCell = (text: string): Cell => {
-  const tagMatches = text.match(/\[([^\]]+)\]/g) || [];
+  const tagMatches = text.match(/\[([^\]]+)\]/g) ?? [];
   const tags = tagMatches.map((tag) => tag.slice(1, -1));
   const cleanText = text.replace(/\s*\[[^\]]+\]/g, "").trim();
   return { text: cleanText, tags };
@@ -90,6 +90,14 @@ const rows: CompareRow[] = [
     agones: "Self-hosted operator software; runs anywhere Kubernetes can run.",
   },
 ];
+
+const parsedRows = rows.map((row) => ({ ...row, gameplaneCell: parseCell(row.gameplane) }));
+
+const competitors = [
+  { key: "pterodactyl", label: "PTERODACTYL" },
+  { key: "amp", label: "CUBECODERS AMP" },
+  { key: "agones", label: "AGONES" },
+] as const;
 ---
 
 <MarketingLayout
@@ -109,7 +117,7 @@ const rows: CompareRow[] = [
       <!-- Mobile: one stacked card per row -->
       <div class="flex flex-col gap-4 md:hidden">
         {
-          rows.map((row) => (
+          parsedRows.map((row) => (
             <div class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
               <h3 class="font-primary text-sm font-semibold text-foreground">{row.dimension}</h3>
               <div class="flex flex-col gap-1.5 border-t border-border pt-4">
@@ -117,32 +125,22 @@ const rows: CompareRow[] = [
                   GAMEPLANE
                 </span>
                 <p class="text-[13px] leading-relaxed text-foreground">
-                  {parseCell(row.gameplane).text}
-                  {parseCell(row.gameplane).tags.map((tag) => (
+                  {row.gameplaneCell.text}
+                  {row.gameplaneCell.tags.map((tag) => (
                     <span class="ml-2 inline-block rounded bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
                       {tag}
                     </span>
                   ))}
                 </p>
               </div>
-              <div class="flex flex-col gap-1.5 border-t border-border pt-4">
-                <span class="font-primary text-[10px] font-semibold tracking-widest text-muted-foreground">
-                  PTERODACTYL
-                </span>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">{row.pterodactyl}</p>
-              </div>
-              <div class="flex flex-col gap-1.5 border-t border-border pt-4">
-                <span class="font-primary text-[10px] font-semibold tracking-widest text-muted-foreground">
-                  CUBECODERS AMP
-                </span>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">{row.amp}</p>
-              </div>
-              <div class="flex flex-col gap-1.5 border-t border-border pt-4">
-                <span class="font-primary text-[10px] font-semibold tracking-widest text-muted-foreground">
-                  AGONES
-                </span>
-                <p class="text-[13px] leading-relaxed text-muted-foreground">{row.agones}</p>
-              </div>
+              {competitors.map(({ key, label }) => (
+                <div class="flex flex-col gap-1.5 border-t border-border pt-4">
+                  <span class="font-primary text-[10px] font-semibold tracking-widest text-muted-foreground">
+                    {label}
+                  </span>
+                  <p class="text-[13px] leading-relaxed text-muted-foreground">{row[key]}</p>
+                </div>
+              ))}
             </div>
           ))
         }
@@ -158,24 +156,18 @@ const rows: CompareRow[] = [
                 GAMEPLANE
               </span>
             </div>
-            <div class="bg-card px-4 py-3">
-              <span class="font-primary text-[11px] font-semibold tracking-widest text-muted-foreground">
-                PTERODACTYL
-              </span>
-            </div>
-            <div class="bg-card px-4 py-3">
-              <span class="font-primary text-[11px] font-semibold tracking-widest text-muted-foreground">
-                CUBECODERS AMP
-              </span>
-            </div>
-            <div class="bg-card px-4 py-3">
-              <span class="font-primary text-[11px] font-semibold tracking-widest text-muted-foreground">
-                AGONES
-              </span>
-            </div>
+            {
+              competitors.map(({ label }) => (
+                <div class="bg-card px-4 py-3">
+                  <span class="font-primary text-[11px] font-semibold tracking-widest text-muted-foreground">
+                    {label}
+                  </span>
+                </div>
+              ))
+            }
           </div>
           {
-            rows.map((row) => (
+            parsedRows.map((row) => (
               <div class="grid grid-cols-[200px_repeat(4,minmax(0,1fr))] gap-px bg-border">
                 <div class="bg-card px-4 py-3">
                   <span class="font-primary text-sm font-semibold text-foreground">
@@ -184,29 +176,21 @@ const rows: CompareRow[] = [
                 </div>
                 <div class="bg-card px-4 py-3">
                   <p class="text-[13px] leading-relaxed text-foreground">
-                    {parseCell(row.gameplane).text}
-                    {parseCell(row.gameplane).tags.map((tag) => (
+                    {row.gameplaneCell.text}
+                    {row.gameplaneCell.tags.map((tag) => (
                       <span class="ml-1 inline-block rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
                         {tag}
                       </span>
                     ))}
                   </p>
                 </div>
-                <div class="bg-card px-4 py-3">
-                  <p class="text-[13px] leading-relaxed text-muted-foreground">
-                    {row.pterodactyl}
-                  </p>
-                </div>
-                <div class="bg-card px-4 py-3">
-                  <p class="text-[13px] leading-relaxed text-muted-foreground">
-                    {row.amp}
-                  </p>
-                </div>
-                <div class="bg-card px-4 py-3">
-                  <p class="text-[13px] leading-relaxed text-muted-foreground">
-                    {row.agones}
-                  </p>
-                </div>
+                {competitors.map(({ key }) => (
+                  <div class="bg-card px-4 py-3">
+                    <p class="text-[13px] leading-relaxed text-muted-foreground">
+                      {row[key]}
+                    </p>
+                  </div>
+                ))}
               </div>
             ))
           }
