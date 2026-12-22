@@ -29,50 +29,50 @@ const rows: CompareRow[] = [
   {
     dimension: "Deployment/runtime model",
     gameplane: "Combined Kubernetes install or standalone panel on Docker Compose; game workloads use Kubernetes CRDs and a controller-runtime operator, from k3s to multi-node clusters. [PRE-V1]",
-    pterodactyl: "Self-hosted Panel with PHP/MySQL/Redis dependencies; Wings backend manages Docker containers.",
-    amp: "Web-based control panel supporting Windows (native) and Linux (Debian 10+).",
+    pterodactyl: "Self-hosted Panel (PHP, MariaDB/MySQL, Redis; native or Docker image); Wings on each node runs game servers in Docker containers.",
+    amp: "Web-based control panel for Windows and Linux; game servers run natively or in Docker/Podman containers.",
     agones: "Kubernetes-native library extending K8s with GameServer/Fleet CRDs.",
   },
   {
     dimension: "Scaling & auto-sleep",
-    gameplane: "Opt-in idle auto-sleep with configurable wake windows, manual wake button, or wake-on-connect. Minecraft/Terraria full protocol support; others use packet heuristics. [optional]",
+    gameplane: "Opt-in idle auto-sleep with cron wake windows, a manual wake button or wake-on-connect. Minecraft and Terraria joins are protocol-parsed; other games wake on traffic, and UDP games drop the first connection. [optional]",
     pterodactyl: "Multi-node support with cron-based power scheduling; no dedicated idle/auto-sleep feature.",
-    amp: "Instance Automatic Sleep feature; multi-server architecture with controller managing instances.",
-    agones: "Fleet autoscaling via buffer/webhook strategies; no idle/sleep state.",
+    amp: "Sleep mode that wakes on player join (temporarily disabled for generic templates since 2.8.0.10); multi-server management through a controller (Professional and above). No autoscaling documented.",
+    agones: "Fleet autoscaling via buffer, counter/list, schedule/chain, webhook (can scale a Fleet to zero) and Wasm (alpha) policies; no per-server idle/sleep state.",
   },
   {
     dimension: "Inbound connectivity (NAT traversal, relay)",
-    gameplane: "Integrated frp, Tailscale, playit relay sidecars; playit mappings user-managed via playit.gg account. [optional; disabled by default]",
+    gameplane: "Optional frp, Tailscale or playit.gg relays in a separate tunnel pod per server, plus optional DNS records (Cloudflare, OVH, Hetzner, RFC 2136 or a hosted zone). Playit mappings are user-managed. [optional; disabled by default]",
     pterodactyl: "No integrated relay sidecars; manual proxy/port forwarding configuration required.",
-    amp: "not publicly documented (checked 2026-09-02)",
+    amp: "AMP 2 has offered optional UPnP port forwarding since 2.3.3 (beta, Windows only). The AMP 3 beta adds public entry nodes that forward ports to servers through WireGuard tunnels.",
     agones: "No relay or NAT traversal features documented.",
   },
   {
     dimension: "Backup and restore",
-    gameplane: "Restic snapshots to S3-compatible, Backblaze B2, Azure Blob or sftp storage; on-demand or cron-scheduled via BackupSchedule; one-click restore.",
+    gameplane: "Scheduled or on-demand restic backups (S3-compatible, B2, Azure Blob, SFTP) or CSI snapshots; one-click restore with a safety backup by default; restic backups download as .tar.gz/.zip and archives can be uploaded to restore.",
     pterodactyl: "Wings (local, default) or S3-compatible backup drivers; cron scheduling and on-demand backups.",
-    amp: "not publicly documented (checked 2026-09-02)",
+    amp: "Built-in manual and scheduled backups with restore, and optional S3-compatible storage; the AMP 3 beta uses per-server snapshots.",
     agones: "not applicable (Agones is a Kubernetes operator library)",
   },
   {
     dimension: "Access control & authentication",
-    gameplane: "Local argon2id + OIDC (Keycloak, Authentik, Google, Okta, Entra ID); three built-in roles (admin/operator/viewer); custom roles supported.",
-    pterodactyl: "2FA configurable per account or admin-only; subuser management via Artisan CLI.",
-    amp: "Role-based access control; OIDC single-sign-on in Advanced Edition.",
+    gameplane: "Local argon2id or OIDC (Keycloak, Authentik, Google, Okta, Entra ID) with group-to-role rules; admin, operator, viewer and custom roles, bound cluster-wide or per namespace. No built-in 2FA.",
+    pterodactyl: "Per-server subusers with granular permissions, plus root administrators; two-factor by authenticator app or security key, optionally required for admins or all users; passkey sign-in. Single sign-on through WHMCS; no generic OIDC provider documented.",
+    amp: "Role-based access control; two-factor sign-in; OIDC single sign-on in Advanced and Enterprise editions (AMP 3 is announced to include it in all editions).",
     agones: "not applicable (Agones is a Kubernetes operator library)",
   },
   {
     dimension: "Game template distribution",
-    gameplane: "OCI bundles via ModuleSource (git/http/oci/local/upload); optional cosign signature verification per source. 30 ready-to-use templates shipped.",
-    pterodactyl: "Community eggs repository (eggs.pterodactyl.io) with nests and custom egg creation support.",
-    amp: "Customizable templates framework; community-contributed templates available via external repositories.",
+    gameplane: "OCI, git, HTTP, local or upload module sources; cosign verification for OCI (on by default for the official catalog). 30 official templates: 29 games plus Minecraft Proxy.",
+    pterodactyl: "Eggs grouped by tags; community catalog (eggs.pterodactyl.io) importable from the Panel, plus custom eggs.",
+    amp: "Generic-module templates from CubeCoders' public AMPTemplates repository (community contributions by pull request) and other repositories.",
     agones: "not applicable (Agones is a Kubernetes operator library)",
   },
   {
     dimension: "Multi-tenancy & multi-cluster",
-    gameplane: "Remote registration through Cluster CRDs (combined mode) or SQL (standalone mode); central user grants; remote Pod logs and PTY attach; optional private gateway for agent operations. [gateway optional]",
-    pterodactyl: "Single Panel managing multiple nodes; no documented remote cluster or cross-cluster streaming.",
-    amp: "Multi-server management via controller architecture; multi-tenancy not supported in AMP 2 (planned for AMP 3).",
+    gameplane: "Namespace-based tenancy with per-namespace roles (not a sandbox against hostile code); central users across remote clusters (Cluster CRDs or SQL), remote logs and PTY, optional private gateway for agent operations. [gateway optional]",
+    pterodactyl: "One Panel manages many, possibly remote, nodes, with per-server users and subusers; consoles and files connect to each node's Wings. No multi-cluster concept documented.",
+    amp: "Multi-server management via a controller; AMP 2 has no per-user multi-tenancy (staff said it is coming in AMP 3, now in beta).",
     agones: "Multi-cluster allocation via GameServerAllocationPolicy; allocator service with mTLS authentication.",
   },
   {
@@ -206,7 +206,7 @@ const competitors = [
       >
         docs/comparison-sources.md
       </a>
-      — Checked 2026-09-02.
+      — Checked 2026-12-22.
     </p>
 
     <div
