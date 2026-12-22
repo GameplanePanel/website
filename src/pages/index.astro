@@ -18,8 +18,8 @@ const features = [
   {
     icon: "boxes",
     title: "Kubernetes-native by design",
-    body: "Nine purpose-built CRDs — GameServer, GameTemplate, Cluster, Backup, BackupSchedule, Restore, Module, ModuleSource, NetworkCapture — reconciled by one operator. kubectl apply and the dashboard always agree.",
-    shortBody: "Nine CRDs reconciled by one operator. kubectl and the dashboard always agree.",
+    body: "Twelve purpose-built CRDs — GameServer, GameTemplate, Cluster, Backup, BackupSchedule, BackupExport, Restore, Module, ModuleSource, NetworkCapture, DNSZone, DNSRecordSet — reconciled by one operator. kubectl apply and the dashboard always agree.",
+    shortBody: "Twelve CRDs reconciled by one operator. kubectl and the dashboard always agree.",
   },
   {
     icon: "layers",
@@ -48,8 +48,8 @@ const features = [
   {
     icon: "puzzle",
     title: "Game module system",
-    body: "Versioned templates distributed as OCI bundles. Twenty-nine games ship out of the box, bring your own game via the open template format.",
-    shortBody: "Twenty-nine games out of the box — open template format for more.",
+    body: "Versioned templates distributed as OCI bundles. Thirty games ship out of the box, bring your own game via the open template format.",
+    shortBody: "Thirty games out of the box — open template format for more.",
   },
   {
     icon: "shield-check",
@@ -141,7 +141,7 @@ const features = [
     <Terminal title="terminal" copyText={helmCommand} class="w-full max-w-[760px]">
       <div class="flex flex-col gap-1">
         <span class="text-primary">$ helm upgrade --install gameplane \</span>
-        <span class="text-white">&nbsp;&nbsp;&nbsp;&nbsp;oci://ghcr.io/gameplanepanel/charts/gameplane \</span>
+        <span class="text-foreground">&nbsp;&nbsp;&nbsp;&nbsp;oci://ghcr.io/gameplanepanel/charts/gameplane \</span>
         <span class="text-muted-foreground">&nbsp;&nbsp;&nbsp;&nbsp;--version {chartVersion} \</span>
         <span class="text-muted-foreground"
           >&nbsp;&nbsp;&nbsp;&nbsp;--namespace gameplane-system --create-namespace</span
