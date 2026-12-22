@@ -54,6 +54,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 |---|---|---|---|
 | `spec.suspend` | bool | false | When true, scales the underlying StatefulSet to zero. Data is preserved. Transitions to Suspended phase. |
 | `spec.stopGracePeriodSeconds` | int | 30 | Soft-stop timeout while the template's lifecycle.stop sequence runs over RCON. Range: 0–600. |
+| `spec.terminationGracePeriodSeconds` | int | template, else 30 | How long Kubernetes waits after SIGTERM before it kills the game, also on node drains. Applies at the next start. Range: 1–600. |
 | `spec.nodeSelector` | map[string]string | {} | Kubernetes node selection labels passed to the pod spec unchanged. |
 | `spec.tolerations` | []Toleration | (none) | Kubernetes pod tolerations for tainted nodes. |
 | `spec.affinity` | object | (none) | Kubernetes pod affinity/anti-affinity rules. |

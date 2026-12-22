@@ -65,7 +65,7 @@ The API server exposes custom application metrics via Prometheus:
 
 | Metric | Labels | Purpose |
 |---|---|---|
-| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` from the next release: events the receiver refused with `400` or `413` and the API skipped) |
+| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` since v0.6.4: events the receiver refused with `400` or `413` and the API skipped) |
 | `gameplane_audit_s3_events_total` | `result` | Audit S3 mirror delivery outcomes |
 | `gameplane_notify_deliveries_total` | `kind`, `result` | Notification sink delivery outcomes |
 | `gameplane_api_ratelimit_buckets` | — | Rate-limiter buckets held in memory (from v0.6.0). |

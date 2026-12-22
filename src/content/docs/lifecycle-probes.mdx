@@ -56,7 +56,7 @@ The operator waits for the template stop sequence within the configured 0–600 
     {
       icon: "check",
       label: "The grace period only matters when the template declares a stop sequence",
-      text: "If the GameTemplate has no stop sequence, the grace period is ignored. The pod is forcibly terminated after the Kubernetes default grace period (termination grace period seconds).",
+      text: "If the GameTemplate has no stop sequence, the grace period is ignored. The game then gets terminationGracePeriodSeconds (30 seconds unless the template or the server sets another value) to exit after SIGTERM.",
     },
     {
       icon: "check",
@@ -123,8 +123,11 @@ spec:
   # Set suspend to true to stop the server
   suspend: false
   
-  # Set the grace period for graceful shutdown (0-600 seconds)
+  # How long the stop sequence may take (0-600 seconds)
   stopGracePeriodSeconds: 60
+
+  # How long the game gets to exit after SIGTERM, also on node drains (1-600 seconds)
+  terminationGracePeriodSeconds: 120
   
   # Override template probes with custom timing
   probes:
