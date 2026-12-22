@@ -1,6 +1,7 @@
 ---
 import type { InferGetStaticPropsType } from "astro";
 import { render } from "astro:content";
+import DocsTable from "../../components/docs/DocsTable.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { getOrderedDocs, docHref, sidebarLabel } from "../../lib/docs-nav";
 
@@ -57,6 +58,6 @@ const readTime = computeReadTime(doc);
   next={next ? { title: sidebarLabel(next), href: docHref(next) } : null}
 >
   <div class="docs-prose">
-    <Content />
+    <Content components={{ table: DocsTable }} />
   </div>
 </DocsLayout>

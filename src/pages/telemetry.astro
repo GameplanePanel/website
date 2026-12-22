@@ -1,5 +1,6 @@
 ---
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import DocsTable from "../components/docs/DocsTable.astro";
 import SectionHeader from "../components/SectionHeader.astro";
 import { GITHUB_URL } from "../config";
 import { withBase } from "../lib/url";
@@ -31,7 +32,7 @@ import { withBase } from "../lib/url";
       <p>Requests to <code>telemetry.gameplane.net</code> pass through Cloudflare's proxy, which sees the connecting address to deliver the request and handles it under Cloudflare's own privacy policy. The receiver uses the address only in memory to rate-limit and never stores it.</p>
 
       <h2>What the provider stores</h2>
-      <table>
+      <DocsTable>
         <thead>
           <tr>
             <th>Category</th>
@@ -52,10 +53,10 @@ import { withBase } from "../lib/url";
             <td>A single number only</td>
           </tr>
         </tbody>
-      </table>
+      </DocsTable>
 
       <h2>How long</h2>
-      <table>
+      <DocsTable>
         <thead>
           <tr>
             <th>Data</th>
@@ -80,7 +81,7 @@ import { withBase } from "../lib/url";
             <td>Memory only, never written to disk</td>
           </tr>
         </tbody>
-      </table>
+      </DocsTable>
 
       <h2>Abuse protection</h2>
       <p>Reports are strictly validated (one JSON object, size cap 16 KiB, fixed-set values); per-source daily limit; proof-of-work on submission whose cost is zero under normal traffic and grows only with the request rate (installs refuse challenges above 26 bits); the dashboard is private (token of at least 32 characters, never public). Someone can still send fabricated reports, so figures are approximate.</p>

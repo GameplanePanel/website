@@ -124,6 +124,8 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* Long names, paths and URLs break instead of widening the page on phones. */
+  overflow-wrap: anywhere;
 }
 
 .docs-prose h2 {
@@ -188,11 +190,21 @@
   padding: 1px 5px;
 }
 
-.docs-prose table {
-  display: block;
+/* Tables (src/components/docs/DocsTable.astro): the box carries the border and
+   scrolls when the columns do not fit, the table inside fills it. */
+.docs-table {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
+}
+
+/* A table inside a callout, where the .docs-prose gap does not apply. */
+.docs-prose > * p + .docs-table {
+  margin-top: 12px;
+}
+
+.docs-prose table {
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 12px;
@@ -226,6 +238,8 @@
   border-bottom: 1px solid var(--border);
   min-width: 160px;
   vertical-align: top;
+  /* Unlike `anywhere`, keeps whole words when the column widths are computed. */
+  overflow-wrap: break-word;
 }
 
 .docs-prose tr:last-child td {
@@ -244,7 +258,7 @@
 
 /* Feature catalog (features.mdx): when the column is wide enough, every area
    table spans the full width with the same column positions, so the tables
-   line up down the page. Narrower columns keep the default scrolling table. */
+   line up down the page. Narrower columns keep the default column widths. */
 .feature-catalog {
   container-type: inline-size;
   display: flex;
@@ -254,10 +268,7 @@
 
 @container (min-width: 800px) {
   .feature-catalog table {
-    display: table;
-    width: 100%;
     table-layout: fixed;
-    overflow: hidden;
   }
 
   .feature-catalog td {
