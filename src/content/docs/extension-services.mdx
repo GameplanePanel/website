@@ -54,7 +54,7 @@ A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit web
 **Transport recommendations:**
 - **TCP (default)** — recommended for audit trails; surfaces a dead collector as a `502` (→ API `failed`). UDP has no delivery confirmation and caps message size.
 - **TLS wrapping** — set `SYSLOG_TLS=true` for verified connections to the collector. From v0.6.2 the bridge refuses to start when `SYSLOG_TLS` is anything other than `true`, `false` or empty.
-- **Time limit (next release)** — each event gets 10 seconds in total to reach the collector, also over TLS; past that the bridge answers `502`. The API already stops waiting after 5 seconds.
+- **Time limit (v0.6.4 and later)** — each event gets 10 seconds in total to reach the collector, also over TLS; past that the bridge answers `502`. The API already stops waiting after 5 seconds.
 
 **Authentication:** Set `AUTH_HEADER` to gate who may inject records (the chart wires it from the same Secret as the API's webhook token).
 
@@ -96,7 +96,7 @@ A strictly **read-only** [Model Context Protocol](https://modelcontextprotocol.i
 
 **Panel-only tools (v0.6.2 and later).** In per-user mode the MCP server adds 21 read-only tools that read the panel itself: your own user, clusters and namespaces, live server status, players, mods and available mod versions, game and pod log history, capture metadata, cluster and fleet views, backup destinations, DNS zones and records, the audit log and its chain check, roles, users and the installation details. Personal MCP tokens may call the matching `GET` routes; the panel's own permissions still decide what each user sees, and server files, downloads, streams and credentials stay out of reach. In break-glass mode these tools answer "per-user mode only". The full list is in the [`GameplanePanel/mcp` README](https://github.com/GameplanePanel/mcp/blob/master/README.md#panel-only-tools-per-user-mode).
 
-**Call limits (next release).** Each MCP tool call ends after 2 minutes, and each Kubernetes request in break-glass mode after 30 seconds. `list_pods` and `list_gameplane_resources` return at most 500 items and say when they cut a list; narrow it with `cluster`, `namespace` or `labelSelector`.
+**Call limits (v0.6.4 and later).** Each MCP tool call ends after 2 minutes, and each Kubernetes request in break-glass mode after 30 seconds. `list_pods` and `list_gameplane_resources` return at most 500 items and say when they cut a list; narrow it with `cluster`, `namespace` or `labelSelector`.
 
 **Breaking (v0.5.0 and later): the break-glass server no longer reads every namespace.** The chart removes the old cluster-wide read ClusterRole on upgrade. Pods, Events and pod logs are then readable only in the release namespace and the managed game namespaces, through namespaced Roles. A ClusterRole remains only for GameTemplate, Module and ModuleSource. After upgrading, use a personal MCP token for per-user reads across clusters. See [security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#mcp-server-optional) for the threat model.
 

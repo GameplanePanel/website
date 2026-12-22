@@ -128,7 +128,9 @@ The operator first runs the template's **lifecycle.stop** sequence (if defined) 
 
 For games that save slowly (e.g., large modded Minecraft worlds with many dimensions), set this high enough (60–180 seconds is typical). Too low, and players lose unsaved progress; too high, and server suspension becomes sluggish.
 
-Deleting a GameServer does not run this stop sequence. Kubernetes removes the pod with its default 30-second termination, so anything the game has not saved is lost. To keep the latest state, suspend the server first and delete it once it has stopped.
+Since v0.6.4 the dashboard calls this setting **Stop command timeout**. A second setting, **Shutdown grace period** (`spec.terminationGracePeriodSeconds`, 1 to 600), is how long the game gets to exit after Kubernetes asks it to stop, including on node drains and evictions, where the stop sequence does not run. Without it the server uses the module's value (Valheim 120 seconds, Enshrouded 90 seconds) or 30 seconds. A change applies at the next start.
+
+Deleting a GameServer does not run this stop sequence. Kubernetes gives the pod its shutdown grace period and then kills it, so anything the game has not saved by then is lost. To keep the latest state, suspend the server first and delete it once it has stopped.
 
 ### Startup, readiness, and liveness probes
 
