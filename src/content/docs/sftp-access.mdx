@@ -85,9 +85,22 @@ From v0.6.0, a plain `put` with the OpenSSH `sftp` command no longer fails with 
 
 ## Owners and chown (next release)
 
-From the next release, `ls -l` shows each entry's numeric owner and group. Files and folders you create over SFTP or in the Files tab belong to the agent (uid 65532) and to the game's filesystem group (the template's `fsGroup`), with group write, so the game server can change, rename and delete them. You do not need `chown` after an upload.
+From the next release, `ls -l` shows each entry's owner and group. Files and folders you create over SFTP or in the Files tab belong to the agent (uid 643143, shown as `gameplane`; earlier agents used 65532) and to the game's filesystem group (the template's `fsGroup`), with group write, so the game server can change, rename and delete them. You do not need `chown` after an upload.
 
-`chown` and `chgrp` work when the game pod is not under Restricted admission (`podSecurity.enforceRestricted=false`) and the template sets the game's `runAsUser`. They need `servers:write`, change one entry at a time (OpenSSH has no recursive `chown`), and accept only the game's uid and gid, the `fsGroup` and the agent's own ids. Any other owner, root included, is refused with "Permission denied". Under Restricted admission they fail with "Operation unsupported". The agent sidecar gets the `CHOWN` capability for this, so game servers restart once after the operator upgrade.
+Where `chown` works (see below), the agent also hands entries over each time the server or its file access starts: everything an agent owns goes to the game's uid and group. When you change the server's user, the next start moves the old user's files to the new one before the game starts. Under Restricted admission this cannot happen; instead, each start of file access while the server is stopped gives the game's filesystem group read and write on every entry, on volumes where Kubernetes applies `fsGroup` (not `hostPath` volumes).
+
+`chown` and `chgrp` work when the game pod is not under Restricted admission (`podSecurity.enforceRestricted=false`) and the template sets the game's `runAsUser`. They need `servers:write`, change one entry at a time (OpenSSH has no recursive `chown`), and accept only the game's uid and gid, the `fsGroup` and the agent's own ids. Any other owner, root included, is refused with "Permission denied". Under Restricted admission they fail with "Bad message". The agent sidecar gets the `CHOWN` capability for this, so game servers restart once after the operator upgrade.
+
+## What works like OpenSSH (next release)
+
+From the next release, the endpoint behaves like OpenSSH's `sftp-server`, so common clients and sync tools work without special settings:
+
+- `chmod` (up to `0777`), `put -p` and `get -p` (times) and truncate are applied.
+- `df` shows the free space of the server's volume, `cp` copies a file on the server, `cd ~` goes to `/`, and `fsync` is accepted.
+- `ln -s` makes a symbolic link, `ln` a hard link (same server only), and `readlink` shows a link's target. Links always resolve inside the server's folder, so they never reach another server or the node.
+- Append mode, writes in any order and overwriting in place work. The file is replaced atomically when the handle closes; if the connection drops, the old file stays.
+
+Setuid, setgid and sticky bits cannot be set, and `chmod` and `touch` on files owned by the game's user fail with "Permission denied", because the agent is not root. A request the server cannot accept answers "Bad message" or "file too large". Kernels older than 5.6 refuse any path that goes through a link. The full list of supported extensions is in Gameplane's [SFTP docs](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sftp.md#what-works-like-openssh).
 
 ## Listing cache (v0.6.1 and later)
 
@@ -110,7 +123,7 @@ Permissions:
 - Reading needs `servers:read` on the server, or ownership or collaborator access.
 - Writing, renaming and deleting need `servers:write`, or ownership or collaborator access, the same as in the Files tab.
 - The root and the server folders are read-only. You create, rename and delete files inside a server, not the server folder itself.
-- Dotfiles are never listed or created over SFTP.
+- Through v0.6.3, dotfiles are never listed or created over SFTP. From the next release, dotfiles such as `.env` are listed and can be read, written, renamed and deleted; Gameplane's own files (names starting with `.gameplane`, and the temporary names of writes in progress) stay hidden and refused.
 - An SFTP session has no shell, no commands and no port forwarding. It only moves files.
 
 Any refused login (wrong password, revoked key, no access to the server in the username, or a disabled account) gets the same generic refusal, so a refusal does not reveal which servers exist.
@@ -166,6 +179,6 @@ Admins do this from the user's row in **Users**, with `users:manage`.
 
 **Files of a stopped server do not appear.** Wait a minute and retry. If it keeps failing, check that the `gameplane-files` pod in the games namespace is running.
 
-**The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which.
+**The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; from the next release its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
 
 Logs: `kubectl -n gameplane logs deploy/gameplane-sftp`. Audit entries for SFTP file changes show `source: sftp` in the audit log. For the threat model of optional components, see [Security](../security/).
