@@ -8,7 +8,7 @@ interface Props {
 // sm = footer/mobile (24px), md = nav (28px), lg = hero/404 (40px)
 const { size = "md" } = Astro.props;
 const sizeMap = { sm: 24, md: 28, lg: 40 };
-const pixelSize = sizeMap[size || "md"];
+const pixelSize = sizeMap[size];
 ---
 
 <img
