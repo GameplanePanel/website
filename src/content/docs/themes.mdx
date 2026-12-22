@@ -1,206 +1,206 @@
 ---
-title: Themes and the theme marketplace
-description: Browse, preview, install and select dashboard themes, manage theme sources, and author and package your own theme package.
-section: develop
-group: modules-sources
-order: 9
+title: Themes
+description: Change how the dashboard looks with built-in themes, your own colors, custom CSS, or a theme from the catalog, and recover when a style goes wrong.
+section: start-here
+order: 7
 icon: layers
 eyebrow: THEMES
-readTime: 12 MIN
-covers: ["Theme catalog", "Theme sources", "Official source", "Theme package format", "gp-module theme", "OCI artifact"]
+readTime: 8 MIN
+covers: ["Theme settings", "Theme catalog", "Custom colors", "Custom CSS", "Safe mode"]
 ---
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 
-This page describes a feature that ships in v0.6.0.
+Every user picks their own dashboard theme. It is saved to your account, so it follows you to every browser, and it never changes what other users see. You need no special permission.
 
-A **theme** is a versioned set of colors, plus an optional CSS overlay, that a user can install and select in Theme settings next to the built-in Modern Pink and Legacy Orange themes. A theme never changes layout or behaviour. Its CSS goes through the same sanitizer as a user's own custom CSS.
+Open **Settings → Theme**. You can:
 
-## Use the theme catalog
+- pick a built-in theme and light or dark mode,
+- [install a theme from the catalog](#install-a-theme-from-the-catalog),
+- [choose your own colors](#use-your-own-colors),
+- [add your own CSS](#add-custom-css) on top.
 
-Open **Settings → Theme** to browse the catalog. Each user installs themes for their own account.
+Changes on this page show at once, but only for you to judge. Press **Save** to keep them. Leaving without saving puts your last saved theme back.
+
+## Pick a built-in theme and mode
+
+Gameplane ships two themes: **Modern Pink** (the default) and **Legacy Orange**. **Appearance mode** sets **Light**, **Dark** or **System**, which follows your operating system.
+
+The sign-in page and public share links always use Modern Pink, whatever theme you saved.
+
+## Install a theme from the catalog
+
+The theme catalog (v0.6.0 and later) holds ready-made themes. A default install lists the 33 official ones, with nothing to set up.
+
+1. In **Settings → Theme**, find the **Installed themes** card and press **Browse themes**.
+2. Search by name, or filter by source or tag. Open a theme to see its light and dark pictures, author, license and changelog.
+3. Press **Preview**. The whole dashboard switches to the theme, and a banner stays at the top while you visit other pages. Nothing is saved yet.
+4. Press **Keep** in the banner to install the theme and use it, or **Exit preview** to go back.
+
+**Install** on a theme card adds the theme to your account without switching to it. To switch, go back to **Settings → Theme**, pick it next to Modern Pink, and press **Save**. You can have up to 50 installed themes.
+
+A few of the official themes:
+
+<div class="grid gap-4 sm:grid-cols-2">
+
+<div>
+
+![The dashboard with the Nord theme in dark mode: blue-grey surfaces and a pale blue accent](../../assets/themes/nord.webp)
+
+**Nord**, dark
+
+</div>
+
+<div>
+
+![The dashboard with the Catppuccin theme in dark mode](../../assets/themes/catppuccin.webp)
+
+**Catppuccin**, dark
+
+</div>
+
+<div>
+
+![The dashboard with the Catppuccin theme in light mode](../../assets/themes/catppuccin-light.webp)
+
+**Catppuccin**, light
+
+</div>
+
+<div>
+
+![The dashboard with the Gruvbox theme in dark mode: warm retro colors](../../assets/themes/gruvbox.webp)
+
+**Gruvbox**, dark
+
+</div>
+
+<div>
+
+![The dashboard with the Phosphor Terminal theme: green text in a monospace font on black](../../assets/themes/phosphor-terminal.webp)
+
+**Phosphor Terminal**, dark
+
+</div>
+
+<div>
+
+![The dashboard with the Top Nav Blue theme: the sidebar is a horizontal bar above the page](../../assets/themes/top-nav-blue.webp)
+
+**Top Nav Blue**, dark
+
+</div>
+
+</div>
+
+### Official themes
+
+All of them come in light and dark. The tag is the one you can filter on in the catalog.
+
+| Kind | Tag | Themes |
+|---|---|---|
+| Colors | `palette` | Arcade Neon, Arctic Blue, Catppuccin, Deep Ocean, Dracula, Ember Forge, Forest Camp, Gruvbox, Lavender Dream, Nord, Ocean Deep, Paper Map, Pastel Sakura, Sepia Paper, Solarized, Terminal Green |
+| Colors, type and shape together | `overhaul` | Cyberpunk Neon, Phosphor Terminal |
+| Layout | `layout` | Dashboard Bento, Sidebar Right, Top Nav Blue |
+| Panel and control style | `treatment` | Blueprint Board, Flat Workbench, Glass Observatory, Soft 3D Controls |
+| Corners and borders | `shape` | Brutalist, Rounded Playful |
+| Text and spacing size | `density` | Compact Density, Large Type |
+| Font | `typography` | Elegant Serif |
+| Animation | `motion` | Kinetic Hover, No Motion |
+| Easier to see | `accessibility` | High Contrast Focus |
+
+### What the badges mean
+
+| Badge | Meaning |
+|---|---|
+| **Installed** | You have the newest version. |
+| **Update available** | A newer version is in the catalog. |
+| **Low contrast** | Some text is harder to read than WCAG AA recommends. You can still install it. |
+| **Not verified** | The signature check failed. Preview and install are blocked until it passes. It is checked again at every refresh. |
+| **Invalid** | The package breaks a rule, listed on its page. Preview and install are blocked until the author fixes it. |
+| **Source removed** | An admin deleted the source. Your copy keeps working but gets no updates. |
+
+### Update or remove a theme
+
+Themes never update on their own. When a theme you installed shows **Update available**, press **Update** in the **Installed themes** card or in the catalog.
+
+**Remove** takes the theme off your account only. If you were using it, you go back to Modern Pink. You can install it again later.
+
+## Use your own colors
+
+Choose **Custom colors** as your theme, then pick a **primary accent** and a **surface tone** from the swatches, the color picker, or a `#RRGGBB` value. The dashboard works out every other color from those two.
+
+- Light or dark mode follows the surface you picked, so **Appearance mode** is turned off while custom colors are active.
+- A contrast check shows the ratio and warns you when the pair fails WCAG AA. The warning does not stop you from saving.
+
+## Add custom CSS
+
+**Custom CSS overlay** puts your own stylesheet on top of whichever theme is active. Turn on **Enable custom CSS overlay**, write your rules, and **Save**.
+
+```css
+/* Rounder corners and a wider focus ring */
+:root {
+  --radius: 14px;
+}
+:focus-visible {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 2px;
+}
+```
+
+The stylesheet can be up to 32 KiB. It cannot load anything from outside: `@import`, remote `url()` and other web addresses are refused, and so are backslash escapes and HTML tags. Inline `data:` URIs are allowed.
+
+The Gameplane repository has [five complete examples](https://github.com/GameplanePanel/Gameplane/tree/master/docs/examples/custom-css) to paste and change.
+
+<DocsCallout icon="info" title="Switching themes keeps your work">
+  Your custom colors and CSS are kept when you switch to another theme. **Reset to Defaults** is the only action that deletes them.
+</DocsCallout>
+
+## Move your theme to another account
+
+**Export / Import** copies or downloads your saved settings as `gameplane-theme.json`. Paste or choose that file in another account or another Gameplane install, check the preview, and apply it.
+
+The file names a catalog theme but does not contain it. If that theme is not installed on the other side, Modern Pink is used instead and a notice says so.
+
+## Safe mode: recover from a broken style
+
+Safe mode turns off your custom CSS, and shows Modern Pink instead of an installed theme. Nothing is deleted. Use it when a style hides the buttons you need:
 
 <DocsSectionList
   items={[
     {
-      icon: "search",
-      label: "Browse",
-      text: "The Theme catalog lists the themes from every enabled theme source."
+      icon: "terminal",
+      label: "Keyboard",
+      text: "Press Ctrl+Shift+Alt+T on any dashboard page.",
     },
     {
-      icon: "layers",
-      label: "Preview",
-      text: "Preview a theme across the dashboard before you install it."
+      icon: "external-link",
+      label: "Address bar",
+      text: "Add ?safe-mode=1 to the end of the dashboard address.",
     },
     {
-      icon: "download",
-      label: "Install, update, select, remove",
-      text: "Install a theme, update it when a newer version is listed, select it as your theme, or remove it from your own settings."
-    }
+      icon: "lock",
+      label: "Sign-in page",
+      text: "Choose \"Sign in with safe mode (custom styling disabled)\".",
+    },
   ]}
 />
 
-From v0.6.1, Settings → Theme shows the **Installed themes** card with its **Browse themes** button even before you install a theme, so the catalog opens without typing its address. A theme whose signature check failed shows as **Not verified**, with no previews, no **Preview** button and a disabled **Install** button. It is checked again at every refresh of its source, so it recovers on its own once its signature verifies, and a restart that changes the official source's signing key re-checks every official theme.
+Then open **Settings → Theme**, fix or turn off the style, and save. To leave safe mode, close the tab and open the dashboard in a new one. If you used the address bar, open it without `?safe-mode=1`.
 
-The official source lists 33 themes from [GameplanePanel/themes](https://github.com/GameplanePanel/themes). They include color palettes such as Nord, Dracula, Catppuccin, Gruvbox and Solarized, plus layout, shape, type and motion themes. Nothing needs configuring to see them after the upgrade.
+## Common questions
 
-## Manage theme sources
+**The catalog says "No theme sources enabled".** An admin turned the sources off. See [Theme sources](../theme-sources/).
 
-Admins, and roles granted the `themes:manage` permission, get a **Theme sources** page. Use it to add, edit, refresh, enable and remove sources. A theme source can be:
+**The catalog warns that a source could not be refreshed.** It shows the last themes it read, and they still work. An admin can see the reason on the Theme sources page.
 
-- an OCI registry,
-- a git repository,
-- an HTTP archive, or
-- a local folder.
+**Preview does nothing but show an error.** Previews are unavailable in safe mode. Leave safe mode first.
 
-A private source names a secret that you create in the credentials namespace: a pull secret for OCI sources, or a credentials secret for git and HTTP sources. This works the same way as module sources. The panel only reads the secret. Theme sources can reach private network addresses under the same rule as module sources.
+**Can an admin set one theme for everyone?** No. Each user chooses their own.
 
-### Official source
+## Related guides
 
-The chart configures the official theme source under `themes.officialSource`:
-
-| Value | Purpose |
-|---|---|
-| `enabled` | Turn the official source on or off. |
-| `url` | Where the official source is read from. |
-| `themes` | The list of themes the source offers. Installs that set this keep their own list. |
-| `verify.enabled` | Check signatures on the source. |
-| `verify.cosignPublicKey` | The cosign public key used for verification. It is the same key used for modules. |
-
-The chart reconciles the official source on every start.
-
-<DocsCallout icon="shield-alert" title="Air-gapped installs">
-  Set `themes.officialSource.enabled: false` on air-gapped installs that do not mirror the official source.
-</DocsCallout>
-
-```yaml
-themes:
-  officialSource:
-    enabled: false
-```
-
-## Author a theme package
-
-The rest of this page is for theme authors. The `gp-module theme` commands write, check, preview and package a theme. The rules they enforce live in the shared `themepkg` module, so a package the CLI accepts is one the panel accepts.
-
-### Package layout
-
-```text
-deep-ocean/
-├── theme.yaml          required: metadata and tokens (16 KiB)
-├── theme.css           optional: CSS overlay (32 KiB)
-└── previews/
-    ├── light.png       required when tokens.light is present (or .webp)
-    └── dark.png        required when tokens.dark is present (or .webp)
-```
-
-Nothing else may be in the folder. Any other file makes the package invalid (`files.extra`). Previews are PNG or WebP, at most 512 KiB and 1600 × 1000 px. The whole package stays under 1.5 MiB.
-
-### `theme.yaml`
-
-```yaml
-apiVersion: gameplane.local/theme/v1
-name: deep-ocean            # DNS-1123 label, at most 63 characters
-version: 1.2.0              # MAJOR.MINOR.PATCH[-prerelease]; no leading v, no +build
-displayName: Deep Ocean
-author: Jane Doe
-description: Calm blues for long sessions.
-tags: [dark, blue, calm]    # up to 8 tags, lowercase a-z 0-9 -
-license: MIT                # SPDX identifier
-tokens:
-  dark:
-    background: "#0b1220"           # all 14 tokens, lowercase #rrggbb
-    foreground: "#e6edf7"
-    surface: "#111a2e"
-    surface-secondary: "#16213a"
-    surface-tertiary: "#1c2946"
-    overlay: "#0f172a"
-    accent: "#38bdf8"
-    accent-foreground: "#04121d"
-    accent-soft: "#0c2a3d"
-    accent-soft-foreground: "#a5e3ff"
-    muted: "#8a9bb8"
-    border: "#24324f"
-    focus: "#38bdf8"
-    link: "#7dd3fc"
-```
-
-Unknown keys are an error. Include `light`, `dark`, or both under `tokens`. Each mode that is present needs all 14 token names and a preview. The optional `homepage` must be `https`. `changelog` is plain text of at most 4 KiB.
-
-### Rules
-
-`gp-module theme validate` reports each failure with its rule id, and a line number for CSS and YAML problems.
-
-| Rule | Check |
-|---|---|
-| `schema` | Strict decode, required fields, lengths, name and version format |
-| `tokens.names` | Exactly the 14 token names in each present mode |
-| `tokens.format` | Lowercase `#rrggbb` values |
-| `css.size` | `theme.css` is at most 32 KiB |
-| `css.import` | No `@import` |
-| `css.url` | No external `url()`. Inline `data:` URIs are allowed. |
-| `css.remote` | No other absolute or protocol-relative references |
-| `css.syntax` | Balanced braces and comments, and no HTML delimiters |
-| `preview.missing` | A preview for each mode that has tokens |
-| `preview.format` | PNG or WebP bytes, within the dimension limit |
-| `files.extra` | No file outside the layout above |
-| `size.total` | The package is at most 1.5 MiB |
-
-`lowContrast` is a warning, not a failure. It appears when a text pair is below 4.5:1 (foreground on background, accent-foreground on accent, muted on surface), or when the accent on the surface is below 3:1.
-
-### Workflow
-
-```sh
-# 1. Start from a built-in preset (pink or legacy), or from a Settings export
-gp-module theme init deep-ocean --from-preset pink
-#    or: export the theme from the Theme settings page (Export), then
-gp-module theme from-export gameplane-theme.json --name deep-ocean --version 0.1.0
-
-# 2. Fill in author and license in deep-ocean/theme.yaml, add previews/
-
-# 3. Check every rule (use --json in CI)
-gp-module theme validate deep-ocean
-
-# 4. Look at it: serves a sample page on 127.0.0.1 (light/dark switch)
-gp-module theme preview deep-ocean --port 8787 --mode dark
-
-# 5a. Write an OCI image layout for review or a later push
-gp-module theme package deep-ocean --out build/deep-ocean-oci
-
-# 5b. Or push to a registry with the credentials in your Docker config (needs oras).
-# --push takes a registry prefix; the theme is pushed to ghcr.io/example/themes/deep-ocean:<version>
-gp-module theme package deep-ocean --push ghcr.io/example/themes
-
-# Local dev registry over plain HTTP
-gp-module theme package deep-ocean --push localhost:5001/themes --plain-http
-```
-
-`theme init` writes both token modes unless you pass `--dark` or `--light`. It never overwrites an existing `theme.yaml`.
-
-`theme from-export` derives the 14 tokens from the export's accent and surface, using the same rule the dashboard uses. The derived set goes under `dark` when the surface is dark, and under `light` otherwise. It writes `theme.css` only when the export has custom CSS enabled.
-
-Exit codes are 0 for success, 1 for a validation or runtime failure, and 2 for a usage error.
-
-### `theme preview`
-
-The preview validates first and refuses to start on any problem. It binds to `127.0.0.1` only and serves a static sample page with buttons, navigation, cards, a table, a form and alerts. The page uses the package's tokens and `theme.css`. `Switch mode` toggles light and dark when the package has both. Nothing is published.
-
-### OCI artifact
-
-| Item | Value |
-|---|---|
-| Artifact type | `application/vnd.gameplane.theme.v1+json` |
-| Config media type | `application/vnd.gameplane.theme.config.v1+json` (content `{}`) |
-| `theme.yaml` layer | `application/vnd.gameplane.theme.metadata.v1+yaml` |
-| `theme.css` layer | `text/css` |
-| Preview layers | `image/png` or `image/webp` |
-| Reference | `<registry-prefix>/<name>:<version>`. `--push` takes the prefix, and `--plain-http` allows plain HTTP registries. |
-
-Each layer is titled with its path inside the package. Pushing uses the `oras` CLI, which reads registry credentials from the Docker config. Sign the pushed artifact with `cosign sign`, as you do for modules.
-
-### Share a theme
-
-A theme is picked up from a theme source, and each user installs it for their own account from the Theme catalog. Theme sources include OCI registries (see [Manage theme sources](#manage-theme-sources)).
-
-For the contract and the design decisions behind these rules, see [`specs/043-theme-marketplace/contracts/theme-package.md`](https://github.com/GameplanePanel/Gameplane/blob/master/specs/043-theme-marketplace/contracts/theme-package.md) and [`specs/043-theme-marketplace/contracts/gp-module-theme-cli.md`](https://github.com/GameplanePanel/Gameplane/blob/master/specs/043-theme-marketplace/contracts/gp-module-theme-cli.md).
+- [Theme sources](../theme-sources/): where the catalog gets its themes (for admins).
+- [Create a theme](../create-a-theme/): make and share your own.
+- [Languages & Translations](../languages/): the language picker on the same page.
