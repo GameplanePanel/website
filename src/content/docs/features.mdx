@@ -16,7 +16,7 @@ Default column: **on** (enabled by the chart or the product), **off** (opt-in, s
 
 Notification rows take effect once a notification sink is configured.
 
-Status date: 2026-12-03 (v0.6.0, pre-v1). See the [roadmap](../roadmap/) for what is planned and in progress.
+Status date: 2026-12-22 (v0.6.4, pre-v1). See the [roadmap](../roadmap/) for what is planned and in progress.
 
 <div class="feature-catalog">
 
@@ -35,7 +35,7 @@ Status date: 2026-12-03 (v0.6.0, pre-v1). See the [roadmap](../roadmap/) for wha
 | Wipe world data with typed confirmation | beta | on | Suspends the server, erases the world volume and resumes, for owners or admins only. | [ownership danger zone](../ownership-danger-zone/) |
 | Browse and filter the server list across namespaces | beta | on | The Servers page lists servers from every namespace the viewer may read and filters them with All, Running and Stopped tabs. | [server overview](../server-overview/) |
 | Keep game data on a PVC with clear storage errors | beta | on | Game data stays on its PVC when the game pod is deleted, and a missing storage class sets Ready to False with reason PVCProvisioningFailed; an install-time default storage class is opt-in. | [cluster storage](../cluster-storage/) |
-| Edit game configuration from the Settings tab | beta | on | Lets an operator change a server game configuration from its Settings tab, with validation. | [roadmap](../roadmap/) |
+| Edit game configuration from the Settings tab | beta | on | Lets an operator change a server game configuration from its Settings tab, with validation. | [module authoring](../module-authoring/) |
 
 ## Console and admin actions
 
@@ -93,7 +93,7 @@ Status date: 2026-12-03 (v0.6.0, pre-v1). See the [roadmap](../roadmap/) for wha
 | Tune backup and restore Job retry limit and deadline | beta | on | Sets the retry count and wall-clock deadline for restic backup and restore Jobs through Helm values. | [helm values reference](../helm-values-reference/) |
 | Browse backups and restores on the dashboard Backups page | beta | on | Lists per-server and global backups and restores with location, server and phase filters and a detail drawer. | [backups recovery](../backups-recovery/) |
 | Create and restore CSI volume-snapshot backups | beta | off | Captures a CSI VolumeSnapshot of the data volume instead of running restic when a volume snapshot class is set, and restores one into a new GameServer without touching the original server. | [backup restore crds](../backup-restore-crds/) |
-| Backup and restore drill runbook | planned | n/a | A documented runbook for periodic restore drills; the restore test exists but the runbook does not. | [roadmap](../roadmap/) |
+| Backup and restore drill runbook | in progress | n/a | The disaster recovery runbook covers one server, the panel database, the backup repository and a whole-cluster rebuild; a repeatable drill that rehearses the rebuild is in review. | [disaster recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md) |
 
 ## Game modules and catalog
 
@@ -106,7 +106,7 @@ Status date: 2026-12-03 (v0.6.0, pre-v1). See the [roadmap](../roadmap/) for wha
 | Browse the official catalog and merged module states | beta | on | The official OCI catalog holds 29 game modules and the chart's default ModuleSource lists 30 module names (the 29 games plus Minecraft Proxy), and the Modules page shows available, installed, verified, failed and update states across all configured sources. | [modules sources](../modules-sources/) |
 | Pin or verify module bundles with digests and signatures | beta | off | Sets a Module digest so only that exact bundle installs, and checks bundle signatures against a cosign public key or a keyless Sigstore identity before installing. | [modules sources](../modules-sources/) |
 | Use a Git repository, HTTP archive or local directory as a module source | beta | off | Reads module directories from a Git repository at a pinned ref, from a tar.gz or zip archive served over HTTP or HTTPS, or from a path mounted into the operator pod. | [module authoring](../module-authoring/) |
-| Complete specs.md for all 29 game modules | planned | n/a | Each game module carries a specs.md documenting its template configuration; 27 of 29 have one today. | [roadmap](../roadmap/) |
+| Template reference (specs.md) for every official module | beta | n/a | Each of the 30 official modules carries a specs.md that documents its template configuration. | [module repository](https://github.com/GameplanePanel/module) |
 | Nuclear Option join through a load-balancer IP pool override | in progress | n/a | Lets Nuclear Option clients join through a load-balancer IP pool override; blocked until the server binding on UDP 7777 is documented. | [roadmap](../roadmap/) |
 
 ## Module authoring
@@ -132,12 +132,12 @@ Status date: 2026-12-03 (v0.6.0, pre-v1). See the [roadmap](../roadmap/) for wha
 | Relay players through frp, Tailscale or playit.gg | beta | off | Runs an frpc tunnel to your own frps server, joins the game pod to your tailnet with an auth key, or runs a playit tunnel whose public address is reported in status, with relay credentials stored as owned Secrets. | [server networking tunnels](../server-networking-tunnels/) |
 | Keep the tunnel pod running while the game sleeps | beta | off | The tunnel Deployment keeps the relay connection and public address up while the game pod is asleep. | [server networking tunnels](../server-networking-tunnels/) |
 | Restrict game ingress with a sourceRanges allowlist | beta | off | Limits Service-port traffic to listed source ranges, and does not gate traffic arriving through a tunnel. | [network automation](../network-automation/) |
-| Publish a server's address record from its hostname | in progress | n/a | With the DNS layer on, writes an A record, an AAAA record or both for the effective hostname of a server in a connected zone, from the node ExternalIP, the load balancer address, a tunnel address or a public mapping, and never publishes a guessed address. | [DNS records](../dns-records/#how-records-are-built) |
-| Publish SRV records declared by a game template | in progress | n/a | Writes one SRV record per template spec.srv entry with the port players reach: the Service port, the allocated NodePort, the tunnel's public port or a public mapping. | [DNS records](../dns-records/#how-records-are-built) |
-| Connect DNS zones at Cloudflare, OVH, Hetzner or an RFC 2136 server | in progress | n/a | Adds zones from Admin Settings with a write test, keeps provider credentials in labelled Secrets that only the provider's manager reads, and routes each hostname to the zone with the longest matching suffix. | [DNS records](../dns-records/#connect-a-zone-at-a-provider) |
-| Host a zone as a hidden primary for secondary DNS servers | in progress | n/a | Holds a whole zone, sends NOTIFY and serves AXFR and IXFR over TSIG to the listed secondaries only, and never answers public queries. | [DNS records](../dns-records/#hosted-zones) |
-| Edit hosted zone records and import a zone file once | in progress | n/a | Adds, edits and deletes MX, TXT, CNAME and other records of a hosted zone from the dashboard, and imports an existing zone file one time. | [DNS records](../dns-records/#hosted-zones) |
-| Leave records Gameplane did not create alone, next to ExternalDNS | in progress | n/a | Keeps the ExternalDNS hostname hint on every Service, marks the records it creates with an ownership TXT record, and never overwrites or removes a record without that marker. | [DNS records](../dns-records/#ownership) |
+| Publish a server's address record from its hostname | beta | off | With the DNS layer on, writes an A record, an AAAA record or both for the effective hostname of a server in a connected zone, from the node ExternalIP, the load balancer address, a tunnel address or a public mapping, and never publishes a guessed address. | [DNS records](../dns-records/#how-records-are-built) |
+| Publish SRV records declared by a game template | beta | off | Writes one SRV record per template spec.srv entry with the port players reach: the Service port, the allocated NodePort, the tunnel's public port or a public mapping. | [DNS records](../dns-records/#how-records-are-built) |
+| Connect DNS zones at Cloudflare, OVH, Hetzner or an RFC 2136 server | beta | off | Adds zones from Admin Settings with a write test, keeps provider credentials in labelled Secrets that only the provider's manager reads, and routes each hostname to the zone with the longest matching suffix. | [DNS records](../dns-records/#connect-a-zone-at-a-provider) |
+| Host a zone as a hidden primary for secondary DNS servers | beta | off | Holds a whole zone, sends NOTIFY and serves AXFR and IXFR over TSIG to the listed secondaries only, and never answers public queries. | [DNS records](../dns-records/#hosted-zones) |
+| Edit hosted zone records and import a zone file once | beta | off | Adds, edits and deletes MX, TXT, CNAME and other records of a hosted zone from the dashboard, and imports an existing zone file one time. | [DNS records](../dns-records/#hosted-zones) |
+| Leave records Gameplane did not create alone, next to ExternalDNS | beta | off | Keeps the ExternalDNS hostname hint on every Service, marks the records it creates with an ownership TXT record, and never overwrites or removes a record without that marker. | [DNS records](../dns-records/#ownership) |
 | Report conflicting networking options as a status condition | planned | n/a | Would flag redundant settings such as a public LoadBalancer plus a tunnel as an informational condition. | [roadmap](../roadmap/) |
 
 ## Idle sleep and wake
