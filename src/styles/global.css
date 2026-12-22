@@ -188,11 +188,16 @@
   padding: 1px 5px;
 }
 
-.docs-prose table {
-  display: block;
+/* Tables (src/components/docs/DocsTable.astro): the box carries the border and
+   scrolls when the columns do not fit, the table inside fills it. */
+.docs-table {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-m);
+}
+
+.docs-prose table {
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 12px;
@@ -244,7 +249,7 @@
 
 /* Feature catalog (features.mdx): when the column is wide enough, every area
    table spans the full width with the same column positions, so the tables
-   line up down the page. Narrower columns keep the default scrolling table. */
+   line up down the page. Narrower columns keep the default column widths. */
 .feature-catalog {
   container-type: inline-size;
   display: flex;
@@ -254,10 +259,7 @@
 
 @container (min-width: 800px) {
   .feature-catalog table {
-    display: table;
-    width: 100%;
     table-layout: fixed;
-    overflow: hidden;
   }
 
   .feature-catalog td {
