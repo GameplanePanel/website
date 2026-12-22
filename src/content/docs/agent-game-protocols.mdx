@@ -52,7 +52,7 @@ All file operations are confined to the `--data-root` (typically `/data` PVC):
 
 - No path traversal (`..` sequences rejected)
 - No symlink escape (symbolic links pointing outside the root are rejected)
-- Dotfile access restricted
+- Dotfile access restricted through v0.6.3; from the next release only Gameplane's own `.gameplane` files and in-progress write names are hidden and refused
 - Temp files used for atomic writes: write fails halfway → only temp file is removed, pre-existing file untouched
 
 ## Game protocols
