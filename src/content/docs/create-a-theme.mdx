@@ -1,0 +1,303 @@
+---
+title: Create a theme
+description: Make a dashboard theme, check it, preview it, and publish it so users can install it from the theme catalog.
+section: develop
+group: modules-sources
+order: 10
+icon: file-code
+eyebrow: THEMES
+readTime: 12 MIN
+covers: ["Theme package", "theme.yaml", "theme.css", "gp-module theme", "Publishing", "Signing"]
+---
+
+import DocsCallout from "../../components/docs/DocsCallout.astro";
+
+A theme is a folder with a `theme.yaml` file (14 colors per mode), a picture of each mode, and optionally a `theme.css` file for anything colors cannot do. It contains no scripts and loads nothing from the internet.
+
+If you only want to change your own dashboard, you do not need a package. Use [custom colors or custom CSS](../themes/#use-your-own-colors) instead.
+
+## Before you start
+
+The `gp-module` tool creates, checks, previews and packages themes. Build it from the Gameplane repository (you need Go):
+
+```sh
+git clone https://github.com/GameplanePanel/Gameplane.git
+cd Gameplane
+make gp-module        # writes bin/gp-module
+export PATH="$PWD/bin:$PATH"
+```
+
+To publish to a registry you also need [`oras`](https://oras.land), and [`cosign`](https://docs.sigstore.dev/cosign/) if you sign your themes.
+
+## Make your first theme
+
+**1. Create the folder.** Start from a built-in theme (`pink` or `legacy`):
+
+```sh
+gp-module theme init deep-ocean --from-preset pink
+```
+
+This writes light and dark colors. Add `--dark` or `--light` to write only one mode. A theme with one mode always shows in that mode, whatever the user's light or dark setting.
+
+Or start from a theme you built in the dashboard. Save it, download it under **Settings → Theme → Export / Import**, then convert it:
+
+```sh
+gp-module theme from-export gameplane-theme.json --name deep-ocean --version 0.1.0
+```
+
+An export of custom colors gives one mode: dark for a dark surface, light for a light one. Your custom CSS is included only if it was turned on.
+
+**2. Edit `deep-ocean/theme.yaml`.** Fill in the author and license, and change the colors. The Modern Pink colors you start from already give a `lowContrast` warning, which is fine until you replace them.
+
+**3. Add pictures.** Put a screenshot of the dashboard in `previews/light.png` and `previews/dark.png`, one for each mode you have. For real screenshots without a cluster, use [`hack/capture-previews.ts`](https://github.com/GameplanePanel/themes/blob/master/hack/capture-previews.ts) from the themes repository.
+
+**4. Check it.** This lists every broken rule, with the line for CSS and YAML problems:
+
+```sh
+gp-module theme validate deep-ocean
+```
+
+**5. Look at it.** This opens a sample page on `http://127.0.0.1:8787` with buttons, cards, a table, a form and alerts, and a switch between light and dark:
+
+```sh
+gp-module theme preview deep-ocean
+```
+
+The sample page is not the dashboard. It shows your colors, but not whether CSS aimed at dashboard elements works. For that, [paste the CSS into the custom CSS overlay](../themes/#add-custom-css) of a running dashboard.
+
+**6. [Publish it](#publish-a-theme).**
+
+## Package layout
+
+```text
+deep-ocean/
+├── theme.yaml          required, up to 16 KiB
+├── theme.css           optional, up to 32 KiB
+└── previews/
+    ├── light.png       required if the theme has light colors (or .webp)
+    └── dark.png        required if the theme has dark colors (or .webp)
+```
+
+Previews are PNG or WebP, at most 512 KiB and 1600 × 1000 px each. The whole package is at most 1.5 MiB. Any other file makes it invalid.
+
+## `theme.yaml`
+
+```yaml
+apiVersion: gameplane.local/theme/v1
+name: deep-ocean
+version: 1.2.0
+displayName: Deep Ocean
+author: Jane Doe
+description: Calm blues for long sessions.
+tags: [dark, blue, calm]
+license: MIT
+homepage: https://example.org/deep-ocean
+changelog: |
+  1.2.0: higher contrast borders
+tokens:
+  dark:
+    background: "#0b1220"
+    foreground: "#e6edf7"
+    surface: "#111a2e"
+    surface-secondary: "#16213a"
+    surface-tertiary: "#1c2946"
+    overlay: "#0f172a"
+    accent: "#38bdf8"
+    accent-foreground: "#04121d"
+    accent-soft: "#0c2a3d"
+    accent-soft-foreground: "#a5e3ff"
+    muted: "#8a9bb8"
+    border: "#24324f"
+    focus: "#38bdf8"
+    link: "#7dd3fc"
+```
+
+| Field | Rule |
+|---|---|
+| `apiVersion` | Always `gameplane.local/theme/v1`. |
+| `name` | Lowercase letters, digits and dashes, at most 63 characters. Same as the folder name. |
+| `version` | `MAJOR.MINOR.PATCH`, optionally with a prerelease such as `-rc.1`. No leading `v` and no `+build`. |
+| `displayName`, `author` | At most 64 characters each. |
+| `description` | At most 280 characters. |
+| `tags` | At most 8, each up to 24 characters: lowercase letters, digits and dashes. |
+| `license` | An SPDX identifier, such as `MIT`. |
+| `homepage` | Optional. Must start with `https://`. |
+| `changelog` | Optional plain text, at most 4 KiB. |
+| `tokens` | `light`, `dark` or both. Each one needs all 14 colors. |
+
+An unknown field is an error, so a typo never goes unnoticed.
+
+### The 14 colors
+
+Write each color as lowercase `#rrggbb`, in quotes. Without quotes, YAML reads it as a comment.
+
+| Token | Where it is used |
+|---|---|
+| `background` | The page behind everything |
+| `foreground` | Main text |
+| `surface` | Cards and panels |
+| `surface-secondary`, `surface-tertiary` | Nested or quieter panels |
+| `overlay` | Dialogs, menus and popovers |
+| `accent` | Main buttons and the active menu item |
+| `accent-foreground` | Text on the accent color |
+| `accent-soft` | Tinted backgrounds, such as badges |
+| `accent-soft-foreground` | Text on those tinted backgrounds |
+| `muted` | Secondary text |
+| `border` | Lines and outlines |
+| `focus` | Ring around the focused control |
+| `link` | Text links |
+
+`gp-module theme validate` warns with `lowContrast` when text would be hard to read: below 4.5:1 for `foreground` on `background`, `accent-foreground` on `accent`, or `muted` on `surface`, or below 3:1 for `accent` on `surface`. It is only a warning, but the catalog shows a **Low contrast** badge on the theme.
+
+## `theme.css`
+
+Use it for what the 14 colors do not cover: status colors, corners, fonts, spacing, motion or layout. Keep the 14 colors themselves in `theme.yaml`, so the contrast check and the package agree with what users see.
+
+```css
+/* Both modes */
+:root {
+  --radius: 6px !important;
+}
+
+/* Status colors, per mode */
+.light {
+  --success: #0f6b36 !important;
+  --danger: #c21f1f !important;
+}
+.dark {
+  --success: #50fa7b !important;
+  --danger: #ff5555 !important;
+}
+```
+
+Your stylesheet loads after the dashboard's own styles, and the user's custom CSS loads after yours. `!important` makes a variable win whichever built-in theme the user had before.
+
+The dashboard's other color variables are listed in [`globals.css`](https://github.com/GameplanePanel/Gameplane/blob/master/web/src/styles/globals.css). For complete examples, read the `theme.css` files of the [official themes](https://github.com/GameplanePanel/themes).
+
+<DocsCallout icon="triangle-alert" title="Dark mode looks light? Check the order">
+  The selector :root also matches in dark mode, with the same weight as .dark, so whichever block comes last wins. If you write ":root, .light" for the light colors, put the .dark block after it. If the light block comes last, it replaces your dark colors. Using .light alone avoids the problem.
+</DocsCallout>
+
+### Selecting parts of the dashboard
+
+- Use stable hooks: `data-testid` attributes, such as `[data-testid="app-shell-sidebar"]`, and component classes, such as `.card`, `.chip` and `.button--primary`.
+- Do not select on `aria-label` text. It is translated, so the rule stops working in another language.
+- Do not select on utility classes such as `px-3`. They change between releases.
+- Put layout changes inside `@media (min-width: 1024px)`, so the phone layout is left alone.
+- Wrap animation in `@media (prefers-reduced-motion: no-preference)`.
+
+The dashboard's structure can change between Gameplane releases, so test a theme with layout CSS again after an upgrade.
+
+### What is not allowed
+
+`theme.css` cannot load anything from outside. `@import`, remote `url()`, any other web address, backslash escapes and `<style>` or `<script>` tags are refused. Put small images in as `data:` URIs. Web addresses are refused in comments too.
+
+## Publish a theme
+
+Users get themes from [theme sources](../theme-sources/). Choose the way that suits you:
+
+| Way | Good for |
+|---|---|
+| [Git repository](#from-a-git-repository) | The quickest start. No registry needed, no signatures. |
+| [OCI registry](#from-an-oci-registry) | Fixed versions and signatures. |
+| [The official themes](#in-the-official-themes) | Every Gameplane install. |
+
+### From a git repository
+
+Put each theme in its own folder and push:
+
+```text
+my-themes/
+├── deep-ocean/
+│   ├── theme.yaml
+│   └── previews/dark.png
+└── paper-light/
+    ├── theme.yaml
+    └── previews/light.png
+```
+
+An admin adds the repository as a **Git repository** source. To release a change, raise `version` in `theme.yaml` and push. The panel sees it at its next refresh, within an hour by default.
+
+### From an OCI registry
+
+```sh
+# Uses the login in your Docker config
+gp-module theme package deep-ocean --push ghcr.io/example/themes
+```
+
+This pushes to `ghcr.io/example/themes/deep-ocean:1.2.0`: the address you give, then the name and version from `theme.yaml`. Add `--plain-http` for a local registry without TLS.
+
+An admin adds an **OCI registry** source with the address `ghcr.io/example/themes` and the theme name `deep-ocean`. Each new theme name must be added to that source. New versions appear by themselves.
+
+To look at the package without pushing it, write it to a folder with `--out build/deep-ocean-oci`.
+
+**Sign it** so that admins can require your signature:
+
+```sh
+cosign generate-key-pair      # once: cosign.key stays private, share cosign.pub
+
+digest=$(oras resolve ghcr.io/example/themes/deep-ocean:1.2.0)
+cosign sign --key cosign.key --yes \
+  --new-bundle-format=false --use-signing-config=false \
+  "ghcr.io/example/themes/deep-ocean@$digest"
+```
+
+These options are the ones the official themes are signed with. By default cosign records the signature in the public Rekor log. Add `--tlog-upload=false` to keep it out. The admin pastes `cosign.pub` into the source's **Public key** field.
+
+### In the official themes
+
+Open a pull request on [GameplanePanel/themes](https://github.com/GameplanePanel/themes). Its README explains the checks. After the theme is released, a second change adds its name to the list in the Gameplane chart, so it shows up in installs with the next Gameplane release.
+
+### Update a theme
+
+Raise `version` in `theme.yaml` for every change, and add a `changelog` line that says what is new. Users see **Update available** and choose when to update. Never push different content under a version you already published: people who installed that version would not be offered the change.
+
+## Validation rules
+
+| Rule | What it checks |
+|---|---|
+| `schema` | Required fields, lengths, the name and version format, and no unknown fields |
+| `tokens.names` | Exactly the 14 color names in each mode |
+| `tokens.format` | Lowercase `#rrggbb` values |
+| `css.size` | `theme.css` is at most 32 KiB |
+| `css.import` | No `@import` |
+| `css.url` | No remote `url()`. Inline `data:` URIs are allowed. |
+| `css.remote` | No other web address, no backslash escapes, no HTML tags |
+| `css.syntax` | Braces and comments are closed |
+| `preview.missing` | A picture for each mode that has colors |
+| `preview.format` | PNG or WebP, within the size limits |
+| `files.extra` | No other file in the package |
+| `size.total` | At most 1.5 MiB in total |
+
+The panel runs the same checks when it reads a source. A theme that fails is listed as **Invalid** with its problems, and cannot be installed.
+
+## Command reference
+
+| Command | Options |
+|---|---|
+| `gp-module theme init <name>` | `--from-preset pink\|legacy`, `--dark`, `--light` |
+| `gp-module theme from-export <file>` | `--name` (required), `--version` (default `0.1.0`) |
+| `gp-module theme validate [dir]` | `--json` for CI |
+| `gp-module theme preview <dir>` | `--port` (default `8787`), `--mode light\|dark` |
+| `gp-module theme package <dir>` | `--out <dir>`, `--push <address>`, `--plain-http` |
+
+Exit codes: 0 for success, 1 for a failed check or another error, 2 for wrong usage. `init` and `from-export` never overwrite an existing `theme.yaml`.
+
+### OCI artifact format
+
+For tools other than `gp-module`:
+
+| Item | Value |
+|---|---|
+| Artifact type | `application/vnd.gameplane.theme.v1+json` |
+| Config media type | `application/vnd.gameplane.theme.config.v1+json` (content `{}`) |
+| `theme.yaml` layer | `application/vnd.gameplane.theme.metadata.v1+yaml` |
+| `theme.css` layer | `text/css` |
+| Preview layers | `image/png` or `image/webp` |
+
+Each layer's title is its path inside the package. The full contract is in [`theme-package.md`](https://github.com/GameplanePanel/Gameplane/blob/master/specs/043-theme-marketplace/contracts/theme-package.md).
+
+## Related guides
+
+- [Themes](../themes/): what your theme looks like to the people who install it.
+- [Theme sources](../theme-sources/): how an admin adds your themes to a panel.
