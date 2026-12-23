@@ -42,7 +42,7 @@ Document every HTTP, TCP, and UDP listener from DNS through the owning controlle
   ]}
 />
 
-**Dashboard Ingress**: The API Service (`gameplane-api` in the `gameplane-system` namespace) is exposed via a Kubernetes Ingress resource. Install an ingress controller (nginx-ingress by default) and cert-manager for automated certificate renewal:
+**Dashboard Ingress**: The chart creates the Ingress `gameplane` in `gameplane-system`. It leads to the dashboard (`gameplane-web`), which passes API calls and WebSockets on to `gameplane-api`. Install an ingress controller and cert-manager for automated certificate renewal. The chart's annotations are written for ingress-nginx, which was retired in March 2026. The [production install](../production-installation/#ingress-controller) sets up a maintained controller that reads the same annotations:
 
 ```yaml
 # values.yaml (Helm install)
@@ -51,9 +51,6 @@ ingress:
   tls: true
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "64m"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 ```
 
 **Share links**: From v0.4.0 the chart renders a second Ingress, `gameplane-share`, for the `/share` and `/shares` paths. Share tokens sit in the URL path, so the chart turns off access logging for ingress-nginx on that Ingress (`ingress.shareLinks.disableAccessLog: true`). Other controllers need their own per-route log switch in `ingress.shareLinks.annotations`.
@@ -107,51 +104,28 @@ Make certificate renewal, forwarded headers, WebSockets, and backend trust expli
   ]}
 />
 
-**Certificate Management**: The Ingress TLS termination point handles HTTPS:
+**Certificate management**: With the issuer annotation above, cert-manager creates the certificate and stores it in the Secret `gameplane-tls`, the name every Ingress of the chart uses. To bring your own certificate, create that Secret yourself and leave the annotation out:
 
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: gameplane-api
-  annotations:
-    cert-manager.io/issuer: "letsencrypt-prod"
-spec:
-  ingressClassName: nginx
-  tls:
-    - hosts:
-        - gameplane.your-domain.test
-      secretName: gameplane-api-tls
-  rules:
-    - host: gameplane.your-domain.test
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: gameplane-api
-                port:
-                  number: 8080
+```sh
+kubectl -n gameplane-system create secret tls gameplane-tls --cert=tls.crt --key=tls.key
 ```
 
-**Proxy trust**: The dashboard web frontend (`gameplane-web`) sits behind the Ingress. Nginx annotations configure proxy behavior:
+**Proxy trust**: The chart already sets the body size, timeouts and rate limits. What you should set is which addresses the API trusts to name the visitor, usually your cluster's Pod network range:
 
 ```yaml
-nginx.ingress.kubernetes.io/proxy-body-size: "64m"          # File uploads
-nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"      # WebSocket long-lived
-nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"      # WebSocket long-lived
-nginx.ingress.kubernetes.io/use-forwarded-headers: "true"   # Trust X-Forwarded-* from reverse proxy
-nginx.ingress.kubernetes.io/proxy-set-headers: "gameplane-system/custom-headers"  # Custom headers
+api:
+  trustedProxies: "10.244.0.0/16"
 ```
+
+Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Otherwise the controller itself can see a node's address instead of the visitor's.
 
 **Security headers**: From v0.4.0 the dashboard sends a Content-Security-Policy and other security headers, and the agent and capture proxies cannot override the API's headers. Check that the Ingress and any proxy in front of it pass these headers through unchanged.
 
-**Forwarded Headers**: The API inspects `X-Forwarded-For`, `X-Forwarded-Proto`, and `X-Real-IP` headers to determine the actual client IP and protocol. Misconfigured proxies lead to wrong client IPs in logs and OIDC callback mismatches.
+**Forwarded headers**: The API reads the visitor's address from `X-Forwarded-For`, and only when the request comes from an address in `api.trustedProxies`. A wrong range gives wrong addresses in the audit log and one shared sign-in limit.
 
 **Backend mTLS**: The API communicates with agents over mTLS:
 - **API → Agent**: The API presents a client certificate (`api.agentMTLS.clientCertRef`) and verifies agents against the operator-managed CA. The API pod mounts only the CA certificate (`ca.crt`) at `/etc/gameplane/agent-ca/`, never the CA key.
-- **API → Database**: For PostgreSQL, put TLS in `api.db.dsn`, for example `sslmode=require`. The chart has no `db.tls` value.
+- **API → Database**: For PostgreSQL, put TLS in the connection string with `sslmode=verify-full`, and give a private CA through `api.trustedCA.configMapName`. The chart has no `db.tls` value.
 - **API → Audit Syslog**: Plain HTTP-JSON webhook; the syslog bridge (`audit-syslog-bridge`) forwards to TLS syslog endpoints.
 
 ## Harden and validate
@@ -162,7 +136,7 @@ Verify certificate renewal, redirects, OIDC, console WebSockets, uploads, API re
 
 ```sh
 kubectl -n gameplane-system get certificate
-kubectl -n gameplane-system describe certificate gameplane-api-tls
+kubectl -n gameplane-system describe certificate gameplane-tls
 kubectl -n cert-manager logs -l app=cert-manager
 ```
 
@@ -171,9 +145,9 @@ Look for warnings about renewal windows or failed issuance.
 **OIDC Callback URLs**: Every OIDC provider (Okta, Keycloak, Azure AD) requires an exact callback URL. Mismatches cause `invalid_request` or redirect loop errors:
 
 ```
-Correct:  https://gameplane.your-domain.test/auth/oidc/callback
-Wrong:    http://gameplane.your-domain.test/auth/oidc/callback  (no HTTPS)
-Wrong:    https://gameplane.your-domain.test:8080/auth/oidc/callback  (explicit port)
+Correct:  https://gameplane.your-domain.test/auth/oidc/<provider>/callback
+Wrong:    http://gameplane.your-domain.test/auth/oidc/<provider>/callback  (no HTTPS)
+Wrong:    https://gameplane.your-domain.test:8080/auth/oidc/<provider>/callback  (explicit port)
 ```
 
 **Console WebSocket**: Test the in-browser console (uses `wss://` over the same TLS edge):
@@ -187,27 +161,27 @@ curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" \
 
 The `$SESSION_TOKEN` is obtained from a prior dashboard or OIDC login, not from a Kubernetes ServiceAccount token.
 
-**File Uploads**: The Ingress `proxy-body-size` limit must exceed your largest world/mod file. The chart sets `512m` by default in `ingress.annotations`:
+**File Uploads**: The chart allows 512 MB per request (`ingress.annotations`). File manager uploads and backup archives have their own Ingress and follow `files.maxUploadSize` and `backups.maxUploadSize`, 20Gi by default:
 
 ```sh
 # Check the configured limit
-kubectl -n gameplane-system get ingress gameplane-api -o yaml | grep proxy-body-size
+kubectl -n gameplane-system get ingress -o yaml | grep proxy-body-size
 ```
 
 **Client IP Verification**: Check that real client IPs appear in audit logs, not proxy IPs:
 
 ```sh
-# Tail API logs
-kubectl -n gameplane-system logs -l app=gameplane-api --tail=50
+curl -b "gameplane_session=$SESSION_TOKEN" \
+  "https://gameplane.your-domain.test/admin/audit?limit=1"
 
-# Look for "client_ip" field in JSON logs; it should be your actual IP, not the ingress node IP
+# "ip" should be your own address, not that of a node or a Pod
 ```
 
 **API Requests**: Test a simple API call with proper TLS and credentials:
 
 ```sh
 curl -b "gameplane_session=$SESSION_TOKEN" \
-  https://gameplane.your-domain.test/api/v1/clusters
+  https://gameplane.your-domain.test/clusters
 ```
 
 The `$SESSION_TOKEN` comes from a prior dashboard login, not a Kubernetes token.
