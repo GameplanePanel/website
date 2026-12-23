@@ -337,7 +337,7 @@ The [disaster recovery runbook](../platform-disaster-recovery/) has the commands
 ## Upgrades
 
 1. Read the [changelog](../changelog/), above all the entries that start with `Breaking:`.
-2. Go one release at a time. Skipping releases is not tested.
+2. Go one release at a time. CI tests only one jump over several releases, from v0.3.0 to the current code.
 3. Back up the panel database and the servers. Once a new release has changed the database, restoring this backup is the only supported way back.
 4. Pick a quiet time. **Running game servers restart once**, because each release brings a new version of the agent that runs next to every game. Only servers with a pinned agent image can keep running.
 5. Download the new `image-digests.yaml`, then run the command from step 5 with the new version and all your values files. The chart updates its CRDs itself.
@@ -359,7 +359,7 @@ These changes are merged and arrive with the next release. Until then, v0.6.4 be
 
 ## What is not proven yet
 
-- **PostgreSQL** is experimental. CI upgrades one from a published release to the current code, not every pair of releases.
+- **PostgreSQL** is experimental. CI upgrades one from the previous release to the current code, not every pair of releases.
 - **How many real games a node can run** has not been measured. The figures in [scalability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/scalability.md) use simulated games and describe the panel only. Test your own mix: [qualify your own tier](../sizing/#qualify-your-own-tier).
 - **Damaged backup repositories** are not detected. Run [`restic check`](../platform-disaster-recovery/#loss-of-the-backup-repository) yourself.
 - **Your storage, network plugin and load balancer.** CI uses kind with simple local storage. The checklist above is there to find problems with yours.
