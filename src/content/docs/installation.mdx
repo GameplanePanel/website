@@ -43,7 +43,7 @@ Start with a supported Kubernetes and Helm version, ready nodes, DNS, and a defa
     {
       icon: "globe",
       label: "Ingress (optional)",
-      text: "An ingress controller (nginx-ingress by default) and cert-manager for TLS termination.",
+      text: "An ingress controller and cert-manager for TLS. ingress-nginx, which the chart is written for, was retired in March 2026: see the production install page for a maintained one.",
     },
   ]}
 />
@@ -379,5 +379,5 @@ kubectl -n gameplane-system get ingress gameplane
 After a successful install:
 
 - **[Create a server](../create-a-server/)** — deploy your first game server
-- **[Production installation](../production-installation/)** — HA, TLS, external auth, and monitoring for production clusters
+- **[Production install](../production-installation/)**: from an empty cluster to a checked, monitored and backed-up panel
 - **[Upgrades and migrations](../upgrades-migrations/)** — plan version upgrades and strategy
