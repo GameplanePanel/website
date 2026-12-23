@@ -172,7 +172,7 @@ Who may run which operation at the same time is described in [shared operation o
 | "api requires api.replicas=1 unless native PostgreSQL HA is enabled" | More than one API replica needs `api.postgresHA.enabled`. |
 | `helm upgrade` fails on an `http://` URL | From v0.6.0, `api.oidc.issuer`, `api.audit.webhook.url` and `api.telemetry.endpoint` must be `https://`, and `api.audit.s3.insecure: true` is refused. Move the receiver to https first. For a private CA, set `api.trustedCA.configMapName`. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later). |
 | The CRD apply hook Job fails | The cluster cannot pull `crds.autoApply.image`, or the hook cannot be scheduled. See the Helm CRD caveat in [installation](../installation/). |
-| Game Pods restart after the upgrade | A change to the generated Pod template rolls each server once. The release notes say when this happens. |
+| Game Pods restart after the upgrade | Expected, once per server, when the agent image changed: each release brings a new one, and the agent runs in every game Pod. If you pin the agent image (`operator.agentImage`, or `spec.agent.image` in the GameTemplate) and did not change it, or if a server keeps restarting, look for another cause. |
 
 ## Escalate with context
 
