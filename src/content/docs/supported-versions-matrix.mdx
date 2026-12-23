@@ -60,7 +60,7 @@ CRDs are served as `gameplane.local/v1alpha1`. A field can still change between 
 |---|---|
 | From the previous published release to the current one | Tested end to end on amd64 and arm64, with a populated SQLite database and a running server |
 | Skipping one or more releases | Not tested. Upgrade one release at a time. |
-| A PostgreSQL install from a previous release | Tested end to end on amd64, from v0.5.0 with a populated database |
+| A PostgreSQL install from a previous release | Tested end to end on amd64, from a published release with a populated database |
 | Downgrade or `helm rollback` across a schema change | Not supported. The API refuses a newer schema unless `--allow-newer-schema` is set (see the component compatibility table). |
 
 Details: [Upgrades and migrations](../upgrades-migrations/).
