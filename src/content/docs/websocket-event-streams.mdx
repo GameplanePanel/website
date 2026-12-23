@@ -62,28 +62,36 @@ Example timeline:
 
 ### WebSocket console and logs
 
-Frames are newline-delimited UTF-8 text (same framing as the agent):
+The agent console (`/console`) sends one JSON object per text frame:
 
 ```
-stdin / command line: {"kind":"stdin","body":"<base64-encoded bytes>"}
-stdout / log line: {"kind":"stdout","body":"<base64-encoded bytes>"}
-resize (PTY only): {"kind":"resize","cols":80,"rows":24}
-error: {"kind":"err","body":"<plain-text message>"}
+command:      {"kind":"cmd","body":"list"}
+reply:        {"kind":"out","body":"<reply text>"}
+error:        {"kind":"err","body":"<plain-text message>"}
 ```
+
+The terminal console (`/console-pty`) carries raw terminal bytes, encoded as base64:
+
+```
+input:        {"kind":"stdin","body":"<base64-encoded bytes>"}
+output:       {"kind":"stdout","body":"<base64-encoded bytes>"}
+resize:       {"kind":"resize","cols":80,"rows":24}
+error:        {"kind":"err","body":"<plain-text message>"}
+```
+
+The log streams (`/logs` and `/logs/pod`) send plain text frames with no JSON around them.
 
 ### Server-Sent Events (/events)
 
-Standard `text/event-stream` format: each event has a JSON-encoded Kubernetes resource (GameServer, Backup, etc.) and a Kubernetes event type (`ADDED`, `MODIFIED`, `DELETED`, `ERROR`):
+Standard `text/event-stream` format. Each event is one `data:` line with a JSON object: `kind` is the resource collection (`servers`, `backups` and so on), `eventType` is the Kubernetes event type (`ADDED`, `MODIFIED`, `DELETED`) and `object` is the resource. There is no `event:` line.
 
 ```
-event: ADDED
-data: {"apiVersion":"gameplane.io/v1alpha1","kind":"GameServer",...}
+data: {"kind":"servers","eventType":"MODIFIED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"GameServer",...}}
 
-event: MODIFIED
-data: {"apiVersion":"gameplane.io/v1alpha1","kind":"Backup",...}
+data: {"kind":"backups","eventType":"ADDED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"Backup",...}}
 ```
 
-Clients should reset the SSE connection if they receive an ERROR event (usually means a permission change or token revocation).
+When the stream ends, reconnect and read the lists again: changes made while disconnected are not replayed.
 
 ## WebSocket close codes
 

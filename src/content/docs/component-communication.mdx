@@ -1,0 +1,513 @@
+---
+title: Component communication
+description: Which Gameplane part talks to which, over what protocol, how each side proves who it is, and what they send each other.
+section: core-concepts
+order: 2
+icon: workflow
+eyebrow: CONCEPTS
+readTime: 14 MIN
+covers: ["Connection maps", "mTLS and TLS", "Protocol contracts", "Ports"]
+---
+
+import DocsCallout from "../../components/docs/DocsCallout.astro";
+import DocsTable from "../../components/docs/DocsTable.astro";
+
+Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes v0.6.4 with the default ports.
+
+## Connection maps
+
+There are three maps, so that each one stays readable: the panel and its clusters, one game server, and the optional services. The numbers run through all three.
+
+An arrow points from the side that opens the connection to the side that answers. Its line shows how the connection is protected:
+
+- **Thick line:** mutual TLS (mTLS). Both sides present a certificate.
+- **Thin line:** encrypted, with one certificate or host key on the answering side. The caller proves itself with a token, a password or a key. For contracts 20, 23 and 24 this depends on your settings.
+- **Dotted line:** no TLS from Gameplane on this connection. These are [listed below](#connections-without-tls).
+
+### The panel and its clusters
+
+<div class="diagram-wide">
+
+```mermaid
+flowchart TB
+  browser["Browser"]
+  web["Web<br/>nginx"]
+  api["API"]
+  db[("Database")]
+  operator["Operator"]
+  kube[("Kubernetes API")]
+  subgraph games["Game cluster"]
+    agent["Agent"]
+    capture["Capture sidecar<br/>optional"]
+    worker["Archive worker<br/>short-lived"]
+  end
+  subgraph remote["Remote cluster"]
+    gateway["Gateway<br/>optional"]
+    ragent["Agents, captures,<br/>archive workers"]
+  end
+  browser -->|"1 HTTPS, WSS"| web
+  web -.->|"2 HTTP, WS"| api
+  api -->|"23 SQL"| db
+  api -->|"6 HTTPS"| kube
+  operator -->|"7 HTTPS"| kube
+  api ==>|"12 mTLS"| gateway
+  gateway ==>|"13 mTLS"| ragent
+  api ==>|"11 mTLS"| worker
+  api ==>|"8 mTLS"| agent
+  api ==>|"10 mTLS"| capture
+  operator ==>|"9 mTLS"| agent
+  operator ==>|"10 mTLS"| capture
+```
+
+</div>
+
+### One game server
+
+<div class="diagram-wide">
+
+```mermaid
+flowchart TB
+  players["Players"]
+  relay["Tunnel relay"]
+  sentinel["Sentinel<br/>while asleep"]
+  tunnel["Tunnel<br/>optional"]
+  subgraph pod["Game pod"]
+    agent["Agent"]
+    game["Game server"]
+  end
+  kube[("Kubernetes API")]
+  jobs["restic Job,<br/>archive worker"]
+  repo[("Backup repository")]
+  players -.->|"16 game protocol"| game
+  players -.->|"16 game protocol"| sentinel
+  players -.->|"18 relay address"| relay
+  tunnel -.->|"18 relay protocol"| relay
+  tunnel -.->|"18 TCP, UDP"| game
+  sentinel -.->|"17 game protocol"| game
+  sentinel -->|"17 HTTPS"| kube
+  agent -.->|"14 RCON"| game
+  agent -->|"15 HTTPS"| kube
+  jobs -->|"24 restic"| repo
+```
+
+</div>
+
+### Optional services
+
+<div class="diagram-wide">
+
+```mermaid
+flowchart TB
+  sftpc["SFTP client"]
+  ai["AI assistant"]
+  sftp["SFTP endpoint"]
+  mcp["MCP server"]
+  api["API"]
+  bridge["Syslog bridge"]
+  siem["Syslog collector"]
+  telemetry["Telemetry receiver"]
+  hub["DNS hub"]
+  managers["DNS managers"]
+  provider["DNS provider"]
+  kube[("Kubernetes API")]
+  sftpc -->|"3 SSH"| sftp
+  sftp -.->|"4 HTTP"| api
+  api -.->|"21 HTTP"| bridge
+  bridge -.->|"21 syslog"| siem
+  api -.->|"22 HTTP"| telemetry
+  ai -->|"5 stdio"| mcp
+  mcp -->|"5 HTTPS"| kube
+  hub -->|"19 HTTPS"| kube
+  hub ==>|"19 mTLS"| managers
+  managers -->|"20 HTTPS"| provider
+```
+
+</div>
+
+The maps leave out calls to outside services (sign-in providers, notifications, mod registries, module sources) and metrics scraping. They are contracts [25](#25-calls-to-outside-services) and [26](#26-prometheus-to-the-metrics-ports).
+
+### Connections without TLS
+
+These stay inside the cluster, except player traffic and the last hop to a syslog collector.
+
+<DocsTable>
+  <thead>
+    <tr><th>Connection</th><th>What protects it today</th><th>What you can do</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1. Ingress controller to web</td><td>Cluster network only. The browser's side is HTTPS</td><td>Use a network plugin or service mesh that encrypts pod traffic</td></tr>
+    <tr><td>2. Web to API</td><td>Cluster network only</td><td>Same as above</td></tr>
+    <tr><td>4. SFTP to API, same cluster</td><td>Service token, cluster network</td><td>Same as above. A remote SFTP endpoint always uses HTTPS</td></tr>
+    <tr><td>14. Agent to game</td><td>Stays inside the pod on loopback</td><td>Nothing needed</td></tr>
+    <tr><td>16, 17, 18. Player traffic</td><td>Whatever the game's own protocol does</td><td>Depends on the game</td></tr>
+    <tr><td>21. API to syslog bridge</td><td>Shared token, NetworkPolicy</td><td>Set `api.audit.webhook.url` to your own HTTPS receiver instead</td></tr>
+    <tr><td>21. Bridge to collector</td><td>Nothing by default</td><td>Set `api.audit.webhook.syslogBridge.syslog.tls=true`</td></tr>
+    <tr><td>22. API to bundled telemetry receiver</td><td>Optional token, NetworkPolicy</td><td>Set `api.telemetry.endpoint` to an HTTPS receiver instead</td></tr>
+    <tr><td>26. Metrics scraping</td><td>NetworkPolicy on game pods. Only the DNS hub serves metrics over HTTPS</td><td>Leave `serviceMonitors.enabled` off if you do not scrape</td></tr>
+  </tbody>
+</DocsTable>
+
+## People and tools to the panel
+
+### 1. Browser to web
+
+| Opened by | Browser |
+|---|---|
+| Address | Your panel's hostname, port 443, through the Ingress to `gameplane-web` port 80 |
+| Encryption | HTTPS and WSS up to the Ingress controller. The Ingress reaches nginx over plain HTTP |
+| Authentication | Session cookie `gameplane_session`. Changes also need the `X-Gameplane-CSRF` header |
+
+nginx serves the dashboard files itself and passes everything else to the API. The browser uses three kinds of traffic:
+
+- **REST:** JSON requests and responses. See the [REST API reference](../rest-api-reference/).
+- **WebSocket:** consoles and logs under `/ws/servers/{name}/…`. See [WebSocket and event streams](../websocket-event-streams/).
+- **Server-Sent Events:** `GET /events` sends one JSON object per change, with the resource type, the kind of change and the object:
+
+```text
+data: {"kind":"servers","eventType":"MODIFIED","object":{…}}
+```
+
+### 2. Web to API
+
+| Opened by | nginx in the web pod |
+|---|---|
+| Address | `gameplane-api.<namespace>.svc.cluster.local`, Service port 80, container port 8000 |
+| Encryption | None |
+| Authentication | None of its own. The browser's cookie and CSRF header pass through unchanged |
+
+nginx keeps the method, path and body, adds `X-Real-IP`, `X-Forwarded-For` and `X-Forwarded-Proto`, and passes WebSocket upgrades on. The API decides every permission. It trusts the forwarded client address only from the networks in `api.trustedProxies`.
+
+### 3. SFTP client to SFTP endpoint
+
+| Opened by | Any SFTP client |
+|---|---|
+| Address | The SFTP Service, port 2222 by default |
+| Encryption | SSH, with the endpoint's host key |
+| Authentication | The user's SSH key or generated SFTP password |
+
+Only the SFTP subsystem is available: no shell, no command execution, no port forwarding and no SCP. See [SFTP access](../sftp-access/).
+
+### 4. SFTP endpoint to API
+
+| Opened by | SFTP endpoint |
+|---|---|
+| Address | Same cluster: `gameplane-api.<namespace>.svc` port 80. Remote cluster: `sftp.apiURL` |
+| Encryption | None in the same cluster. HTTPS is required for a remote panel |
+| Authentication | Service token (`gpsftps_…`) to log users in, then that user's session token. Both are sent as `Authorization: Bearer` |
+
+| Call | Token | Purpose |
+|---|---|---|
+| `POST /sftp/v1/login` | Service | Exchange a username and key or password for a session |
+| `POST /sftp/v1/sessions/check` | Service | Ask which open sessions are still valid |
+| `POST /sftp/v1/sessions/end` | Service | End a session |
+| `GET /sftp/v1/servers` | Session | List the servers this user can reach |
+| `/servers/{name}/files/…` | Session | Every file operation, with the same permission checks as the Files tab |
+
+The endpoint has no access to game volumes. File bytes travel client, SFTP endpoint, API, agent.
+
+### 5. AI assistant to MCP server
+
+| Opened by | The assistant, which starts the process |
+|---|---|
+| Address | None. The server has no network port |
+| Encryption | Not a network connection. `kubectl exec` carries it over the Kubernetes API's HTTPS when the server runs in the cluster |
+| Authentication | Your kubeconfig in cluster mode, or a personal MCP token (`gpmcp_…`) in per-user mode |
+
+The two sides exchange JSON-RPC 2.0 messages of the Model Context Protocol over standard input and output. The server then reads from one of two places:
+
+- **Cluster mode** (drawn on the maps): the Kubernetes API over HTTPS, with a ServiceAccount limited to `get`, `list` and `watch`.
+- **Per-user mode:** the Gameplane API over HTTPS, with `GET` requests only and the user's token as `Authorization: Bearer`.
+
+## Control plane to Kubernetes
+
+### 6. API to Kubernetes API
+
+| Opened by | API |
+|---|---|
+| Address | The cluster's API server, usually port 443 or 6443 |
+| Encryption | HTTPS |
+| Authentication | ServiceAccount token locally, the registered kubeconfig for a remote cluster |
+
+The API reads and writes Gameplane resources, watches them for `/events`, streams pod logs and attaches to game consoles that use a terminal. It never starts or stops a workload itself. It changes the resource, and the operator acts on it. See the [CRD catalog](../crd-catalog/).
+
+### 7. Operator to Kubernetes API
+
+| Opened by | Operator |
+|---|---|
+| Address | The cluster's API server |
+| Encryption | HTTPS |
+| Authentication | ServiceAccount token |
+
+The operator watches Gameplane resources and creates what they describe: StatefulSets, Services, volumes, certificates, Jobs and network policies. It writes the result to each resource's `status`. **The API and the operator never call each other.** The Kubernetes API is the only place where they meet. In a combined installation the operator also checks the health of each registered remote cluster every 2 minutes, with that cluster's kubeconfig.
+
+## Control plane to game pods
+
+All connections in this group use TLS 1.2 or newer. The operator issues a server certificate for each game server from the agent CA, and the API and the operator present a client certificate from the same CA. A caller without one cannot finish the TLS handshake.
+
+### 8. API to agent
+
+| Opened by | API |
+|---|---|
+| Address | `<server>-agent.<namespace>.svc.cluster.local:8090` |
+| Encryption | mTLS |
+| Authentication | Client certificate from the agent CA. The user's cookie, token and CSRF header are not forwarded |
+
+| Routes on the agent | Format | Purpose |
+|---|---|---|
+| `GET /console` | WebSocket, JSON | Send commands, receive replies |
+| `GET /logs/tail` | WebSocket, text | Follow the game's log file |
+| `GET /logs/history`, `/logs/download` | HTTP | Read older log lines or the whole file |
+| `/files/…` | HTTP, JSON or raw bytes | List, read, write, upload, rename and delete files |
+| `/players`, `/players/…` | HTTP, JSON | Online players, kick, ban, whitelist |
+| `/mods`, `/mods/…` | HTTP, JSON or upload | List, install and remove mods |
+| `POST /actions/run` | HTTP, JSON | Run an action the game module declares |
+| `GET /status` | HTTP, JSON | Live game values the module declares |
+
+A console message is one JSON object in each direction:
+
+```text
+API to agent:  {"kind":"cmd","body":"list"}
+Agent to API:  {"kind":"out","body":"There are 2 of a max of 20 players online"}
+On an error:   {"kind":"err","body":"rcon disabled"}
+```
+
+While a server is stopped, a short-lived file pod can answer the `/files/…` routes on the same port with the same certificates.
+
+### 9. Operator to agent
+
+| Opened by | Operator |
+|---|---|
+| Address | `<server>-agent.<namespace>.svc.cluster.local:8090` |
+| Encryption | mTLS |
+| Authentication | Client certificate from the agent CA |
+
+| Call | Purpose |
+|---|---|
+| `GET /v2/pods/{uid}/identity` | Check that this agent belongs to the expected pod |
+| `POST /v2/pods/{uid}/quiesce` | Save the world and pause autosave before a backup |
+| `POST /v2/pods/{uid}/unquiesce` | Turn autosave back on after the backup |
+| `POST /lifecycle/stop` | Run the module's stop commands before the pod is removed |
+
+A quiesce call returns `{"quiesced":true,"outcome":"paused"}`, and an unquiesce call returns `{"quiesced":false,"outcome":"resumed"}`. A game without save commands answers `"outcome":"unsupported"` with a reason.
+
+### 10. API and operator to capture sidecar
+
+| Opened by | Operator to control a capture, API to download or delete its file |
+|---|---|
+| Address | `<server>-agent.<namespace>.svc.cluster.local:9091` |
+| Encryption | mTLS |
+| Authentication | Client certificate from the agent CA |
+
+| Call | Caller | Purpose |
+|---|---|---|
+| `POST /captures/{id}/start` | Operator | Start with a filter, a time limit and a size limit |
+| `GET /captures/{id}/status` | Operator | Read the state and the counters |
+| `POST /captures/{id}/stop` | Operator | Stop and close the file |
+| `GET /captures/{id}/file` | API | Download the PCAPNG file |
+| `DELETE /captures/{id}` | API, operator | Delete the file |
+
+Node diagnostic captures run in their own namespace. Their files come from a separate pod, also on port 9091 with mTLS.
+
+### 11. API to archive worker
+
+| Opened by | API |
+|---|---|
+| Address | The worker's own Service, port 9443 |
+| Encryption | mTLS |
+| Authentication | Client certificate from the agent CA |
+
+The operator starts one worker for each backup download or uploaded restore. A worker answers only the path with its own ID and exits when the transfer ends.
+
+- **Download:** `GET /export/{uid}` returns the backup as a `.tar.gz` or `.zip` stream.
+- **Upload:** `PUT /upload/{uid}` takes the archive as the request body. `Content-Length` is required.
+
+## Remote clusters
+
+### 12. API to gateway
+
+| Opened by | Central API |
+|---|---|
+| Address | The registered gateway URL, port 8443 |
+| Encryption | mTLS, TLS 1.2 or newer |
+| Authentication | Client certificate from a dedicated CA, with the exact URI identity set in `gateway.peerURI` |
+
+`GET /v1/capabilities` reports the protocol version and the cluster's capture settings. Every other path names the cluster, the namespace, the server and the server's unique ID, so a request cannot reach a new server that reuses an old name:
+
+```text
+/v1/clusters/{cluster}/namespaces/{namespace}/servers/{name}/uids/{uid}{agent path}
+```
+
+The gateway accepts a fixed list of methods and agent paths: the ones in contract 8, plus capture files and backup archives. It refuses anything else. Kubernetes calls do not go through it: the central API reaches the remote Kubernetes API directly, as in contract 6. See the [remote agent gateway guide](../remote-agent-gateway/).
+
+### 13. Gateway to agents, capture sidecars and archive workers
+
+| Opened by | Gateway |
+|---|---|
+| Address | The same Services as contracts 8, 10 and 11: ports 8090, 9091 and 9443 |
+| Encryption | mTLS |
+| Authentication | Client certificate from the remote cluster's agent CA |
+
+The gateway checks the server's unique ID against its Kubernetes API, then calls the agent on `/v1/targets/{uid}{agent path}`. The agent compares that ID with its own and refuses a mismatch.
+
+## Inside and around the game pod
+
+### 14. Agent to game server
+
+| Opened by | Agent |
+|---|---|
+| Address | Loopback inside the pod, on the console port the module sets |
+| Encryption | Depends on the game's console. The traffic does not leave the pod |
+| Authentication | The console password, read from a Kubernetes Secret. Some games have none |
+
+The module picks one console protocol: `source`, `telnet`, `websocket`, `battleye`, `satisfactory`, `palworld`, `nuclearoption`, `rest`, or `cli` for the game's standard input. See [Console protocols](../console-protocols/). Files and log files are read directly from the shared volume.
+
+### 15. Agent to Kubernetes API
+
+| Opened by | Agent |
+|---|---|
+| Address | The cluster's API server |
+| Encryption | HTTPS |
+| Authentication | ServiceAccount token that may only read and patch the status of its own GameServer |
+
+This is the heartbeat, sent every 20 seconds. It sets `status.agent.lastHeartbeat`, `playersOnline` and `playersMax`. A player count the game does not report is `null`, never `0`. The operator reads the heartbeat from there and marks the server as Running.
+
+### 16. Players to game server
+
+| Opened by | The player's game client |
+|---|---|
+| Address | The ports the game template advertises |
+| Encryption | The game's own protocol |
+| Authentication | The game's own |
+
+Gameplane does not sit in this path while the server is running. While the server sleeps with wake-on-connect, the sentinel listens on the same ports.
+
+### 17. Sentinel to Kubernetes API and game server
+
+| Opened by | Sentinel |
+|---|---|
+| Address | The cluster's API server, then `<server>-game-direct.<namespace>.svc.cluster.local` on the game port |
+| Encryption | HTTPS to Kubernetes. The game's own protocol to the game |
+| Authentication | ServiceAccount token that may only read and patch its own GameServer |
+
+A joining player makes the sentinel set the `gameplane.local/idle-wake-requested` annotation. The operator starts the game pod. For TCP games the sentinel holds the connection, replays the first bytes to the game and then copies traffic both ways. For UDP it only wakes the server, and the client has to try again.
+
+### 18. Tunnel to relay and game server
+
+| Opened by | Tunnel pod |
+|---|---|
+| Address | The frp server, Tailscale or playit.gg on one side, the game server's Service on the other |
+| Encryption | The relay's own protocol outside. The game's own protocol inside |
+| Authentication | The relay credential from a Kubernetes Secret |
+
+Players connect to the relay, and the tunnel passes their traffic to the game. With playit.gg the tunnel also writes the public address it was given to its GameServer's `status.tunnelEndpoints`, over HTTPS with a ServiceAccount token. See [Networking and tunnels](../server-networking-tunnels/).
+
+## DNS
+
+### 19. DNS hub to Kubernetes API and DNS managers
+
+| Opened by | DNS hub |
+|---|---|
+| Address | The cluster's API server, and `gameplane-dns-<provider>.<namespace>.svc:8443` |
+| Encryption | HTTPS to Kubernetes. mTLS with TLS 1.3 to the managers |
+| Authentication | ServiceAccount token to Kubernetes. To a manager, the hub's client certificate, which is the only one it accepts |
+
+The hub watches `DNSZone` and `DNSRecordSet` resources and sends JSON calls to the manager of each zone:
+
+| Call | Purpose |
+|---|---|
+| `GET /v1/health` | Check that the manager answers |
+| `POST /v1/zones/{zone}/check` | Test the credentials with a real write |
+| `GET /v1/zones/{zone}/records`, `/owned` | Read records, or only the ones this cluster owns |
+| `PUT /v1/zones/{zone}/records` | Create or replace a record and its ownership marker |
+| `DELETE /v1/zones/{zone}/records` | Remove a record this cluster owns |
+| `PUT /v1/hosted/{zone}` | Send the whole content of a hosted zone |
+
+A record on the wire is `{"name":"play.example.com","type":"A","ttl":300,"values":["198.51.100.7"]}`. An error is `{"code","message","retryAfterSeconds"}`.
+
+### 20. DNS managers to DNS providers
+
+| Opened by | The manager. For a hosted zone, the secondary name server opens the transfer |
+|---|---|
+| Address | The provider's API, or a DNS server for RFC 2136 and hosted zones |
+| Encryption | HTTPS for Cloudflare, OVH and Hetzner. DNS messages signed with TSIG, but not encrypted, for RFC 2136 and hosted zones |
+| Authentication | The provider's API token or keys, or the TSIG key |
+
+Only the manager reads the provider credentials, from the Kubernetes API over HTTPS. They never reach the hub. See [DNS records](../dns-records/).
+
+## Data and reports
+
+### 21. API to syslog bridge to collector
+
+| | API to bridge | Bridge to collector |
+|---|---|---|
+| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `syslogBridge.syslog.addr` |
+| Encryption | None | None by default, TLS 1.2 or newer with `syslog.tls=true` |
+| Authentication | Shared token in the `Authorization` header | The collector's certificate, when TLS is on |
+| Format | `POST /` with one JSON audit event, up to 64 KiB | RFC 5424 over TCP (length-prefixed) or UDP |
+
+An audit event has `ts`, `actor`, `method`, `path` and `status`, plus `target`, `ip`, `reason` and `source` when they apply. A stored event also carries its `id` and `hash`, and the hash is sent again as the `Idempotency-Key` header, so a receiver can drop a repeated event. The bridge answers `204` once the record is written, `401` for a wrong token, and `502` when the collector cannot be reached. A custom receiver set in `api.audit.webhook.url` gets the same `POST` and must use HTTPS.
+
+### 22. API to telemetry receiver
+
+| Opened by | API, once a day, only when telemetry is on |
+|---|---|
+| Address | `https://telemetry.gameplane.net/ingest` by default, or the bundled receiver on port 8080 |
+| Encryption | HTTPS for the default and for any custom endpoint. None for the bundled receiver, which the maps show |
+| Authentication | Optional token in the `Authorization` header. Extended reports are also signed |
+
+`POST /ingest` carries `version`, `servers` and `templates`, plus an `ext` object when the extended tier is on. The receiver answers `204`. See the [telemetry page](https://gameplane.net/telemetry/) for every field.
+
+### 23. API to database
+
+| Opened by | API |
+|---|---|
+| Address | A SQLite file on the API's volume, or your PostgreSQL server |
+| Encryption | SQLite has no network connection. For PostgreSQL, the connection string decides: use `sslmode=verify-full` |
+| Authentication | The user and password in the connection string |
+
+Accounts, sessions, settings and the audit log are stored here. Game servers and backups are not: they are Kubernetes resources. See [Database configuration](../database-configuration/).
+
+### 24. Backup jobs to backup repository
+
+| Opened by | restic, in a backup or restore Job or in an archive worker |
+|---|---|
+| Address | The repository in your backup destination |
+| Encryption | HTTPS or SSH, depending on the repository URL. `http://` repositories are accepted, so check yours. restic encrypts the backup data itself before sending it |
+| Authentication | The storage credentials and the repository password from a Kubernetes Secret |
+
+restic can talk to S3, Backblaze B2, a REST server, SFTP, Swift, Azure and Google Cloud Storage. An SFTP repository needs a pinned host key. See [Backup destinations](../backup-destinations/).
+
+### 25. Calls to outside services
+
+| From | To | Encryption |
+|---|---|---|
+| API | Sign-in provider (OpenID Connect) | HTTPS required |
+| API | Discord, Slack, ntfy and webhook notifications | HTTPS required |
+| API | Email server (SMTP) | Set by the notification's own TLS option |
+| API | S3 audit storage | HTTPS required |
+| API | Mod registries | HTTPS |
+| Agent | Mod downloads, from the hosts the module allows and public addresses only | HTTPS, or HTTP when the download link itself uses it |
+| Operator | Module sources: OCI registry, git or HTTP archive | HTTPS or SSH. Plain HTTP only with `insecure: true` on the source |
+
+### 26. Prometheus to the metrics ports
+
+| Opened by | Your Prometheus, when `serviceMonitors.enabled=true` |
+|---|---|
+| Encryption | None, except the DNS hub |
+| Authentication | None, except the telemetry receiver, which needs its dashboard token |
+
+| Component | Port | Path |
+|---|---|---|
+| API | 9090 | `/metrics` |
+| Operator | 8080 | `/metrics` |
+| Agent | 9090 | `/metrics` |
+| Tunnel | 8091 | `/metrics` |
+| SFTP endpoint | 9102 | `/metrics` |
+| Telemetry receiver | 8081 | `/metrics` |
+| DNS hub | 8443, HTTPS | `/metrics` |
+
+The agent's metrics port is separate from port 8090, so Prometheus never holds a certificate that could open a console. See [Metrics, alerts and dashboards](../metrics-alerts-dashboards/).
+
+<DocsCallout icon="shield-check" title="Certificates and rotation">
+  See [Security](../security/) for the trust model, [Credential rotation](../credential-rotation/) for replacing the agent CA and other keys, and [Ingress, TLS and external access](../ingress-tls-access/) for the panel's own certificate.
+</DocsCallout>
