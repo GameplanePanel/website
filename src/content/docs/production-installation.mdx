@@ -33,7 +33,7 @@ Gameplane is before v1. Read [what is not proven yet](#what-is-not-proven-yet) b
 
 Decide on the database before you open the panel. Gameplane has no tool that moves users, roles and audit history from SQLite to PostgreSQL, so a panel that switches starts with an empty database. Game servers are not affected.
 
-**Size it.** The panel itself is small: with one replica of each part it reserves about 0.2 CPU cores and 150 MiB. The games decide the rest. Work out the node count with [a first estimate](../sizing/#a-first-estimate) and keep room for the largest server to start on another node. In a benchmark with chart defaults the panel kept up with 100 running servers and fell behind at 250. Read [scalability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/scalability.md) if you plan for more than 100.
+**Size it.** The panel itself is small: with one replica of each part it reserves about 0.2 CPU cores and 150 MiB. The games decide the rest. Work out the node count with [a first estimate](../sizing/#a-first-estimate) and keep room for the largest server to start on another node. In a benchmark with chart defaults v0.6.4 kept up with 100 running servers and fell behind at 250. The next release keeps up with 250. Read [scalability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/scalability.md) if you plan for more.
 
 ## 1. Prepare the cluster
 
@@ -53,7 +53,13 @@ kubectl get nodes -o jsonpath='{.items[*].spec.podCIDR}'
 
 If this prints nothing, look in your network plugin's settings.
 
-For separate management and game nodes, resource bounds and quotas, label and taint the nodes and add the [example placement profile](https://github.com/GameplanePanel/Gameplane/blob/master/charts/gameplane/values-production.example.yaml). Its limits are examples: a game that needs more than 8 GiB is refused until you raise them. See [management workers](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#management-workers).
+Create the panel's namespace, because some steps below put Secrets in it before the install:
+
+```sh
+kubectl create namespace gameplane-system
+```
+
+For separate management and game nodes, resource bounds and quotas, label and taint the nodes, save the [example placement profile](https://github.com/GameplanePanel/Gameplane/blob/master/charts/gameplane/values-production.example.yaml) as `values-placement.yaml` and add it to the commands in step 5. Without it nothing can start on the tainted nodes. Its limits are examples: a game that needs more than 8 GiB is refused until you raise them. See [management workers](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#management-workers).
 
 ## 2. Set up HTTPS
 
@@ -61,16 +67,35 @@ The dashboard works only over HTTPS, because the session cookie is marked `Secur
 
 ### Ingress controller
 
-The chart's annotations (upload size, long-lived connections, rate limits, no access log for share links) are written for ingress-nginx, and that is what CI tests. But the Kubernetes project [retired ingress-nginx in March 2026](https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/). It gets no more releases and no more security fixes, so do not put a new internet-facing panel behind it.
+The chart's annotations (upload size, long-lived connections, rate limits, no access log for share links) are written for ingress-nginx. CI installs that controller but does not test the annotations through it. The Kubernetes project [retired ingress-nginx in March 2026](https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/). It gets no more releases and no more security fixes, so do not put a new internet-facing panel behind it.
 
 [Traefik](https://doc.traefik.io/traefik/reference/install-configuration/providers/kubernetes/kubernetes-ingress-nginx/) can read the same annotations, so the chart needs no changes:
+
+```yaml
+# traefik-values.yaml
+providers:
+  kubernetesIngressNGINX:
+    enabled: true
+service:
+  spec:
+    externalTrafficPolicy: Local
+deployment:
+  replicas: 2
+podDisruptionBudget: { enabled: true, maxUnavailable: 1 }
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
+    nodeTaintsPolicy: Honor
+    labelSelector:
+      matchLabels: { app.kubernetes.io/name: traefik }
+```
 
 ```sh
 helm upgrade --install traefik traefik \
   --repo https://traefik.github.io/charts \
   --namespace traefik --create-namespace \
-  --set providers.kubernetesIngressNGINX.enabled=true \
-  --set service.spec.externalTrafficPolicy=Local
+  -f traefik-values.yaml
 
 kubectl apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
@@ -84,7 +109,7 @@ EOF
 
 This was checked by hand in December 2026 with Traefik 3.8.2 and Gameplane v0.6.4: sign-in, visitor addresses, the raised body limit on the file upload route, the 512 MB limit on other routes, the request rate limit, and share links staying out of the access log. CI does not cover it.
 
-`externalTrafficPolicy=Local` keeps the visitor's address. Without it, visitors can appear under the address of one of your nodes, and then they share one sign-in limit and look the same in the audit log. With `Local`, only nodes that run a controller Pod accept traffic, so run more than one.
+`externalTrafficPolicy: Local` keeps the visitor's address. Without it, visitors can appear under the address of one of your nodes, and then they share one sign-in limit and look the same in the audit log. With `Local`, only nodes that run a controller Pod accept traffic, so the values run two on different nodes.
 
 With another controller, set the equivalents of those annotations yourself. See `ingress.*` in the [values reference](../helm-values-reference/).
 
@@ -123,12 +148,11 @@ With your own certificate instead, create the TLS Secret `gameplane-tls` in `gam
 
 **SQLite** needs nothing here. The database lives on the volume `gameplane-api-data`. The API is one Pod, so the panel is briefly away during upgrades and while that Pod moves. Games keep running. If the volume is node-local, the panel cannot move at all when its node fails.
 
-**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 17, failover and point-in-time recovery, but not the upgrade of a PostgreSQL install from one release to the next. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service.
+**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 17, failover, point-in-time recovery and an upgrade from an older release. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service.
 
 Put the whole connection string in a Secret:
 
 ```sh
-kubectl create namespace gameplane-system
 kubectl -n gameplane-system create secret generic gameplane-postgres \
   --from-literal=dsn="$GAMEPLANE_DSN"
 ```
@@ -171,7 +195,8 @@ operator:
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname
-      whenUnsatisfiable: ScheduleAnyway
+      whenUnsatisfiable: DoNotSchedule
+      nodeTaintsPolicy: Honor           # ignore nodes these Pods cannot use
       labelSelector:
         matchLabels: { app.kubernetes.io/name: gameplane-operator }
   gameDataStorage:
@@ -183,7 +208,8 @@ web:
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname
-      whenUnsatisfiable: ScheduleAnyway
+      whenUnsatisfiable: DoNotSchedule
+      nodeTaintsPolicy: Honor           # ignore nodes these Pods cannot use
       labelSelector:
         matchLabels: { app.kubernetes.io/name: gameplane-web }
 
@@ -238,7 +264,10 @@ helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
   --wait --timeout 10m
 ```
 
-With PostgreSQL, add `-f values-postgres.yaml` to both commands, here and in every later upgrade.
+Add your optional files to both commands, here and in every later upgrade:
+
+- With PostgreSQL: `-f values-postgres.yaml`.
+- With separate management and game nodes: `-f values-placement.yaml`, placed before `-f values-production.yaml` so that your own values win.
 
 Then create the first administrator. The password needs at least 12 characters:
 
@@ -308,9 +337,9 @@ The [disaster recovery runbook](../platform-disaster-recovery/) has the commands
 ## Upgrades
 
 1. Read the [changelog](../changelog/), above all the entries that start with `Breaking:`.
-2. Go one release at a time. Skipping releases is not tested.
+2. Go one release at a time. CI tests only one jump over several releases, from v0.3.0 to the current code.
 3. Back up the panel database and the servers. Once a new release has changed the database, restoring this backup is the only supported way back.
-4. Pick a quiet time. **Running game servers restart once**, because each release brings a new version of the agent that runs next to every game.
+4. Pick a quiet time. **Running game servers restart once**, because each release brings a new version of the agent that runs next to every game. Only servers with a pinned agent image can keep running.
 5. Download the new `image-digests.yaml`, then run the command from step 5 with the new version and all your values files. The chart updates its CRDs itself.
 6. Go through the first six points of the checklist again.
 
@@ -323,13 +352,14 @@ These changes are merged and arrive with the next release. Until then, v0.6.4 be
 | Change | In v0.6.4 |
 | --- | --- |
 | Alerts such as `GameplaneAPIDown`, `GameplaneRestoreFailed` and `GameplaneBackupScheduleStale`, and the Overview, API, Game Servers and Backups dashboards | You get the Operator and Workloads dashboards and the alerts listed under [other alerts](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#other-alerts). The setup in step 6 works and adds the rest after the upgrade. Until then, watch the panel's address with a check of your own. |
+| The panel keeps up with 250 running servers | It falls behind somewhere between 100 and 250, and a larger CPU limit does not help. |
 | A new backup repository is prepared by one job at a time | Two first backups that start together can break a new repository. Run one backup by hand and wait for it, then add schedules. |
 | Finished backup and restore jobs are deleted after 10 minutes | An old job can keep a deleted server's volume in use. Delete the job by hand. |
 | A world uploaded as an archive is restored as the server's own user | The restored server can fail with "permission denied" on storage such as k3s `local-path`. |
 
 ## What is not proven yet
 
-- **PostgreSQL** is experimental, and upgrades of a PostgreSQL install are not tested.
+- **PostgreSQL** is experimental. CI upgrades one from the previous release to the current code, not every pair of releases.
 - **How many real games a node can run** has not been measured. The figures in [scalability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/scalability.md) use simulated games and describe the panel only. Test your own mix: [qualify your own tier](../sizing/#qualify-your-own-tier).
 - **Damaged backup repositories** are not detected. Run [`restic check`](../platform-disaster-recovery/#loss-of-the-backup-repository) yourself.
 - **Your storage, network plugin and load balancer.** CI uses kind with simple local storage. The checklist above is there to find problems with yours.
