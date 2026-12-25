@@ -33,6 +33,10 @@ Installed modules define supported games, versions, loaders, ports, and optional
   ]}
 />
 
+### Custom game version (v0.6.3 and later)
+
+When a template offers it, such as Minecraft Java, the version picker in the wizard and in **Settings → Version** has a **Custom version** choice. Type a version that is not in the list, for example `1.7.10`, and pick a loader. The server then runs as if that version were in the picker: its image comes from the range that covers the version (an older Java image for old Minecraft releases), the loader's settings are applied, and it gets its own mods volume. Mods and modpacks work as for any other version. The dashboard checks the typed version against the template's pattern, but not whether it exists upstream, so check the version number before you create the server.
+
 Server names must start with a letter and be at most 57 characters (v0.5.0 and later). Gameplane refuses a name that starts with a digit or is longer than 57 characters, so the server is not created. A server that already has such a name shows Failed with the reason; delete it and create it again with a valid name.
 
 ## Configure compute and storage

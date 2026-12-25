@@ -146,6 +146,8 @@ Retention rules apply after the backup completes. Restic supports overlapping po
 
 Leave all empty to keep everything (not recommended in production). A schedule with no retention policy trims nothing, so backups with retention disabled are kept. When a policy is set, the operator deletes `Backup` resources that fall outside every bucket. Deleting a restic `Backup` also runs `restic forget --prune` for its snapshot, so repository storage is reclaimed; see [Backup Repository Operations](../backup-repository-operations/). (v0.4.0)
 
+From the next release, finished backup and restore jobs are deleted after ten minutes, so read a job's logs before then. A failed backup keeps the reason its worker stopped, such as `restic exited 12` for a wrong repository password, in its status message.
+
 ## Restore safely
 
 Restore into a new server for verification, or overwrite only after stopping writes and confirming ownership.

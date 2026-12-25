@@ -31,8 +31,8 @@ contains it.
 ## In progress
 
 - **Per-server access and finer permissions** ([#1063](https://github.com/GameplanePanel/Gameplane/issues/1063), [PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)): server roles that give each person exactly the actions they need on one server, invitations, and blocks. It replaces today's access model, so upgrading will need an access reset. It is in testing as the v0.7.0 beta pre-releases.
-- **Production monitoring** ([PR #1362](https://github.com/GameplanePanel/Gameplane/pull/1362)): alerts for the API, operator, backups and game servers, and Grafana dashboards for the whole install. In review.
-- **Disaster recovery drills** ([PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363)): a repeatable drill that destroys a cluster and rebuilds it from the [runbook](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md), with the backup fixes it led to. In review.
+- **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups are merged as an experimental option; making it the default is still open.
+- **Disaster recovery drill:** a repeatable drill that rehearses the whole-cluster rebuild from the [runbook](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md). The backup fixes it led to ([PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363)) are merged for the next release.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
 - **Nuclear Option join test** ([spec 002](https://github.com/GameplanePanel/Gameplane/tree/master/specs/002-nuclear-option-ip-pool)): the module and the load-balancer address pool setting have shipped. The automated join test is blocked until a packet capture from a real game client documents the handshake.
@@ -46,7 +46,7 @@ v1 waits for these:
 - **Per-server access.** The new access model has to land before v1, because
   existing installs must reset access when they upgrade to it
   ([PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)).
-- **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363) fixes the bugs the
+- **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363), merged for the next release, fixes the bugs the
   recovery drills found. Two gaps stay open after it: restores can fail on
   storage that ignores `fsGroup`, such as the k3s default `local-path`, for
   the official modules that do not name the user their game runs as; and
@@ -67,6 +67,9 @@ These have a written spec and no code yet. None of them blocks v1.
 - **Pickers filled from the cluster** ([spec 053](https://github.com/GameplanePanel/Gameplane/tree/master/specs/053-cluster-pickers)): address pools, Secrets and namespaces become dropdowns with the names that exist, and you can still type one.
 - **Module addons** ([spec 054](https://github.com/GameplanePanel/Gameplane/tree/master/specs/054-module-addons)): a game module can bring its own screens to each server. Rust comes first, with a rich player list, chat log, timed bans, scheduled commands and a live map; a smaller one for Minecraft Java follows.
 - **Safer restore of servers with several volumes** ([spec 048](https://github.com/GameplanePanel/Gameplane/tree/master/specs/048-safe-multivolume-restore)): when restoring an uploaded archive fails partway, the server's old data is put back.
+- **Pterodactyl egg import** ([spec 056](https://github.com/GameplanePanel/Gameplane/tree/master/specs/056-egg-import)): turn a Pterodactyl egg into a Gameplane template.
+- **Encrypt every internal connection** ([spec 057](https://github.com/GameplanePanel/Gameplane/tree/master/specs/057-encrypt-internal-connections)): mTLS between all Gameplane parts, each with its own certificate from one CA, and each part checks who is calling.
+- **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as DNS move from on/off flags to separate Helm installs, to keep the main chart small.
 - **Shared code repositories** ([spec 051](https://github.com/GameplanePanel/Gameplane/tree/master/specs/051-shared-code-repos)): one copy of the CRD types and small helpers that the split components repeat today. It starts after per-server access is merged.
 
 ### Production-readiness hardening (planned)
@@ -190,6 +193,15 @@ Total: 30 modules.
 ---
 
 ## Shipped releases
+
+### Merged, ships in the next release
+
+- Production monitoring: 19 more alerts and Overview, API, Game Servers and Backups dashboards.
+- Backups stay restorable after a lost server, volume or cluster, and the disaster recovery runbook covers those cases.
+- Five new games: Minecraft Bedrock, Conan Exiles, Unturned, Core Keeper and Vintage Story.
+- The operator keeps up with 1000 running servers with raised limits (500 with chart defaults), with published scalability and stability results.
+- Audit events for the webhook and S3 sinks are no longer lost on refusals, redirects, outages or restarts.
+- An experimental chart-created PostgreSQL database with daily backups.
 
 ### Shipped in v0.6.4 (2026-12-22)
 
