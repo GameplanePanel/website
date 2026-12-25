@@ -262,6 +262,10 @@ Before each start with the pack applied, the operator deletes the listed files w
 
 Limits: at most 4 entries, each up to 128 characters, with no absolute path and no `..`. Omit the field for installers that check their own files, such as mc-image-helper for Modrinth and CurseForge.
 
+## Custom version (v0.6.3 and later)
+
+`spec.customVersion` lets users run a game version that is not in `spec.versions`. The template declares an anchored `pattern` for the typed version, the `versionEnv` it is passed in, the `loaders` with their env, and `images` ranges (each entry applies below its `below` bound; the last entry has none). An optional `snapshotImages` list covers weekly snapshots such as `24w14a`. The server gets the loader's env followed by `<versionEnv>=<version>` and its own mods volume. `gp-module validate`, the operator and the API check these rules the same way. The full reference, with the minecraft-java example, is in Gameplane's [module authoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/module-authoring.md#custom-version-speccustomversion).
+
 ## Theme packages
 
 Themes are a separate kind of package from modules. A theme holds colors and an optional sanitized CSS overlay, and it has its own `gp-module theme` commands. See [Create a theme](../create-a-theme/).
