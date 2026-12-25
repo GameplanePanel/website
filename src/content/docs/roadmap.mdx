@@ -35,7 +35,6 @@ contains it.
 - **Disaster recovery drill:** a repeatable drill that rehearses the whole-cluster rebuild from the [runbook](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md). The backup fixes it led to ([PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363)) are merged for the next release.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
-- **Nuclear Option join test** ([spec 002](https://github.com/GameplanePanel/Gameplane/tree/master/specs/002-nuclear-option-ip-pool)): the module and the load-balancer address pool setting have shipped. The automated join test is blocked until a packet capture from a real game client documents the handshake.
 
 ---
 
@@ -182,7 +181,9 @@ canonical per-module status:
 - **25 modules** are blocked on undocumented or partially-documented
   wire-protocol formats, each with a named unblocking artifact (packet capture,
   reverse-engineering session, or anti-cheat analysis). They are candidates for
-  future protocol work once documentation becomes available.
+  future protocol work once documentation becomes available. Captures of a
+  real client joining are collected in
+  [#1419](https://github.com/GameplanePanel/Gameplane/issues/1419).
 - **3 modules** are permanently out-of-scope-by-design due to architectural
   constraints (`valheim` routes through Steam Datagram Relay;
   `dayz` requires BattlEye anti-cheat validation before join completion;
