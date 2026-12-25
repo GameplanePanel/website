@@ -71,6 +71,20 @@ kubectl -n gameplane-system-credentials create secret generic theme-git \
   --from-literal=token="$GIT_TOKEN"
 ```
 
+For a git repository or an HTTP index, also write the address of the source on the Secret. The panel sends the Secret only to that address, so nobody who manages theme sources can send it elsewhere. The value must be exactly the address you enter in the source. Releases after v0.6.4 refuse a Secret without it.
+
+```sh
+# Git repository
+kubectl -n gameplane-system-credentials annotate secret theme-git \
+  gameplane.local/git-source-url=https://git.example.com/org/themes.git
+
+# HTTP index: same Secret keys, another annotation
+kubectl -n gameplane-system-credentials annotate secret theme-archive \
+  gameplane.local/http-source-url=https://files.example.com/themes.tar.gz
+```
+
+When you change the address of a source, change the annotation too (add `--overwrite`). A registry Secret needs no annotation: it already names its registry.
+
 If your install sets `nativeRBAC.remoteClusters: false`, also add the Secret's name to `nativeRBAC.runtimeSecretNames`, so the API is allowed to read it.
 
 Do not put a user name or password in the address itself. It is refused.
@@ -128,6 +142,7 @@ The **Status** column shows the last error. A failed refresh never empties the c
 | `no semver version` | Push the theme with a tag such as `1.0.0`. `latest` is not enough. |
 | `put each theme in its own directory` | Move `theme.yaml` into a folder named after the theme. |
 | `credential Secret ... needs a token key` | The Secret exists but has the wrong keys. See [Private sources](#private-sources). |
+| `credential Secret ... is not allowed for this source` | The Secret does not name this source's address. Add the annotation from [Private sources](#private-sources). |
 | `unsupported archive format` | An HTTP source must return a `.tar.gz` or `.zip` file. |
 | A theme shows **Invalid** | Open it in the catalog to see which rules it breaks, and pass that list to its author. |
 
