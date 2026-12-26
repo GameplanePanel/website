@@ -162,14 +162,10 @@ Configure logging, metrics, and alerting sinks.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.audit.stdout` | boolean | `false` | Mirror audit events to stdout as structured JSON lines, for capture by cluster log aggregators (Loki, ELK, CloudWatch). Events always land in the database regardless. |
-| `api.audit.syslogBridge.enabled` | boolean | `false` | Deploy the bundled RFC 5424 syslog bridge (audit-syslog-bridge image). When enabled and `webhook.url` is unset, the API auto-wires to it. |
-| `api.audit.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
-| `api.audit.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
 | `api.telemetry.enabled` | boolean | `true` | Hard on/off for usage telemetry. `false` means the API never sends telemetry, whatever the admin switches say, and no first-login notice is shown. Use it for air-gapped and privacy-sensitive clusters. From v0.4.0, a new install with a destination in effect sends basic and extended reports by default, after the first-login notice; see [telemetry in the installation guide](../installation/#telemetry). |
 | `api.telemetry.endpoint` | string | *(empty)* | Where reports go. Empty means the project's default provider, `https://telemetry.gameplane.net/ingest`. Set a URL such as `https://telemetry.example.com/ingest` to send reports to your own receiver instead; it replaces the default and disables the bundled receiver auto-wiring. The URL must be `https://`; an `http://` endpoint fails the chart render. |
 | `api.telemetry.authSecretRef.name` | string | `""` | Secret (key `token`) whose value the API sends verbatim as the `Authorization` header. The bundled receiver requires it, and it is recommended whenever the receiver is enabled. |
 | `api.telemetry.interval` | duration | `24h` | Spacing between reports. The chart marks this value as testing only; leave it at the default. |
-| `serviceMonitors.enabled` | boolean | `false` | Create Prometheus Operator ServiceMonitor resources for scraping Gameplane metrics. Requires Prometheus Operator to be installed in your cluster. |
 
 ## Storage and modules
 
@@ -181,16 +177,13 @@ Configure persistent volumes and local module sources.
 | `operator.localModules.existingClaim` | string | *(empty)* | PersistentVolumeClaim for local module bundles (homebrew/homelab pattern: drop module directories on disk and they appear in the catalog). Provide exactly one of `existingClaim` or `hostPath`. |
 | `operator.localModules.hostPath` | string | *(empty)* | Host path for local module bundles (node-local storage). Use only on single-node clusters; requires `nodeSelector` to pin the operator to that node. |
 
-## File transfer and SFTP
+## File transfer
 
-Configure the upload limit for the Files tab and the optional SFTP endpoint. This section ships in v0.5.0.
+Configure the upload limit for the Files tab and SFTP.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `files.maxUploadSize` | quantity | `20Gi` | *(v0.5.0 and later)* Largest single file one upload can send, through SFTP and the dashboard. Accepts Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. |
-| `sftp.enabled` | boolean | `false` | *(v0.5.0 and later)* Run the SFTP endpoint for game server files. Off by default. Every login and file operation is authorised by the API as the signed-in user. |
-| `sftp.serviceType` | enum | `ClusterIP` | *(v0.5.0 and later)* Service type for the SFTP endpoint: `ClusterIP`, `NodePort` or `LoadBalancer`. Use `LoadBalancer` or `NodePort` to accept SFTP from outside the cluster. |
-| `sftp.publicAddress` | string | `""` | *(v0.5.0 and later)* Address shown to users in the SFTP profile, as a host or `host:port`. Empty means unknown. |
 
 ## Theme marketplace
 
@@ -238,30 +231,6 @@ These network capture values are available since v0.3.0.
 | `capture.defaultMaxSizeBytes` | integer | `943718400` | Default maximum capture size (900 MiB), kept under the 1 GiB `emptyDir` limit backing the capture volume. Captures stop automatically at the limit. |
 </DocsCallout>
 
-## Advanced: MCP and telemetry
-
-Configure optional integrations.
-
-| Key | Type | Default | Description |
-|---|---|---|---|
-| `mcpServer.enabled` | boolean | `false` | Deploy a read-only Model Context Protocol (MCP) server for AI assistant integrations. It reads 7 Gameplane CRDs (not `Cluster`, nor `NetworkCapture`, the ninth CRD added in v0.3.0), plus Pods, Events and pod logs. Read-only, stdio JSON-RPC only (no network port). See `mcp-server/README.md`. |
-| `api.telemetry.receiver.enabled` | boolean | `false` | Deploy the bundled telemetry receiver (telemetry-receiver image). When enabled and `endpoint` is unset, the API auto-wires to it, so reports stay in your cluster. Admin switches in the dashboard control whether anything is sent. |
-| `api.telemetry.receiver.persistence.enabled` | boolean | `true` | Keep the receiver's aggregates in a PVC at `/data` (`persistence.size`, default `1Gi`). With `false` an emptyDir is used and everything is lost on restart. While on, `receiver.replicas` must stay `1`. |
-| `api.telemetry.receiver.dashboard.tokenSecretRef.name` | string | *(empty)* | Secret holding the receiver's dashboard token (key `token`, at least 32 characters). Setting it starts the private dashboard listener on port 8081; reach it with `kubectl port-forward`. |
-| `api.telemetry.receiver.pepperSecretRef.name` | string | *(empty)* | Optional Secret (key `pepper`) with the HMAC pepper for install IDs. Empty means the receiver generates and stores one. |
-| `api.telemetry.receiver.publicSummary.enabled` | boolean | `false` | Serve five public aggregate counters on `GET /v1/summary`. |
-| `api.telemetry.receiver.retentionDays` | integer | `730` | Daily aggregate retention (minimum `365`). |
-| `api.telemetry.receiver.activityExpiryDays` | integer | `90` | Per-install activity record expiry (minimum `31`). |
-| `api.telemetry.receiver.ingestPow.enabled` | boolean | `false` | Require proof-of-work on report ingestion (tuned by `targetPerMinute` `60`, `minBits` `0`, `maxBits` `22`; `maxBits` at most `26`). Meant for a public provider. |
-| `api.telemetry.receiver.ingestPow.targetPerMinute` | integer | `60` | Challenges a minute the difficulty stays at `minBits` before it rises with the request rate. |
-| `api.telemetry.receiver.ingestPow.minBits` | integer | `0` | Lowest difficulty in bits. |
-| `api.telemetry.receiver.ingestPow.maxBits` | integer | `22` | Highest difficulty in bits; the chart refuses values above `26`. |
-| `api.telemetry.receiver.ingestSourceDailyLimit` | integer | `20` | Accepted reports per source address per UTC day. `0` means unlimited. |
-| `api.telemetry.receiver.trustedProxyCIDRs` | list | `[]` | CIDRs whose `X-Forwarded-For` header is trusted when the receiver picks the report's source address. |
-| `api.telemetry.receiver.dashboard.ingressFrom` | list | `[]` | Extra NetworkPolicy peers allowed to reach the receiver's dashboard port `8081`. Port-forward works without any entry. |
-
-To run a receiver for other installs, see [Run a telemetry provider on Kubernetes](../telemetry-provider-kubernetes/).
-
 ## Backups
 
 Safety backup taken before a restore overwrites a server's data.
@@ -271,27 +240,71 @@ Safety backup taken before a restore overwrites a server's data.
 | `backups.preRestoreRecoveryPoint.enabled` | boolean | `true` | *(v0.6.0 and later)* Take a restic snapshot of the server's current data (tag `gameplane-pre-restore`) and start the restore only once it succeeded. Restic restores store the snapshot in the backup's repository. Upload restores use the server's own repository (`backupPolicy.repoRef`), else the namespace's backup destination, and run without one when there is neither. The repository credentials must allow writing. `false` restores straight over the data. |
 | `backups.preRestoreRecoveryPoint.keepDays` | integer | `7` | *(v0.6.0 and later)* Days a recovery point is kept before Gameplane forgets it, from `0` to `3650`. `0` keeps every recovery point until you remove it yourself. |
 
-## DNS record managers
+## Add-on charts
 
-The optional DNS layer publishes game server records to your DNS providers. It is off by default: with `dns.enabled: false` the chart renders nothing for DNS. See [DNS records](../dns-records/) for setup. The chart requires `operator.enabled`, at least one enabled manager, and `argoCD.enabled: false`.
+These are settings of the [add-on charts](../addons/), not of the main chart. Put them in the values file of that add-on. `helm show values oci://ghcr.io/gameplanepanel/charts/<chart> --version <version>` prints every setting. In v0.6.4 and earlier they belong to the main chart, under the prefixes listed in [Upgrading to the split charts](../split-charts/).
+
+### gameplane-dns
+
+Publishes game server records to your DNS providers. At least one manager must be on. See [DNS records](../dns-records/) for setup.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `dns.enabled` | boolean | `false` | *(v0.6.0 and later)* Turns the DNS layer on: a hub plus one Deployment per enabled manager, talking over HTTPS with mutual TLS generated by the chart. |
-| `dns.clusterID` | string | *(empty)* | Stable cluster identity written into every ownership marker. Empty uses `gateway.clusterID`, then the `kube-system` UID read from the live cluster. An offline render (`helm template`, Argo CD) with neither must set it. The identity in use is stored in the ConfigMap `gameplane-dns-identity`; a different explicit value later is refused. |
-| `dns.managers.cloudflare.enabled` | boolean | `false` | Cloudflare manager. |
-| `dns.managers.ovh.enabled` | boolean | `false` | OVH manager. |
-| `dns.managers.hetzner.enabled` | boolean | `false` | Hetzner manager. |
-| `dns.managers.rfc2136.enabled` | boolean | `false` | RFC 2136 dynamic-update manager (BIND, PowerDNS, Knot and others). |
-| `dns.managers.rfc2136.ports` | list | `[53]` | Egress ports (TCP and UDP) to the dynamic-update server named in a zone's credentials, when network policies are on. |
-| `dns.managers.zone.enabled` | boolean | `false` | Zone manager: a hidden primary that serves hosted zones to your secondary DNS servers. |
-| `dns.managers.zone.serviceType` | enum | `LoadBalancer` | `LoadBalancer` or `NodePort` for the zone manager's public Service on port 53 (TCP and UDP). The secondaries are outside the cluster. |
-| `dns.managers.zone.loadBalancerIP` | string | *(empty)* | Requested external IP for the zone manager's `LoadBalancer`, when the cloud supports it. |
-| `dns.managers.zone.nodePort` | integer | `null` | Fixed node port from 30000 to 32767 for the `NodePort` type, used for TCP and UDP. `null` lets Kubernetes choose. |
-| `dns.hub.image`, `dns.image` | object | `{repository: "", tag: ""}` | Repository and tag of the hub and manager images. Empty means `dns-hub` and `dns-manager` from `image.registry`, at the chart's image tag. |
-| `dns.hub.resources`, `dns.managers.<name>.resources` | object | none | Kubernetes resources blocks for the hub and each manager. |
-| `dns.panelSubjects` | list | `[]` | For remote operator-only installs (`api.enabled=false`): the subjects of the central panel's kubeconfig for this cluster. They get what the API needs to manage zones here. Empty grants nothing, and zones on this cluster cannot be managed from the panel. |
-| `dns.nodeSelector`, `dns.tolerations`, `dns.affinity`, `dns.topologySpreadConstraints`, `dns.priorityClassName` | mixed | `{}`, `[]`, `{}`, `[]`, `""` | Placement of the hub and every manager. |
+| `clusterID` | string | *(empty)* | Stable cluster identity written into every ownership marker. Empty uses `gateway.clusterID`, then the `kube-system` UID read from the live cluster. An offline render (`helm template`, Argo CD) with neither must set it. The identity in use is stored in the ConfigMap `gameplane-dns-identity`; a different explicit value later is refused. |
+| `managers.cloudflare.enabled` | boolean | `false` | Cloudflare manager. |
+| `managers.ovh.enabled` | boolean | `false` | OVH manager. |
+| `managers.hetzner.enabled` | boolean | `false` | Hetzner manager. |
+| `managers.rfc2136.enabled` | boolean | `false` | RFC 2136 dynamic-update manager (BIND, PowerDNS, Knot and others). |
+| `managers.rfc2136.ports` | list | `[53]` | Egress ports (TCP and UDP) to the dynamic-update server named in a zone's credentials, when network policies are on. |
+| `managers.zone.enabled` | boolean | `false` | Zone manager: a hidden primary that serves hosted zones to your secondary DNS servers. |
+| `managers.zone.serviceType` | enum | `LoadBalancer` | `LoadBalancer` or `NodePort` for the zone manager's public Service on port 53 (TCP and UDP). The secondaries are outside the cluster. |
+| `managers.zone.loadBalancerIP` | string | *(empty)* | Requested external IP for the zone manager's `LoadBalancer`, when the cloud supports it. |
+| `managers.zone.nodePort` | integer | `null` | Fixed node port from 30000 to 32767 for the `NodePort` type, used for TCP and UDP. `null` lets Kubernetes choose. |
+| `hub.image`, `managerImage` | object | `{repository: "", tag: ""}` | Repository and tag of the hub and manager images. Empty means `dns-hub` and `dns-manager` from `image.registry`, at the chart's image tag. |
+| `hub.resources`, `managers.<name>.resources` | object | none | Kubernetes resources blocks for the hub and each manager. |
+| `panelSubjects` | list | `[]` | For remote operator-only installs (`api.enabled=false`): the subjects of the central panel's kubeconfig for this cluster. They get what the API needs to manage zones here. Empty grants nothing, and zones on this cluster cannot be managed from the panel. |
+| `nodeSelector`, `tolerations`, `affinity`, `topologySpreadConstraints`, `priorityClassName` | mixed | `{}`, `[]`, `{}`, `[]`, `""` | Placement of the hub and every manager. |
+
+### gameplane-sftp
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `serviceType` | enum | `ClusterIP` | *(v0.5.0 and later)* Service type for the SFTP endpoint: `ClusterIP`, `NodePort` or `LoadBalancer`. Use `LoadBalancer` or `NodePort` to accept SFTP from outside the cluster. |
+| `publicAddress` | string | `""` | *(v0.5.0 and later)* Address shown to users in the SFTP profile, as a host or `host:port`. Empty means unknown. |
+
+### gameplane-audit-syslog-bridge
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `syslog.addr` | string | *(empty — required)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
+| `syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
+
+### gameplane-telemetry-receiver
+
+To run a receiver for other installs, see [Run a telemetry provider on Kubernetes](../telemetry-provider-kubernetes/).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `persistence.enabled` | boolean | `true` | Keep the receiver's aggregates in a PVC at `/data` (`persistence.size`, default `1Gi`). With `false` an emptyDir is used and everything is lost on restart. While on, `replicas` must stay `1`. |
+| `dashboard.tokenSecretRef.name` | string | *(empty)* | Secret holding the receiver's dashboard token (key `token`, at least 32 characters). Setting it starts the private dashboard listener on port 8081; reach it with `kubectl port-forward`. |
+| `pepperSecretRef.name` | string | *(empty)* | Optional Secret (key `pepper`) with the HMAC pepper for install IDs. Empty means the receiver generates and stores one. |
+| `publicSummary.enabled` | boolean | `false` | Serve five public aggregate counters on `GET /v1/summary`. |
+| `retentionDays` | integer | `730` | Daily aggregate retention (minimum `365`). |
+| `activityExpiryDays` | integer | `90` | Per-install activity record expiry (minimum `31`). |
+| `ingestPow.enabled` | boolean | `false` | Require proof-of-work on report ingestion (tuned by `targetPerMinute` `60`, `minBits` `0`, `maxBits` `22`; `maxBits` at most `26`). Meant for a public provider. |
+| `ingestPow.targetPerMinute` | integer | `60` | Challenges a minute the difficulty stays at `minBits` before it rises with the request rate. |
+| `ingestPow.minBits` | integer | `0` | Lowest difficulty in bits. |
+| `ingestPow.maxBits` | integer | `22` | Highest difficulty in bits; the chart refuses values above `26`. |
+| `ingestSourceDailyLimit` | integer | `20` | Accepted reports per source address per UTC day. `0` means unlimited. |
+| `trustedProxyCIDRs` | list | `[]` | CIDRs whose `X-Forwarded-For` header is trusted when the receiver picks the report's source address. |
+| `dashboard.ingressFrom` | list | `[]` | Extra NetworkPolicy peers allowed to reach the receiver's dashboard port `8081`. Port-forward works without any entry. |
+
+### gameplane-monitoring
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `serviceMonitors.enabled`, `rules.enabled`, `dashboards.enabled` | boolean | `true` | Prometheus Operator monitors, alert rules and Grafana dashboards. |
+| `serviceMonitors.scrapeNamespaceSelector` | object | `{}` | Where your Prometheus runs. Required while the main chart's network policies are on. |
 
 ## Example: minimal production install
 

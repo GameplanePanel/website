@@ -232,7 +232,7 @@ Every service Gameplane uses must be available locally. If not already running, 
 - **DNS** for `ingress.host` and your internal registry
 - **Database** (SQLite is bundled and runs in-cluster; PostgreSQL is experimental)
 - **Backup repository** (S3-compatible, NFS, or local Restic-backed storage)
-- **Observability** (Prometheus, Grafana, Loki if using `serviceMonitors.enabled`)
+- **Observability** (Prometheus, Grafana, Loki if you install the add-on `gameplane-monitoring`)
 - **OIDC provider** (Keycloak, Authentik, etc., if using identity federation)
 - **Network egress rules** (allow game pods to reach game-specific registries if modules need external pulls)
 
@@ -341,7 +341,7 @@ api:
     enabled: false
 ```
 
-With `api.telemetry.enabled=false` no first-login notice is shown and Admin Settings > Telemetry shows both switches as unavailable. To keep usage figures inside the cluster instead, leave telemetry enabled and set `api.telemetry.receiver.enabled=true` (the bundled receiver, mirrored as `telemetry-receiver` in the image list above), or point `api.telemetry.endpoint` at an internal receiver. See [Platform settings, telemetry, and build info](../platform-settings-telemetry/) and the [data-handling statement](https://gameplane.net/telemetry/).
+With `api.telemetry.enabled=false` no first-login notice is shown and Admin Settings > Telemetry shows both switches as unavailable. To keep usage figures inside the cluster instead, leave telemetry enabled and install the [add-on](../addons/) `gameplane-telemetry-receiver` (its image is mirrored as `telemetry-receiver` in the image list above), or point `api.telemetry.endpoint` at an internal receiver. See [Platform settings, telemetry, and build info](../platform-settings-telemetry/) and the [data-handling statement](https://gameplane.net/telemetry/).
 
 ### Test with egress fully blocked
 

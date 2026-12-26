@@ -223,6 +223,10 @@ helm install gameplane charts/gameplane -n gameplane-system --create-namespace -
 The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are part of v0.3.0.
 </DocsCallout>
 
+## Upgrading past 0.6.4
+
+- **Breaking: optional features are add-on charts.** DNS, SFTP, the MCP server, the syslog bridge, the telemetry receiver, monitoring and node diagnostics leave the main chart. An upgrade that still has one of their settings on stops before it changes anything. Follow [Upgrading to the split charts](../split-charts/), above all with Argo CD.
+
 ## Upgrading to 0.6.4
 
 - **Game servers restart once.** The agent sidecar in every game pod changes, so running game servers restart once after the operator upgrade. Upgrade when players can be disconnected.

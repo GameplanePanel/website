@@ -12,19 +12,29 @@ covers: ["Prometheus metrics", "Alert rules", "Grafana dashboards", "Observabili
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 
-Gameplane exports Prometheus metrics from the operator, API, and agent sidecars. Recommended alert rules and Grafana dashboards are bundled with the Helm chart but disabled by default.
+Gameplane exports Prometheus metrics from the operator, API, and agent sidecars. Monitors, alert rules and Grafana dashboards come with the [add-on chart](../addons/) `gameplane-monitoring`.
 
 ## Enable observability
 
-To start collecting metrics, enable the serviceMonitor integration in your Helm values:
+Install the monitoring add-on next to Gameplane. The cluster needs the Prometheus Operator:
 
-```yaml
-serviceMonitors:
-  enabled: true
-  labels: {}  # labels for Prometheus selector matching
+```sh
+helm install gameplane-monitoring oci://ghcr.io/gameplanepanel/charts/gameplane-monitoring \
+  --version <version> --namespace gameplane-system -f monitoring-values.yaml
 ```
 
-This creates ServiceMonitors for the operator and API, plus PodMonitors for agent sidecars and relay tunnel pods. Agent metrics are plain HTTP on port `9090`; tunnel metrics share the health listener on `8091`. Neither uses the mTLS control port `8090`. The telemetry receiver gets a ServiceMonitor only when its dashboard token is configured. Its `/metrics` moved to the dashboard port `8081` in v0.4.0 and requires `Authorization: Bearer` with the dashboard token.
+```yaml
+# monitoring-values.yaml
+serviceMonitors:
+  labels: {}  # labels for Prometheus selector matching
+  # Where your Prometheus runs. Required while the main chart's network policies are on.
+  scrapeNamespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: monitoring}
+```
+
+Monitors, alert rules and dashboards are all on. Turn one off with `serviceMonitors.enabled`, `rules.enabled` or `dashboards.enabled` set to `false`. After you change `operator.gameNamespaces` in the main chart, run `helm upgrade` on this chart too: it reads the list only when it is installed or upgraded.
+
+This creates ServiceMonitors for the operator and API, plus PodMonitors for agent sidecars and relay tunnel pods. Agent metrics are plain HTTP on port `9090`; tunnel metrics share the health listener on `8091`. Neither uses the mTLS control port `8090`. The monitors and alerts of the DNS, SFTP and telemetry receiver add-ons are settings of those charts, `serviceMonitor` and `prometheusRule`. The receiver's monitor also needs its dashboard token. Its `/metrics` moved to the dashboard port `8081` in v0.4.0 and requires `Authorization: Bearer` with the dashboard token.
 
 The diagram below shows how each metrics endpoint reaches Prometheus, the alert rules, and the Grafana dashboards.
 
@@ -105,11 +115,10 @@ Relay health is exported from each tunnel pod (`gameplane_tunnel_ready`, `gamepl
 
 ## Alert rules
 
-Enable PrometheusRules in Helm values to activate recommended alerts. The rules ship only when the operator is enabled:
+The add-on installs the recommended alerts. Give them the labels your Prometheus selects rules by:
 
 ```yaml
-prometheusRules:
-  enabled: true
+rules:
   labels: {}  # labels for Prometheus rule selector matching
 ```
 
@@ -146,18 +155,17 @@ Container pressure rules (**GameplaneCPUThrottled**, **GameplaneMemoryPressure**
 Rules use only the operator's own metrics (`controller_runtime_*`, `workqueue_*`, and `gameplane_*` gauges) with no install-specific job names or relabel assumptions. They are portable across Prometheus setups.
 </DocsCallout>
 
-**From the next release** the chart ships 19 more alerts, such as API down, stale backup schedules, failed restores, full disks and `GameplaneAuditDeliveryFailed`. If `prometheusRules.enabled` is already on, they can start firing after the upgrade; each one is explained in Gameplane's [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#alerts).
+**From the next release** the add-on ships 19 more alerts, such as API down, stale backup schedules, failed restores, full disks and `GameplaneAuditDeliveryFailed`. If you had alert rules on before, they can start firing after the upgrade; each one is explained in Gameplane's [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#alerts).
 
 ## Grafana dashboards
 
-**From the next release** the chart also ships Overview, API, Game Servers and Backups dashboards next to the operator and Workloads dashboards.
+**From the next release** the add-on also ships Overview, API, Game Servers and Backups dashboards next to the operator and Workloads dashboards.
 
 
-A pre-built operator dashboard is bundled as a ConfigMap. Enable auto-import via Helm:
+A pre-built operator dashboard is bundled as a ConfigMap. A Grafana sidecar imports it by its label:
 
 ```yaml
-grafanaDashboards:
-  enabled: true
+dashboards:
   labels:
     grafana_dashboard: "1"  # default label; override if your Grafana sidecar differs
 ```
@@ -170,8 +178,8 @@ The dashboard visualizes:
 - System resource usage across the control plane
 - Relay readiness and known state, supported game measurements, container pressure, restarts and Pending Pods (Workloads dashboard, v0.4.0)
 
-<DocsCallout icon="shield-alert" title="ServiceMonitors, PrometheusRules, and Grafana dashboards are disabled by default">
-You must explicitly enable these in your Helm values to activate metrics collection, alert rules, and dashboard imports. This prevents unexpected Prometheus and Grafana dependencies in disconnected or minimal clusters.
+<DocsCallout icon="shield-alert" title="Nothing is monitored without the add-on">
+Install `gameplane-monitoring` to get metrics collection, alert rules and dashboard imports. This prevents unexpected Prometheus and Grafana dependencies in disconnected or minimal clusters.
 </DocsCallout>
 
 ## Custom observability

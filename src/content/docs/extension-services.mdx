@@ -49,7 +49,7 @@ Each extension solves a narrow integration problem without becoming a mutation b
 
 A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit webhook sink and forwards whatever JSON body it receives as the syslog message (surrounding whitespace trimmed, control characters turned into spaces), so it works with any JSON webhook source, not just Gameplane's audit events.
 
-**Enable:** `api.audit.webhook.syslogBridge.enabled=true`
+**Install:** the [add-on chart](../addons/) `gameplane-audit-syslog-bridge`, with `syslog.addr` set
 
 **Transport recommendations:**
 - **TCP (default)** — recommended for audit trails; surfaces a dead collector as a `502` (→ API `failed`). UDP has no delivery confirmation and caps message size.
@@ -62,9 +62,9 @@ A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit web
 
 The collection endpoint for Gameplane's anonymous daily usage reports. There are two tiers, each with its own toggle in **Admin Settings → Telemetry**: the basic tier (`version`, `servers`, `templates`) and an extended tier (v0.4.0) that adds fields such as a random install ID, the Kubernetes minor version and feature flags. A new install with a telemetry destination shares both tiers by default after the first administrator sees a notice on sign-in, and nothing is sent before that notice. Upgraded installs keep their saved choices, and the extended tier stays off until an admin turns it on. Set `api.telemetry.enabled=false` for a hard off. The data-handling statement is at https://gameplane.net/telemetry/.
 
-**Enable:** `api.telemetry.receiver.enabled=true`
+**Install:** the add-on chart `gameplane-telemetry-receiver`
 
-**Persistence and dashboard (v0.4.0):** `api.telemetry.receiver.persistence.enabled` (default `true`, 1Gi) keeps daily aggregates for 24 months and activity records for 90 days in SQLite on a PVC, with a single replica. The dashboard is served on `:8081` and needs `api.telemetry.receiver.dashboard.tokenSecretRef`; that token must be at least 32 characters.
+**Persistence and dashboard (v0.4.0):** `persistence.enabled` (default `true`, 1Gi) keeps daily aggregates for 24 months and activity records for 90 days in SQLite on a PVC, with a single replica. The dashboard is served on `:8081` and needs `dashboard.tokenSecretRef`; that token must be at least 32 characters.
 
 **Endpoints:**
 - `/ingest` — `POST` to ingest a report; requires auth token if `AUTH_TOKEN` is set.
@@ -83,7 +83,7 @@ A strictly **read-only** [Model Context Protocol](https://modelcontextprotocol.i
 2. **RBAC** — the ClusterRole grants only `get`/`list`/`watch` verbs; there is no `create`/`update`/`patch`/`delete` in it. This is the authoritative backstop.
 3. **MCP annotations** — every registered tool carries `readOnlyHint: true` for visibility to MCP clients.
 
-**Enable:** `mcpServer.enabled=true`
+**Install:** the add-on chart `gameplane-mcp-server`
 
 **Transport:**
 - Runs as a Deployment with no Service (no network port to expose).
@@ -160,7 +160,7 @@ Each extension:
 - **Independent Go module** — its own `go.mod`, `go.sum`, and coverage gate (e.g., `audit-syslog-bridge/.testcoverage.yml`).
 - **Tests** — run in CI; coverage minimum (typically 70%–90%).
 - **Container image** — built and published in the same release pipeline as core components; tagged with the version.
-- **Chart opt-in** — a Helm boolean flag (e.g., `mcpServer.enabled`, `api.telemetry.receiver.enabled`) that gates whether the component is deployed.
+- **Own chart:** an add-on chart `charts/gameplane-<name>/` that is installed next to the main chart.
 - **Health & metrics** — `/healthz` endpoint for readiness probes; Prometheus `/metrics` export where applicable.
 - **Bounded I/O** — timeouts, connection pooling, and retry limits to prevent wedging on a slow downstream.
 - **Secret-safe logs** — structured logging that never spills tokens, credentials, or API keys.
@@ -169,36 +169,21 @@ Each extension:
 
 - Every extension release is synchronized with the main Gameplane version — e.g., extension features in `v0.3.0` land in the same tag.
 - CI gates each extension's tests and coverage; a failed test or coverage miss blocks the release.
-- Chart values and templates for the extension (enable toggles, env vars, resource requests/limits) ship in the same Helm chart release.
+- Chart values and templates for the extension (env vars, resource requests/limits) ship in its add-on chart, released at the same version as the main chart.
 
 ### Enable an extension in your cluster
 
-Update your Helm values and upgrade:
+Install its chart next to Gameplane, at the same version:
 
-```yaml
-# values.yaml
-api:
-  audit:
-    webhook:
-      syslogBridge:
-        enabled: true
-        address: syslog.example:514
-        network: tcp  # or 'udp'
-        tls: false
-  telemetry:
-    receiver:
-      enabled: true
-mcpServer:
-  enabled: true
-  replicas: 1
-  resources:
-    requests: { cpu: 50m, memory: 32Mi }
-    limits:   { cpu: 200m, memory: 128Mi }
+```sh
+helm install gameplane-audit-syslog-bridge oci://ghcr.io/gameplanepanel/charts/gameplane-audit-syslog-bridge \
+  --version <version> --namespace gameplane-system \
+  --set syslog.addr=syslog.example:514
+helm install gameplane-mcp-server oci://ghcr.io/gameplanepanel/charts/gameplane-mcp-server \
+  --version <version> --namespace gameplane-system
 ```
 
-```bash
-helm upgrade --install gameplane oci://... -f values.yaml -n gameplane-system
-```
+[Add-ons](../addons/) lists all seven charts and what each one needs.
 
 ---
 

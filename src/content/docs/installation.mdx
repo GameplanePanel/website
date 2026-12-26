@@ -60,7 +60,7 @@ Plan namespaces, ingress topology, and DNS before install:
 - **Games namespace**: game servers run in `gameplane-games` (configurable via `gamesNamespace`)
 - **Ingress hostname**: reserve a DNS name for the dashboard (e.g., `gameplane.your-domain.test`)
 - **External API address** (optional): if you plan cluster operations (joining nodes, downloading kubeconfig) from outside the cluster, provide the external Kubernetes API address (e.g., `1.2.3.4:6443` or `https://k8s.example.com:6443`)
-- **DNS records** (optional): with the DNS layer on (`dns.enabled`), Gameplane publishes the address and SRV records of your game servers at a DNS provider zone you connect, or hosts a zone for your own secondary DNS servers. Off by default; see [DNS records](../dns-records/) for the zones, credentials and chart values
+- **DNS records** (optional): with the [DNS add-on](../addons/) installed, Gameplane publishes the address and SRV records of your game servers at a DNS provider zone you connect, or hosts a zone for your own secondary DNS servers. Off by default; see [DNS records](../dns-records/) for the zones, credentials and chart values
 
 ### Node and pod capacity
 
@@ -204,13 +204,13 @@ The chart is OCI-packaged — no `helm repo add` is needed. The `appVersion` fie
 
 Each release also publishes the CRDs alone as the OCI chart `oci://ghcr.io/gameplanepanel/charts/gameplane-crds`, at the same version. Argo CD installs can point their CRD Application at this chart; see [One owner for each resource](https://github.com/GameplanePanel/Gameplane/blob/master/docs/argocd.md#one-owner-for-each-resource). Existing installs need no change. From v0.5.0, the `gameplane` chart no longer bundles the CRD subchart: the `crds.autoApply` hook installs the CRDs on every install and upgrade, and with `crds.autoApply.enabled=false` you install the CRDs first from the `gameplane-crds` chart ([Helm CRD caveat](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#helm-crd-caveat)).
 
-The flowchart below shows which resources a default chart install renders, and which ones are opt-in.
+The flowchart below shows which resources a default chart install renders, and which ones come with an [add-on chart](../addons/).
 
 ```mermaid
 flowchart TD
   release["helm install or upgrade gameplane"] --> opq{"operator.enabled"}
   release --> apiq{"api.enabled"}
-  release --> monq{"serviceMonitors, prometheusRules or grafanaDashboards"}
+  addons["helm install of an add-on chart"] --> mon["gameplane-monitoring: ServiceMonitor, PodMonitor, PrometheusRule and dashboards"]
   opq -- "true (default)" --> crds["gameplane-crds subchart (Helm crds/ phase)"]
   opq -- "true (default)" --> op["Operator Deployment, RBAC and NetworkPolicies"]
   opq -- "true (default)" --> vap["Admission policies and default ModuleSource"]
@@ -218,9 +218,9 @@ flowchart TD
   apiq -- "web.enabled (default)" --> web["Web dashboard"]
   apiq -- "ingress.enabled" --> ing["Ingress"]
   release -- "not api.standalone and crds.autoApply.enabled" --> hook["CRD apply hook Job"]
-  apiq -- "api.telemetry.receiver.enabled and empty endpoint" --> tr["Telemetry receiver"]
-  apiq -- "syslogBridge.enabled and empty webhook URL" --> asb["Audit syslog bridge"]
-  monq -- "opt-in" --> mon["ServiceMonitor, PodMonitor, PrometheusRule and dashboard ConfigMap"]
+  addons --> tr["gameplane-telemetry-receiver, used when the endpoint is empty"]
+  addons --> asb["gameplane-audit-syslog-bridge, used when the webhook URL is empty"]
+  addons --> more["DNS, SFTP, MCP server, node diagnostics"]
 ```
 
 **Edge channel (latest development, next release):** When an image's inputs change on `master`, CI publishes that component under the rolling `:edge` tag. To try the edge images with a released chart:
@@ -247,8 +247,7 @@ make dev-push REGISTRY="$registry" TAG="$tag"
 
 helm upgrade --install gameplane ./charts/gameplane \
   --namespace gameplane-system --create-namespace \
-  --set-string "image.registry=$registry" --set-string "image.tag=$tag" \
-  --set api.telemetry.receiver.enabled=true
+  --set-string "image.registry=$registry" --set-string "image.tag=$tag"
 kubectl -n gameplane-system rollout status deployment/gameplane-operator --timeout=5m
 kubectl -n gameplane-system rollout status deployment/gameplane-api --timeout=5m
 ```

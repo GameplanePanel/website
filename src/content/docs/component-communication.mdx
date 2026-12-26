@@ -141,9 +141,9 @@ These stay inside the cluster, except player traffic and the last hop to a syslo
     <tr><td>14. Agent to game</td><td>Stays inside the pod on loopback</td><td>Nothing needed</td></tr>
     <tr><td>16, 17, 18. Player traffic</td><td>Whatever the game's own protocol does</td><td>Depends on the game</td></tr>
     <tr><td>21. API to syslog bridge</td><td>Shared token, NetworkPolicy</td><td>Set `api.audit.webhook.url` to your own HTTPS receiver instead</td></tr>
-    <tr><td>21. Bridge to collector</td><td>Nothing by default</td><td>Set `api.audit.webhook.syslogBridge.syslog.tls=true`</td></tr>
+    <tr><td>21. Bridge to collector</td><td>Nothing by default</td><td>Set `syslog.tls=true` in the add-on `gameplane-audit-syslog-bridge`</td></tr>
     <tr><td>22. API to bundled telemetry receiver</td><td>Optional token, NetworkPolicy</td><td>Set `api.telemetry.endpoint` to an HTTPS receiver instead</td></tr>
-    <tr><td>26. Metrics scraping</td><td>NetworkPolicy on game pods. Only the DNS hub serves metrics over HTTPS</td><td>Leave `serviceMonitors.enabled` off if you do not scrape</td></tr>
+    <tr><td>26. Metrics scraping</td><td>NetworkPolicy on game pods. Only the DNS hub serves metrics over HTTPS</td><td>Do not install the add-on `gameplane-monitoring` if you do not scrape</td></tr>
   </tbody>
 </DocsTable>
 
@@ -191,7 +191,7 @@ Only the SFTP subsystem is available: no shell, no command execution, no port fo
 
 | Opened by | SFTP endpoint |
 |---|---|
-| Address | Same cluster: `gameplane-api.<namespace>.svc` port 80. Remote cluster: `sftp.apiURL` |
+| Address | Same cluster: `gameplane-api.<namespace>.svc` port 80. Remote cluster: `apiURL` of the add-on `gameplane-sftp` |
 | Encryption | None in the same cluster. HTTPS is required for a remote panel |
 | Authentication | Service token (`gpsftps_…`) to log users in, then that user's session token. Both are sent as `Authorization: Bearer` |
 
@@ -440,7 +440,7 @@ Only the manager reads the provider credentials, from the Kubernetes API over HT
 
 | | API to bridge | Bridge to collector |
 |---|---|---|
-| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `syslogBridge.syslog.addr` |
+| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `syslog.addr` of the add-on |
 | Encryption | None | None by default, TLS 1.2 or newer with `syslog.tls=true` |
 | Authentication | Shared token in the `Authorization` header | The collector's certificate, when TLS is on |
 | Format | `POST /` with one JSON audit event, up to 64 KiB | RFC 5424 over TCP (length-prefixed) or UDP |
@@ -491,7 +491,7 @@ restic can talk to S3, Backblaze B2, a REST server, SFTP, Swift, Azure and Googl
 
 ### 26. Prometheus to the metrics ports
 
-| Opened by | Your Prometheus, when `serviceMonitors.enabled=true` |
+| Opened by | Your Prometheus, with the add-on `gameplane-monitoring` |
 |---|---|
 | Encryption | None, except the DNS hub |
 | Authentication | None, except the telemetry receiver, which needs its dashboard token |
