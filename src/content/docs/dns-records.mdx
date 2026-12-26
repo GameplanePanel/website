@@ -319,7 +319,7 @@ These cases publish nothing, and the server shows the reason:
 
 ### Public mappings
 
-Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port.
+Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove a mapping.
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1
