@@ -192,7 +192,7 @@ A platform-wide rebuild must follow this sequence:
 ### 1. Prepare the target Kubernetes cluster
 
 - **Ensure the target cluster meets the same specifications as the original:** Kubernetes 1.30+, nodes with sufficient capacity for the operator, API, and game workloads, storage backend provisioned, and network connectivity to backup destinations.
-- **Provision storage:** Persistent volumes for API state (if using SQLite), and test access to backup repositories (S3, SFTP, local restic backend).
+- **Provision storage:** Persistent volumes for API state (if using SQLite), and test access to backup repositories (S3, SFTP, REST).
 - **Set up edge infrastructure:** DNS, TLS certificates, load balancer pools, and any relay services (if using frp/Tailscale for NAT traversal).
 - **Configure monitoring and audit sinks:** Provision the destination for syslog, webhook, or S3 audit events and Prometheus scrape targets.
 
@@ -212,7 +212,7 @@ A platform-wide rebuild must follow this sequence:
 - **Verify the operator and API are running:**
 
   ```bash
-  kubectl -n gameplane-system get deploy -l app.kubernetes.io/name=gameplane
+  kubectl -n gameplane-system get deploy -l app.kubernetes.io/instance=gameplane
   kubectl -n gameplane-system logs -f deploy/gameplane-operator
   ```
 
@@ -241,7 +241,7 @@ A platform-wide rebuild must follow this sequence:
   kubectl apply -f /path/to/secrets-backup.yaml
   ```
 
-  Ensure Secrets are created in the correct namespaces (`gameplane-system` for platform Secrets, `gameplane` for game-related Secrets).
+  Ensure Secrets are created in the correct namespaces (`gameplane-system` for platform Secrets, `gameplane-games` for game-related Secrets).
 
 - **Verify the API is healthy** and can authenticate users (once the [access checks](#check-access-before-opening-the-panel) are done, if the database was restored):
 
@@ -258,7 +258,7 @@ A platform-wide rebuild must follow this sequence:
   kubectl apply -f /path/to/crds-backup.yaml
   ```
 
-- **Import backed-up GameTemplates and Clusters** (do not yet create or restore GameServers):
+- **Import GameTemplates that no Module creates, and Clusters**, if you exported them separately (do not yet create or restore GameServers):
 
   ```bash
   kubectl apply -f /path/to/gametemplates-backup.yaml
@@ -419,7 +419,7 @@ None of these covers the loss of a storage system, a particular game's save form
 
 - [Backups & Recovery](../backups-recovery/) — create and restore game world snapshots
 - [Download and upload backups](../backup-archives/) — download a backup as an archive and restore a server from an uploaded file
-- [Backup Destinations](../backup-destinations/) — configure S3, GCS, SFTP, and local restic repositories
+- [Backup Destinations](../backup-destinations/) — configure S3, B2, Azure, SFTP and REST restic repositories
 - [Credential Rotation](../credential-rotation/) — rotate certificates, keys, and platform credentials
 - [Database Configuration & Lifecycle](../database-configuration/) — configure SQLite or PostgreSQL for the API
 - [High Availability](../high-availability/) — replicate the control plane and database for production resilience

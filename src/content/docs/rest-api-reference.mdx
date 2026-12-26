@@ -52,10 +52,10 @@ Trigger server lifecycle operations, manage platform configuration, and audit ac
 | `/servers/{name}:restart` | POST | `servers:write` | Request an audited graceful restart. |
 | `/servers/{name}:start` | POST | `servers:write` | Resume a suspended server. |
 | `/servers/{name}:stop` | POST | `servers:write` | Suspend a running server. |
-| `/servers/{name}:wake` | POST | `servers:write` | Wake a sleeping server (requires wake-on-connect enabled). |
+| `/servers/{name}:wake` | POST | `servers:write` | Wake a server that idle auto-sleep put to sleep. |
 | `/servers/{name}:clone` | POST | `servers:write` | Create a copy of a server's template and config. |
-| `/servers/{name}:wipe-data` | POST | `servers:write` | Erase a server's game data (requires name confirmation). |
-| `/servers/{name}/files/*` | GET · POST · DELETE | `servers:write` | Agent-backed file browse and mutation proxy. |
+| `/servers/{name}:wipe-data` | POST | `servers:write` | Erase a server's game data (requires name confirmation; server owner or admin only). |
+| `/servers/{name}/files/*` | GET · POST · PUT · DELETE | `servers:read/write` | Agent-backed file browse and mutation proxy. |
 | `/admin/config` | GET · PUT | `config:read/manage` | Read or update platform configuration. |
 | `/admin/audit` | GET | `audit:read` | Paginate the audit log with optional filters. |
 | `/admin/audit/export` | GET | `audit:read` | Export filtered audit evidence as CSV or JSON. |
@@ -68,7 +68,7 @@ Every request must include:
 
 2. **CSRF Token** — required for mutations (POST, PUT, PATCH, DELETE). Pass via the `X-Gameplane-CSRF` header. The same token must be sent as the X-Gameplane-CSRF header on every mutating request for the life of the session.
 
-3. **Namespace Selector** — passed as `?namespace=<name>` for scoped resources (GameServers, Backups, etc.). Defaults to the user's default namespace if absent. Users can only access namespaces they have been granted permission to.
+3. **Namespace Selector** — passed as `?namespace=<name>` for scoped resources (GameServers, Backups, etc.). Defaults to `gameplane-games` if absent. Users can only access namespaces they have been granted permission to.
 
 4. **Cluster Selector** — passed as `?cluster=<id>` for multi-cluster installs. Defaults to the local (home) cluster. Users can only access clusters they have been granted permission to. Collection reads under `/fleet/*` (v0.3.0) ignore the default and combine every authorized cluster, with optional cluster and namespace filters, returning each item's `{cluster, namespace, name, uid}` target and flagging unavailable or truncated scopes.
 
@@ -86,7 +86,7 @@ The API returns standard HTTP status codes and plain-text error messages:
 - **403 Forbidden** — Insufficient permissions, namespace/cluster out of scope, or CSRF token invalid
 - **404 Not Found** — Resource does not exist
 - **409 Conflict** — Resource conflict (e.g., server name already in use, restore target mismatch)
-- **429 Too Many Requests** — Rate limit exceeded (per-user and per-IP buckets apply to mutations)
+- **429 Too Many Requests** — Rate limit exceeded (per-IP for mutations; per-IP and per-username for login)
 - **5xx Server Error** — Internal server error or Kubernetes API failure
 
 Error responses use `Content-Type: text/plain; charset=utf-8` with a plain-text message body by default. The HTTP status code carries the semantics.
@@ -97,7 +97,7 @@ A client that lists `application/problem+json` in its `Accept` header (with a no
 
 ### Common Parameters
 
-- `namespace` — Target namespace for scoped resources (defaults to user's default)
+- `namespace` — Target namespace for scoped resources (defaults to `gameplane-games`)
 - `cluster` — Target cluster ID for multi-cluster requests (defaults to `local`)
 
 ### Audit Export (`GET /admin/audit/export`)
@@ -125,7 +125,7 @@ curl -H "X-Gameplane-CSRF: $CSRF" \
 
 ## Rate Limiting
 
-- **Reads** — Unlimited per authenticated session
+- **Reads** — Not limited, except `/fleet/*` collection reads (a shared burst of 10, 1/s refill)
 - **Writes** — Per-IP burst of 60 requests, refilling at 60/min (no separate per-user write limit)
 - **Special endpoints** — `/auth/login` applies a per-IP burst of 10 (5/min refill) layered with a per-username burst of 6 (3/min refill); both apply only to login, tuned for Argon2id cost
 
@@ -164,7 +164,7 @@ curl -X POST \
 
 ```bash
 curl -b "gameplane_session=$SESSION" \
-  "https://gameplane.example.com/admin/audit/export?format=json&status=4xx&status=5xx" \
+  "https://gameplane.example.com/admin/audit/export?format=json&status=5xx" \
   -o audit-failures.json
 ```
 

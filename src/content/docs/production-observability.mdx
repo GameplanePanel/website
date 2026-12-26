@@ -101,9 +101,9 @@ Bound cardinality, access, redaction, encryption, and cost; preserve evidence be
 
 **Metrics retention:** Prometheus is stateful; size your Persistent Volume for your retention window (commonly 15d–90d depending on cost/compliance). High-cardinality labels (e.g., per-pod or per-request-id) increase storage; use recording rules to pre-aggregate before long-term storage.
 
-**Logs retention:** Cluster log aggregators (Loki, ELK, Stackdriver) typically offer configurable retention (7d–30d by default). Game logs are available on-demand via the dashboard; configure agent log persistence (`spec.logPath` in templates) to disk (attached volume) or external log sink.
+**Logs retention:** Cluster log aggregators (Loki, ELK, Stackdriver) typically offer configurable retention (7d–30d by default). Game logs are available on-demand via the dashboard. The Logs tab tails the file named by the template's `spec.logPath`; ship it with your log collector for longer retention.
 
-**Audit trail:** API audit events are persisted in the database (every row hash-chained per `005_audit_chain.sql` migration). Export via syslog bridge or S3 for long-term archival and legal/compliance holds. Gameplane never deletes audit rows—you control archival and purge policies.
+**Audit trail:** API audit events are persisted in the database (every row hash-chained per `005_audit_chain.sql` migration). Export via syslog bridge or S3 for long-term archival and legal/compliance holds. Gameplane keeps audit rows indefinitely unless you set `api.audit.retentionDays`—you control archival and purge policies.
 
 **Evidence preservation:** Before node maintenance, cluster upgrades, or credential rotation, export:
 - Prometheus snapshots (if using Prometheus)

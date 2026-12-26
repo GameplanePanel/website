@@ -23,6 +23,7 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 | GameTemplate | Cluster | gtmpl | Reusable game/runtime blueprint from a module. |
 | Backup | Namespaced | bk | One-shot snapshot of server data. |
 | BackupSchedule | Namespaced | bks | Cron policy, destination, and retention. |
+| BackupExport | Namespaced | bkx | One download of a backup archive; streams the snapshot once. |
 | NetworkCapture | Namespaced | cap | Packet-capture record for a server (available since v0.3.0). |
 
 ## Platform resources
@@ -33,6 +34,8 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 | Module | Cluster | mod | Installed immutable module bundle and template owner. |
 | ModuleSource | Cluster | msrc | Registry, Git, HTTP, local, or upload source. |
 | Cluster | Cluster | cls | Registered target-cluster identity and health. |
+| DNSZone | Cluster | dnsz | A DNS domain Gameplane publishes records into (v0.6.0 and later). |
+| DNSRecordSet | Namespaced | dnsrs | The DNS records one owner wants published (v0.6.0 and later). |
 
 <DocsCallout icon="info" title="Spec vs. status ownership">
   Clients write `spec` and `metadata`; controllers own `phase`, `conditions`, `observedFields`, `timestamps`, `digests`, and `results`. Changes always flow from spec → reconciler → status, never the reverse.
@@ -40,9 +43,9 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 
 ## Understanding scope
 
-**Namespaced resources** (GameServer, Backup, BackupSchedule, Restore) are tied to a Kubernetes namespace and represent per-server or per-player state. They exist within a tenant's workspace.
+**Namespaced resources** (GameServer, Backup, BackupSchedule, BackupExport, Restore, NetworkCapture, DNSRecordSet) are tied to a Kubernetes namespace and represent per-server or per-player state. They exist within a tenant's workspace.
 
-**Cluster-scoped resources** (GameTemplate, Module, ModuleSource, Cluster) are fleet-wide and shared across all namespaces. They define reusable infrastructure: what games are available, where module bundles come from, and which remote clusters are registered.
+**Cluster-scoped resources** (GameTemplate, Module, ModuleSource, Cluster, DNSZone) are fleet-wide and shared across all namespaces. They define reusable infrastructure: what games are available, where module bundles come from, and which remote clusters are registered.
 
 ## Field reference
 

@@ -14,8 +14,8 @@ A `GameTemplate`'s `spec.rcon.protocol` selects the wire protocol the agent side
 
 | Protocol | Example game(s) | Transport | Default port | Password source |
 |---|---|---|---|---|
-| `source` | Minecraft, Counter-Strike 2, V Rising | Valve/Source RCON (TCP) | 25575 (Factorio: 27015) | `passwordEnv` / `passwordFile` |
-| `telnet` | 7 Days to Die | line-based TCP | 8081 | `passwordEnv` |
+| `source` | Minecraft, Counter-Strike 2, V Rising | Valve/Source RCON (TCP) | 25575 (CS2, Factorio: 27015) | `passwordEnv` / `passwordFile` |
+| `telnet` | 7 Days to Die (the official module ships no console) | line-based TCP | 8081 | `passwordEnv` |
 | `websocket` | Rust | Facepunch WebRcon (WebSocket) | 28016 | `passwordEnv` |
 | `battleye` | DayZ | BattlEye RCon (UDP) | 2305 | `passwordEnv` |
 | `satisfactory` | Satisfactory | HTTPS function-call API | 7777 | `passwordFile` (admin password is claimed in-game, not injected) |

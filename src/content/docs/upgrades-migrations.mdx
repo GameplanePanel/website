@@ -135,14 +135,14 @@ During and after the upgrade, monitor for issues:
 
 ```bash
 # Watch CRD reconciliation
-kubectl describe gameserver <name> -n default  # Check Status and Conditions
+kubectl describe gameserver <name> -n gameplane-games  # Check Status and Conditions
 
 # Check API health
 kubectl logs -n gameplane-system deploy/gameplane-api --tail=50
 
 # Verify connectivity to pods
 kubectl get pods -n gameplane-system
-kubectl get pods -n default -l app=gameplane  # Game server pods
+kubectl get pods -n gameplane-games -l app.kubernetes.io/name=gameplane-game  # Game server pods
 ```
 
 ## Rollback or complete
@@ -202,6 +202,19 @@ kubectl rollout status deploy/gameplane-api -n gameplane-system
   ]}
 />
 
+## Upgrading to the next release
+
+These changes are merged and not yet released. Read them before you upgrade from v0.6.4.
+
+- **Breaking: new SSO accounts need a role rule or a fallback role.** A provider with neither no longer lets new accounts in. Existing accounts keep signing in. To keep accepting new people, add role rules or set `api.oidc.defaultRole: viewer`.
+- **Breaking: theme source credentials must name their source URL.** Annotate the Secret of each private `git` or `http` theme source with `gameplane.local/git-source-url` or `gameplane.local/http-source-url`.
+- **Breaking: some server fields are for admins only.** Changing service annotations, DNS public mappings or `exec` probes needs the admin role or `*` on the namespace. Existing ones stay.
+- **Breaking: DNS hostnames are shared only inside a namespace.** An SRV record under a hostname of a server in another namespace is removed.
+- **Breaking: copy a Project Zomboid world before updating its module to 2.0.0.** See the [module README](https://github.com/GameplanePanel/module/blob/master/project-zomboid/README.md#upgrading-from-1x). Pin the Module to `1.0.6` before the upgrade.
+- **SFTP:** if you set `sftp.serviceTokenSecret` without `sftp.apiURL`, it is now used. Check that the Secret holds a valid token.
+
+The full entries are in [`changelog/unreleased`](https://github.com/GameplanePanel/Gameplane/tree/master/changelog/unreleased).
+
 ## CRD updates on upgrade
 
 `helm upgrade` never updates CRDs (a Helm limitation: files under a chart's `crds/` directory are installed once and ignored afterwards). The chart works around this with `crds.autoApply` (enabled by default), a pre-install/pre-upgrade hook that runs `kubectl apply --server-side` over the current CRDs. No manual `kubectl apply` step is needed. The hook runs on every `helm upgrade`, and on a `helm install` only when the cluster holds CRDs from a different chart version that an earlier, uninstalled release left behind. A genuinely fresh install never depends on pulling the hook's `kubectl` image.
@@ -209,7 +222,7 @@ kubectl rollout status deploy/gameplane-api -n gameplane-system
 If you set `crds.autoApply.enabled=false`, apply the CRDs yourself:
 
 ```sh
-kubectl apply --server-side -f charts/gameplane/crds/
+kubectl apply --server-side -f charts/gameplane/charts/gameplane-crds/crds/
 ```
 
 - **Helm 3, reinstalling over leftover CRDs:** the hook runs, so air-gapped clusters need `crds.autoApply.image` mirrored for that case.

@@ -70,7 +70,7 @@ Choose the upload source and archive, then verify catalog identity and provenanc
   items={[
     { icon: "download", label: "Open Modules → Upload module and select the target source", text: "In the Gameplane web dashboard, navigate to Modules, click Upload module, select the target Upload ModuleSource, and choose the validated .tar.gz bundle." },
     { icon: "refresh-cw", label: "Wait for sync and locate the exact name and version", text: "The operator's ModuleSource controller re-indexes uploaded bundles on a configurable interval. The bundle is stored as a labeled ConfigMap and the catalog is refreshed." },
-    { icon: "check", label: "Confirm source, digest, verification, policy, and capability summary", text: "Click the module in the catalog to view name, version, source, digest, verification status, policy, and capabilities." },
+    { icon: "check", label: "Confirm source, digest, verification, policy, and capability summary", text: "The catalog card shows the name, version, source, digest, and verification status." },
   ]}
 />
 
@@ -125,4 +125,4 @@ Never mutate a released module archive. Instead, version-bump and canary in para
 
 - [Module Authoring](../module-authoring/) — author, scaffold, and validate modules end-to-end
 - [Test, Publish & Sign Modules](../test-publish-sign-modules/) — publish to OCI registries and sign with cosign
-- [Mod Registry Credentials](../mod-registry-credentials/) — configure external module sources (OCI, git, http, local)
+- [Mod Registry Credentials](../mod-registry-credentials/) — configure API keys for mod registries

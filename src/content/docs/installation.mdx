@@ -68,7 +68,7 @@ Reserve capacity for the control plane:
 
 - **Operator**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
 - **API**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
-- **Web dashboard**: typically 10–20m CPU / 32 MiB memory when idle
+- **Web dashboard**: 10m CPU / 16 MiB memory request; 200m / 128 MiB limit
 
 Game server pods request/limit independently via GameTemplate configuration.
 
@@ -167,7 +167,7 @@ Full field lists and the data-handling statement are in the [telemetry section o
 
 ### Module sources and catalog
 
-By default, Gameplane ships with the official catalog of 29 game modules in v0.4.0. Hell Let Loose was withdrawn in v0.4.0; 16 modules shipped in v0.2.0-beta.8 and 14 were added in v0.3.0:
+By default, Gameplane ships with the official catalog: 30 game modules in v0.6.4, and 35 in the next release:
 
 ```yaml
 defaultModuleSource:
@@ -292,12 +292,12 @@ gameservers.gameplane.local
 gametemplates.gameplane.local
 modules.gameplane.local
 modulesources.gameplane.local
+networkcaptures.gameplane.local
 restores.gameplane.local
+backupexports.gameplane.local
+dnsrecordsets.gameplane.local
+dnszones.gameplane.local
 ```
-
-<DocsCallout icon="info" title="Available since v0.3.0">
-  NetworkCapture (packet capture for protocol debugging) is the 9th CRD, available since v0.3.0.
-</DocsCallout>
 
 ### Step 4: Access the dashboard
 
@@ -356,7 +356,7 @@ kubectl -n gameplane-system logs deploy/gameplane-api
 
 Common issues:
 
-- **SQLite database locked**: SQLite is single-writer on a ReadWriteOnce volume, so running multiple API replicas is not supported. Keep `api.replicas: 1`; the chart rejects any other value. PostgreSQL is experimental and does not make extra replicas safe either: the user-management lock and audit hash chain remain per-process.
+- **SQLite database locked**: SQLite is single-writer on a ReadWriteOnce volume, so keep `api.replicas: 1`. The chart accepts more replicas only with `api.postgresHA.enabled` on PostgreSQL (experimental). See [API rollout and PostgreSQL availability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#api-rollout-and-postgresql-availability).
 - **Missing default StorageClass**: The API needs a PVC for the SQLite database. Verify with `kubectl get sc`.
 
 ### Ingress / TLS not working

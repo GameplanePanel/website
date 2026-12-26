@@ -101,7 +101,7 @@ The pinned playit client cannot report live relay connectivity. From v0.4.0, `Tu
 
 The tunnel pod matches each playit tunnel to a game port by the **local port** the tunnel forwards to, so set each tunnel's local port in the playit dashboard to the game's container port (for example `25565` for Minecraft Java). If the template advertises a single port and the account has a single enabled tunnel, they are paired even when the ports differ.
 
-The free tier allows 8 hours a day per secret key; paid plans unlock 24/7. The address can change when the tunnel pod restarts, because playit does not guarantee address stability on the free tier.
+The free tier has fewer ports and no regional tunnels; see [Playit Premium](https://playit.gg/support/playit-premium/). The address can change when the tunnel pod restarts, because playit does not guarantee address stability on the free tier.
 
 ## Set up a tunnel
 
@@ -114,10 +114,20 @@ bindAddr = "0.0.0.0"
 bindPort = 7000
 
 auth.method = "token"
-auth.additionalScopes = ["api"]
 auth.token = "your-secure-token-here"
 ```
 Note the server address (e.g., `frp.example.com`) and port (e.g., `7000`).
+
+**Check the frp server's identity (next release, recommended):** the connection to `frps` is encrypted, but by default the tunnel accepts any certificate, so anyone who can redirect it (for example through DNS) can pose as your server. Give `frps` its own certificate for the address you use as `serverAddr`:
+
+```bash
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -days 3650 -subj "/CN=frp.example.com" \
+  -addext "subjectAltName=DNS:frp.example.com" \
+  -keyout frps.key -out frps.crt
+```
+
+For an IP address use `subjectAltName=IP:203.0.113.10`. Point `frps` at the files with `transport.tls.certFile` and `transport.tls.keyFile` in its config, restart it, and put the content of `frps.crt` (never the key) in the GameServer's `spec.networking.tunnel.frp.caCertificate`. The dashboard has no field for it, but keeps the value when you change other tunnel settings. The tunnel then connects only to a server whose certificate matches.
 
 **For Tailscale:**
 Log into [login.tailscale.com](https://login.tailscale.com) → **Settings → Keys** → create a **Reusable key** and copy it.
@@ -372,7 +382,7 @@ Each tunnel pod exports `gameplane_tunnel_ready`, `gameplane_tunnel_connection_s
 
 ### Address keeps changing (playit.gg)
 
-On playit's free tier, addresses are not persistent — they may change if the pod restarts or the 8-hour daily window closes. Upgrade to a paid plan for stable addresses.
+On playit's free tier, addresses are not persistent — they may change if the pod restarts. Upgrade to a paid plan for stable addresses.
 
 ### Players can connect but get connection refused
 

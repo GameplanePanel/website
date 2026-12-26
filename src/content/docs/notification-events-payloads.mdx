@@ -49,8 +49,7 @@ Every payload contains these fields:
   "namespace": "gameplane-games",
   "instance": "prod",
   "reason": "Liveness probe failure",
-  "message": "Pod has been in an unhealthy state for 5 minutes",
-  "test": false
+  "message": "Pod has been in an unhealthy state for 5 minutes"
 }
 ```
 
@@ -64,7 +63,8 @@ Every payload contains these fields:
 | `instance` | string | Gameplane instance name (from Admin Settings → General → Instance name) |
 | `reason` | string | Concise event reason (may be empty for some events) |
 | `message` | string | Detailed event message (may be empty) |
-| `test` | boolean | `true` for synthetic test sends; `false` for real events |
+| `test` | boolean | `true` for synthetic test sends; left out for real events |
+| `cluster` | string | Cluster of the resource; left out when not set |
 
 Webhook payloads also carry three additive fields from v0.4.0. Every field above keeps its name and value.
 
@@ -126,8 +126,9 @@ flowchart TD
 Test a sink without waiting for a real event:
 
 ```bash
-curl -X POST https://<dashboard>/api/admin/notifications/sinks/{name}/test \
-  -H "Authorization: Bearer <token>"
+# cookies.txt holds a signed-in session; CSRF_TOKEN is its gameplane_csrf cookie
+curl -X POST https://<dashboard>/admin/notifications/sinks/{name}/test \
+  --cookie cookies.txt -H "X-Gameplane-CSRF: $CSRF_TOKEN"
 ```
 
 Returns one of:
@@ -154,11 +155,11 @@ You can pre-create a Secret with `kubectl` and wire it up manually:
 
 ```bash
 # Pre-create a Discord sink Secret
-kubectl -n gameplane-system create secret generic team-alerts \
+kubectl -n gameplane-system-credentials create secret generic team-alerts \
   --from-literal=url='https://discord.com/api/webhooks/...'
 
 # Label it so the API can use it
-kubectl -n gameplane-system label secret team-alerts \
+kubectl -n gameplane-system-credentials label secret team-alerts \
   gameplane.local/notification-sink=true
 
 # Then configure the sink via the dashboard or API

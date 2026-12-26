@@ -33,10 +33,10 @@ Create a unique identity, secure initial credential, and the minimum global role
 New users start with a **primary role** applied cluster-wide. The three built-in roles are:
 
 - **Admin** — full access to users, servers, templates, backups, cluster settings, and audit logs
-- **Operator** — manage servers and backups; cannot create/edit users or templates
+- **Operator** — manage servers, backups, schedules, and templates; cannot manage users or install modules
 - **Viewer** — read-only access to servers, backups, and status
 
-You can refine permissions per namespace (e.g., restrict an operator to a specific game project) using per-namespace role bindings in the **Role Bindings** section of the user's card. Module and template catalog access is not granted by namespace bindings: it needs a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
+You can refine permissions per namespace (e.g., restrict an operator to a specific game project) using per-namespace role bindings under **Cluster & namespace grants** when you edit the user. Module and template catalog access is not granted by namespace bindings: it needs a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
 
 ## Edit roles and reset credentials
 
@@ -52,9 +52,9 @@ Role changes affect global authorization; local and OIDC credentials have differ
 
 **To reset a local user's password:**
 
-1. Find the user in the dashboard Users page
-2. Click the user card to open details
-3. Tap **Reset Password** and enter a new 12+ character value
+1. Find the user on the **Users & RBAC** page
+2. Open the actions menu on the user's row
+3. Select **Reset password**, enter a new 12+ character value, and select **Set new password**
 4. The user can log in with the new password immediately. Every session the account already had is ended, so anyone signed in as that user is signed out (v0.4.0).
 
 **For OIDC users:**
@@ -68,7 +68,7 @@ Users who log in via OIDC have their role determined by:
 - **Helm-seeded rules** (`api.oidc.groupsClaim`, `api.oidc.roleRules`, or the older `api.oidc.roleMappings`) for the Helm-configured provider; an admin can override them in the dashboard
 - **Manual assignment** when no rule is configured: new OIDC users get the default role (`viewer`) and an admin promotes them
 
-**Roles set by hand stay (v0.5.0 and later).** Each SSO user's card shows where their role comes from: **From SSO**, **From SSO (applies at next sign-in)** or **Set by hand**. Changing an SSO user's role on the Users page marks it **Set by hand**, and sign-in no longer changes it. To let the rules manage the role again, choose **Return to SSO control** on the user and confirm: the user keeps their role until their next sign-in, when the rule result applies. Local (password) users have no role source. See [Users, Auth & RBAC](../users-auth-rbac/) for how rules are matched.
+**Roles set by hand stay (v0.5.0 and later).** Each SSO user's row shows where their role comes from: **From SSO**, **From SSO (applies at next sign-in)** or **Set by hand**. Changing an SSO user's role on the Users page marks it **Set by hand**, and sign-in no longer changes it. To let the rules manage the role again, choose **Return to SSO control** on the user and confirm: the user keeps their role until their next sign-in, when the rule result applies. Local (password) users have no role source. See [Users, Auth & RBAC](../users-auth-rbac/) for how rules are matched.
 
 ## Review lifecycle and availability
 

@@ -148,7 +148,7 @@ With your own certificate instead, create the TLS Secret `gameplane-tls` in `gam
 
 **SQLite** needs nothing here. The database lives on the volume `gameplane-api-data`. The API is one Pod, so the panel is briefly away during upgrades and while that Pod moves. Games keep running. If the volume is node-local, the panel cannot move at all when its node fails.
 
-**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 17, failover, point-in-time recovery and an upgrade from an older release. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service.
+**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 17, failover, point-in-time recovery and an upgrade from an older release. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service. (Next release: without a Secret of your own the chart can create the database with CloudNativePG, with daily backups. See [bundled PostgreSQL](../helm-values-reference/#bundled-postgresql-next-release).)
 
 Put the whole connection string in a Secret:
 
@@ -313,7 +313,7 @@ An alert that nobody receives is useless. Set up a receiver in Alertmanager and 
 
 ## 7. Protect the data
 
-Gameplane does not back up its own database, and it cannot restore what you did not keep. Before the first real server:
+Gameplane does not back up its own database (except the bundled PostgreSQL of the next release), and it cannot restore what you did not keep. Before the first real server:
 
 1. Add a backup destination on other hardware in the dashboard, and give every server a schedule. [Homelab step 4](../homelab-install/#4-set-up-a-backup) lists the credentials for each type of storage.
 2. Schedule a [panel database backup](../platform-disaster-recovery/#back-up-the-panel-database). For SQLite this stops the API for a moment.
