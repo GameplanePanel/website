@@ -44,9 +44,9 @@ Label every signal with cluster, namespace, resource UID, and synchronized time 
 
 **Metrics endpoints:**
 
-- **API:** `/metrics` on the dedicated in-cluster listener (port `metricsPort`, default 9090). ServiceMonitor available when `serviceMonitors.enabled: true` in `values.yaml`.
+- **API:** `/metrics` on the dedicated in-cluster listener (port `metricsPort`, default 9090). The [add-on](../addons/) `gameplane-monitoring` brings a ServiceMonitor.
 - **Operator:** `/metrics` on port 8080. Exports fleet state gauges like `gameplane_gameservers{phase=...}` and reconciliation counters.
-- **Agent sidecars:** `/metrics` on port 9090 (unauthenticated). PodMonitor available when `serviceMonitors.enabled: true`.
+- **Agent sidecars:** `/metrics` on port 9090 (unauthenticated). The monitoring add-on brings a PodMonitor.
 - **Relay tunnel pods:** `/metrics` on port 8091, on the same listener as the health checks. Exports the `gameplane_tunnel_*` gauges (v0.4.0).
 
 **Logs collection:**
@@ -57,7 +57,7 @@ Configure your cluster's log aggregation system (Kubernetes logging architecture
 
 **Audit trail:**
 
-Export audit events via webhook syslog (RFC 5424) using `api.audit.webhook.syslogBridge` or batch upload to S3 using `api.audit.s3.*` in `values.yaml`. See [Audit observability](../audit-observability-admin/) for full configuration.
+Export audit events via webhook syslog (RFC 5424) with the add-on chart `gameplane-audit-syslog-bridge`, or batch upload to S3 using `api.audit.s3.*` in `values.yaml`. See [Audit observability](../audit-observability-admin/) for full configuration.
 
 ## Dashboards, SLOs, and alerts
 
@@ -93,7 +93,7 @@ Cover control-plane health, reconciliation, fleet states, capacity, storage, bac
 
 **Built-in PrometheusRule:**
 
-Enable `prometheusRules.enabled: true` in `values.yaml` to activate the bundled alert rules. Use `serviceMonitors.enabled: true` to auto-create Prometheus scrape targets and `scrapeNamespaceSelector` to open NetworkPolicy exceptions if Prometheus runs in a separate namespace.
+Install the add-on chart `gameplane-monitoring` for the alert rules and the Prometheus scrape targets. Set its `serviceMonitors.scrapeNamespaceSelector` to the namespace of your Prometheus, so the network policies let it in.
 
 ## Retention and incident use
 

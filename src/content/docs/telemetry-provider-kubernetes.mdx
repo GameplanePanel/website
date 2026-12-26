@@ -15,7 +15,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 <DocsCallout icon="shield-alert" title="Most operators do not need this">
-Installs send telemetry to the project's provider by default; you only need your own provider to collect reports from several installs or to keep data in-house. For one install, use the bundled receiver (`api.telemetry.receiver.enabled`) instead.
+Installs send telemetry to the project's provider by default; you only need your own provider to collect reports from several installs or to keep data in-house. For one install, use the [add-on chart](../addons/) `gameplane-telemetry-receiver` instead.
 </DocsCallout>
 
 This page sets up a standalone provider in its own namespace, `gameplane-telemetry`. It follows the shape of the project's provider at `telemetry.gameplane.net`: Cloudflare's proxy in front, Traefik on k3s as the ingress, a certificate from cert-manager through a Cloudflare DNS-01 challenge, a private dashboard and proof-of-work.

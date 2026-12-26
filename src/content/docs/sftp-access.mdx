@@ -16,31 +16,30 @@ Gameplane can serve your game servers' files over SFTP, so you can upload worlds
 
 ## Turn it on
 
-These examples use a source checkout of the chart. `--reuse-values` keeps the image registry and tag that the release was installed with. When you upgrade a checkout, pass the new build's tag as described in [Install from a source checkout](../installation/#install-from-a-source-checkout-v060-and-later).
-
-Enable SFTP with Helm values:
+SFTP is an [add-on chart](../addons/). Install it next to Gameplane, at the same version and in the same namespace:
 
 ```sh
-helm upgrade gameplane charts/gameplane --reuse-values \
-  --set sftp.enabled=true
+helm install gameplane-sftp oci://ghcr.io/gameplanepanel/charts/gameplane-sftp \
+  --version <version> --namespace gameplane-system \
+  --set publicAddress=files.example.com:2222
 ```
 
 By default the endpoint is a `ClusterIP` Service on port `2222`, which only reaches the cluster from inside. To accept connections from your network, choose one exposure:
 
 | Value | Use it when |
 | --- | --- |
-| `sftp.serviceType: LoadBalancer` | Your cloud or load balancer gives the Service an address. Set `sftp.loadBalancerIP` to request one. |
-| `sftp.serviceType: NodePort` | Clients can reach a node address. Set `sftp.nodePort` (30000-32767) to fix the port. |
-| `sftp.publicAddress` | The address users should type, for example `files.example.com:2222`. The profile page shows it. |
+| `serviceType: LoadBalancer` | Your cloud or load balancer gives the Service an address. Set `loadBalancerIP` to request one. |
+| `serviceType: NodePort` | Clients can reach a node address. Set `nodePort` (30000-32767) to fix the port. |
+| `publicAddress` | The address users should type, for example `files.example.com:2222`. The profile page shows it. |
 
 Other values:
 
-- `sftp.port` (default `2222`): the port the SFTP server listens on.
-- `sftp.idleTimeout` (default `15m`): an idle SFTP session closes after this.
-- `sftp.maxSessionsPerUser` (default `4`) and `sftp.maxTransfersPerUser` (default `8`).
+- `port` (default `2222`): the port the SFTP server listens on.
+- `idleTimeout` (default `15m`): an idle SFTP session closes after this.
+- `maxSessionsPerUser` (default `4`) and `maxTransfersPerUser` (default `8`).
 - `files.maxUploadSize` (default `20Gi`): the largest single file one upload can send, through SFTP and the dashboard. It takes Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. The agent refuses a file that would not fit in the free space while leaving 64 MiB free. That margin is a best-effort safeguard; see [Security](../security/#live-sessions-and-transfers-v060-and-later).
 
-The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. For GitOps or offline renders (`helm template`, Argo CD), set `sftp.hostKeySecret` and the service token secret explicitly, because the chart cannot look up existing Secrets there.
+The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `hostKeySecret` to a Secret with a `host_key` entry in PEM format. For GitOps or offline renders (`helm template`, Argo CD), set `hostKeySecret` and the service token secret explicitly, because the chart cannot look up existing Secrets there.
 
 Check that the pod is running:
 
@@ -48,7 +47,7 @@ Check that the pod is running:
 kubectl -n gameplane get deploy gameplane-sftp
 ```
 
-With `sftp.enabled` false, the chart creates no SFTP objects and the profile page has no SFTP section. All values are listed in the [Helm values reference](../helm-values-reference/).
+Without the add-on, the profile page has no SFTP section. All values are listed in the [Helm values reference](../helm-values-reference/).
 
 ## Set up your credentials
 
@@ -135,16 +134,16 @@ Each cluster has its own SFTP endpoint, with its own address and host key. The s
 An admin sets up a remote endpoint under **Clusters**, in the cluster's SFTP drawer:
 
 1. Click **Create service token**. The token is shown once. Gameplane keeps at most two active tokens per cluster, so revoke an old one before making a third.
-2. Install the chart on the remote cluster with SFTP on and the central panel as its API:
+2. Install the add-on on the remote cluster, with the central panel as its API:
 
    ```sh
-   helm upgrade gameplane charts/gameplane --reuse-values \
-     --set sftp.enabled=true \
-     --set sftp.apiURL=https://panel.example.com \
-     --set sftp.serviceTokenSecret=gameplane-sftp-remote-token
+   helm install gameplane-sftp oci://ghcr.io/gameplanepanel/charts/gameplane-sftp \
+     --version <version> --namespace gameplane-system \
+     --set apiURL=https://panel.example.com \
+     --set serviceTokenSecret=gameplane-sftp-remote-token
    ```
 
-   The Secret `gameplane-sftp-remote-token` must hold the token in its `token` key. Add `sftp.apiCASecret` if the panel uses a private CA.
+   The Secret `gameplane-sftp-remote-token` must hold the token in its `token` key. Add `apiCASecret` if the panel uses a private CA.
 3. Set the endpoint address and host key fingerprint in the drawer, so users of that cluster see the right address.
 
 The remote endpoint sends each login and file operation to the central API, which reaches the files through the remote gateway. The remote cluster must reach the central API over HTTPS. If it cannot, logins fail and the SFTP pod logs a message about the API.
@@ -165,7 +164,7 @@ Admins do this from the user's row in **Users**, with `users:manage`.
 
 ## Troubleshooting
 
-**The connection is refused or times out.** Check that the Service has an address (`kubectl -n gameplane get svc gameplane-sftp`), that the port is open on your firewall or load balancer, and that `sftp.enabled` is true.
+**The connection is refused or times out.** Check that the Service has an address (`kubectl -n gameplane get svc gameplane-sftp`), that the port is open on your firewall or load balancer, and that **Admin settings, Add-ons** lists SFTP as installed.
 
 **Login fails with the right password.** A regenerated password replaces the old one, so use the newest copy. Check that you can read the server in the username. For `alice+events/lobby`, the namespace must be spelled right. Check that the key is still on your profile.
 
@@ -179,6 +178,6 @@ Admins do this from the user's row in **Users**, with `users:manage`.
 
 **Files of a stopped server do not appear.** Wait a minute and retry. If it keeps failing, check that the `gameplane-files` pod in the games namespace is running.
 
-**The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; since v0.6.4 its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
+**The session closes on its own.** It was idle longer than `idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; since v0.6.4 its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
 
 Logs: `kubectl -n gameplane logs deploy/gameplane-sftp`. Audit entries for SFTP file changes show `source: sftp` in the audit log. For the threat model of optional components, see [Security](../security/).

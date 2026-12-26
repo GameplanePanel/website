@@ -35,22 +35,29 @@ The layer has four parts. The operator and the DNS hub run in each game cluster,
 Enable the layer and at least one manager in your Helm values:
 
 ```yaml
-dns:
-  enabled: true
-  managers:
-    cloudflare: {enabled: true}
-    zone:
-      enabled: true
-      serviceType: LoadBalancer
+# dns-values.yaml
+managers:
+  cloudflare: {enabled: true}
+  zone:
+    enabled: true
+    serviceType: LoadBalancer
 ```
 
-Then upgrade the release as usual. The chart refuses to render when a requirement is not met:
+Then install the [add-on chart](../addons/) next to Gameplane:
+
+```sh
+helm install gameplane-dns oci://ghcr.io/gameplanepanel/charts/gameplane-dns \
+  --version <version> --namespace gameplane-system \
+  -f dns-values.yaml
+```
+
+The chart refuses to render when a requirement is not met:
 
 - `operator.enabled` must be `true`. The hub is installed with the operator, and the operator builds the records.
-- At least one manager must be enabled. A manager cannot be enabled while `dns.enabled` is `false`.
-- `argoCD.enabled` must be `false`. The chart generates the mTLS certificates between the hub and the managers at install time, and an offline render would regenerate them on every sync.
+- At least one manager must be enabled.
+- A render without a cluster (Argo CD, `helm template`) must set `offlineCertificates: true` and `clusterID`, because the chart cannot read the certificates it made before.
 
-`dns.clusterID` is the stable identity of the cluster, written into every ownership marker. Leave it empty to use `gateway.clusterID`, or the UID of the `kube-system` namespace read from the live cluster. Keep it unique among the clusters that share a zone. An offline render (`helm template`) with neither set fails, so set it there. See the [Helm values reference](../helm-values-reference/) for every `dns.*` value.
+`clusterID` is the stable identity of the cluster, written into every ownership marker. Leave it empty to use `gateway.clusterID`, or the UID of the `kube-system` namespace read from the live cluster. Keep it unique among the clusters that share a zone. An offline render (`helm template`) with neither set fails, so set it there. See the [Helm values reference](../helm-values-reference/) for every value.
 
 ### Credential namespaces
 
@@ -66,21 +73,20 @@ Each manager is its own Deployment with its own ServiceAccount, and it reads Sec
 
 | Key | Default | Description |
 |---|---|---|
-| `dns.enabled` | `false` | Turns the layer on. With `false` the chart renders nothing for DNS, the operator builds no DNS record sets, and the ExternalDNS hint behaves as before. |
-| `dns.clusterID` | empty | Stable cluster identity in every ownership marker. The identity is stored in the ConfigMap `gameplane-dns-identity` and does not change afterwards; a different explicit value is refused. |
-| `dns.managers.cloudflare.enabled` | `false` | Cloudflare manager. |
-| `dns.managers.ovh.enabled` | `false` | OVH manager. |
-| `dns.managers.hetzner.enabled` | `false` | Hetzner manager. |
-| `dns.managers.rfc2136.enabled` | `false` | RFC 2136 dynamic-update manager. |
-| `dns.managers.rfc2136.ports` | `[53]` | Egress ports (TCP and UDP) to the update servers, when network policies are on. |
-| `dns.managers.zone.enabled` | `false` | Zone manager (hidden primary for hosted zones). |
-| `dns.managers.zone.serviceType` | `LoadBalancer` | `LoadBalancer` or `NodePort` for the zone manager's public Service. |
-| `dns.managers.zone.loadBalancerIP` | empty | Requested external IP, `LoadBalancer` only. |
-| `dns.managers.zone.nodePort` | `null` | Fixed node port from 30000 to 32767, `NodePort` only. It is used for TCP and UDP. |
-| `dns.hub.image`, `dns.image` | empty | `{repository, tag}` of the hub and manager images. Empty means `dns-hub` and `dns-manager` from `image.registry`, at the chart's image tag. |
-| `dns.hub.resources`, `dns.managers.<name>.resources` | none | Kubernetes resources blocks. |
-| `dns.panelSubjects` | `[]` | Remote operator-only installs (`api.enabled=false`): the subjects of the central panel's kubeconfig. Empty grants the panel no access to zones on this cluster. |
-| `dns.nodeSelector`, `dns.tolerations`, `dns.affinity`, `dns.topologySpreadConstraints`, `dns.priorityClassName` | empty | Placement of the hub and every manager. |
+| `clusterID` | empty | Stable cluster identity in every ownership marker. The identity is stored in the ConfigMap `gameplane-dns-identity` and does not change afterwards; a different explicit value is refused. |
+| `managers.cloudflare.enabled` | `false` | Cloudflare manager. |
+| `managers.ovh.enabled` | `false` | OVH manager. |
+| `managers.hetzner.enabled` | `false` | Hetzner manager. |
+| `managers.rfc2136.enabled` | `false` | RFC 2136 dynamic-update manager. |
+| `managers.rfc2136.ports` | `[53]` | Egress ports (TCP and UDP) to the update servers, when network policies are on. |
+| `managers.zone.enabled` | `false` | Zone manager (hidden primary for hosted zones). |
+| `managers.zone.serviceType` | `LoadBalancer` | `LoadBalancer` or `NodePort` for the zone manager's public Service. |
+| `managers.zone.loadBalancerIP` | empty | Requested external IP, `LoadBalancer` only. |
+| `managers.zone.nodePort` | `null` | Fixed node port from 30000 to 32767, `NodePort` only. It is used for TCP and UDP. |
+| `hub.image`, `managerImage` | empty | `{repository, tag}` of the hub and manager images. Empty means `dns-hub` and `dns-manager` from `image.registry`, at the chart's image tag. |
+| `hub.resources`, `managers.<name>.resources` | none | Kubernetes resources blocks. |
+| `panelSubjects` | `[]` | Remote operator-only installs (`api.enabled=false`): the subjects of the central panel's kubeconfig. Empty grants the panel no access to zones on this cluster. |
+| `nodeSelector`, `tolerations`, `affinity`, `topologySpreadConstraints`, `priorityClassName` | empty | Placement of the hub and every manager. |
 
 ## Connect a zone at a provider
 
@@ -129,7 +135,7 @@ The manager refreshes the zone after every change, so removals go live too.
 - `tsigAlgorithm` is `hmac-sha256`, `hmac-sha384` or `hmac-sha512`.
 - `tsigSecret` is the base64 key.
 
-The manager reads the zone with a zone transfer (AXFR), so the TSIG key must be allowed to update the zone and to transfer it. The server must be reachable from the manager pod on the port you set. With network policies on and a port other than 53, list that port in `dns.managers.rfc2136.ports`.
+The manager reads the zone with a zone transfer (AXFR), so the TSIG key must be allowed to update the zone and to transfer it. The server must be reachable from the manager pod on the port you set. With network policies on and a port other than 53, list that port in `managers.rfc2136.ports`.
 
 ### Declare a zone with kubectl
 
@@ -216,7 +222,7 @@ Use one `/32` (or `/128`) address per secondary. The address is both the source 
 
 ### 3. Reach the zone manager
 
-The chart exposes the zone manager on port 53, TCP and UDP, through the Service `gameplane-dns-zone-dns`. Its type is `dns.managers.zone.serviceType`. The Service uses `externalTrafficPolicy: Local`, so the zone manager sees each secondary's real source address and checks it against the zone's list. Your secondaries must reach that address on port 53.
+The chart exposes the zone manager on port 53, TCP and UDP, through the Service `gameplane-dns-zone-dns`. Its type is `managers.zone.serviceType`. The Service uses `externalTrafficPolicy: Local`, so the zone manager sees each secondary's real source address and checks it against the zone's list. Your secondaries must reach that address on port 53.
 
 ```sh
 kubectl -n gameplane-system get service gameplane-dns-zone-dns
@@ -476,7 +482,7 @@ kubectl -n <game namespace> get gameserver <name> -o jsonpath='{.status.dns}'
 
 | Symptom | Likely cause and fix |
 |---|---|
-| A server shows nothing under DNS | The server has no hostname, publication is off for it, or the layer is off. Check `dns.enabled`, the hostname and **Publish to DNS**. |
+| A server shows nothing under DNS | The server has no hostname, publication is off for it, or the layer is off. Check that **Admin settings, Add-ons** lists DNS as installed, then the hostname and **Publish to DNS**. |
 | A zone is **Manager unreachable** | The manager pod is down or the mTLS link fails. Check the pod and its logs. Nothing is deleted while a manager is down. |
 | A zone is **Credentials rejected** or **No write permission** | Check the token or key against the provider's section above. |
 | A zone is **Zone not found** | The credentials work, but the account has no zone of that name. Check the name, and for Hetzner that the zone is in primary mode. |

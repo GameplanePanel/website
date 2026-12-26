@@ -94,7 +94,7 @@ Private and loopback addresses stay reachable, and `insecure-skip-tls-verify` is
 
 ## DNS layer (optional, v0.6.0 and later)
 
-The DNS layer (`dns.enabled`, off by default; see [DNS records](../dns-records/)) holds credentials for your DNS providers and can serve your zones. The part that talks to the network holds the secrets, and the part that decides does not.
+The DNS layer (the add-on chart `gameplane-dns`; see [DNS records](../dns-records/)) holds credentials for your DNS providers and can serve your zones. The part that talks to the network holds the secrets, and the part that decides does not.
 
 - **Provider credentials.** Each provider zone has one Secret in its provider's DNS namespace, labelled `gameplane.io/dns-credentials=<provider>`. The API writes it when an admin adds a zone. No route returns a value: the API and the dashboard only report whether the credentials are set, and the audit log records names, kinds and counts only. Disconnecting a zone deletes its Secret only when the API created it. A Secret an admin made before adding the zone is kept.
 - **Who can read them.** Only the DNS managers. Each enabled manager is its own Deployment with its own ServiceAccount, and it can read Secrets only in its own DNS namespace. A manager never sends a credential to the hub.
