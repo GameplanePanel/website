@@ -65,6 +65,8 @@ Collect **all of the following by digest** (immutable hash references, not mutab
   - `ghcr.io/gameplanepanel/gameplane/tunnel-frp` (via `tunnelImages.frp`, relay tunnel components, optional)
   - `ghcr.io/gameplanepanel/gameplane/tunnel-tailscale` (via `tunnelImages.tailscale`, relay tunnel components, optional)
   - `ghcr.io/gameplanepanel/gameplane/tunnel-playit` (via `tunnelImages.playit`, relay tunnel components, optional)
+  - `ghcr.io/gameplanepanel/gameplane/sftp` (SFTP endpoint, optional)
+  - `ghcr.io/gameplanepanel/gameplane/dns-hub` and `dns-manager` (DNS records, optional)
 - **Game modules** — all bundles from `ghcr.io/gameplanepanel/gameplane-modules`, versioned per your module source config
 - **CRD manifests** — the CRD schemas (bundled in the chart)
 - **CRD-apply hook image** — the `kubectl` image behind `crds.autoApply.image` (default `registry.k8s.io/kubectl:v1.36.3`). The hook runs on every `helm upgrade`, and also on a `helm install` over Gameplane CRDs that an earlier, uninstalled release left behind. A genuinely fresh first install does not run it. Any image with `kubectl` on its `PATH` works.
@@ -86,7 +88,7 @@ cosign verify --key cosign.pub \
 
 # Game modules are signed the same way
 cosign verify --key cosign.pub \
-  ghcr.io/gameplanepanel/gameplane-modules/minecraft:1.20.4
+  ghcr.io/gameplanepanel/gameplane-modules/minecraft-java:2.16.2
 ```
 
 Extract the digest from the verified signature and record it. For v0.2.0-beta.8 through v0.5.0, use `2026-12-03-cosign-legacy.pub` instead. For v0.2.0-beta.7 and earlier, use `2026-07-24-cosign-legacy.pub` with `--insecure-ignore-tlog=true`.
@@ -223,6 +225,8 @@ crds:
     image: registry.internal.corp/kubectl:v1.36.3
 ```
 
+The catalogs have their own addresses. Set `defaultModuleSource.oci.url` to your module mirror, and set `themes.officialSource.url` to your theme mirror or `themes.officialSource.enabled: false`.
+
 ### Pre-provision dependencies
 
 Every service Gameplane uses must be available locally. If not already running, provide:
@@ -285,7 +289,7 @@ Confirm the operator can reach your internal ModuleSource and sync game bundles:
 kubectl get modulesources -A
 
 # Watch for Synced=True
-kubectl describe modulesource -n gameplane-system default
+kubectl describe modulesource default
 
 # List modules available in the dashboard
 kubectl get modules -A
@@ -307,15 +311,19 @@ Create a backup, verify it lands in your local repository, then restore it:
 
 ```sh
 # Create a backup via the dashboard or API
-curl -X POST https://gameplane.example/api/gameservers/default/my-server/backups \
-  -H "X-Gameplane-CSRF: <token>" --cookie "session=<cookie>"
+curl -X POST https://gameplane.example/backups \
+  -b "gameplane_session=<session>; gameplane_csrf=<token>" \
+  -H "X-Gameplane-CSRF: <token>" -H "Content-Type: application/json" \
+  -d '{"apiVersion":"gameplane.local/v1alpha1","kind":"Backup","metadata":{"name":"offline-test"},"spec":{"serverRef":{"name":"my-server"},"repoRef":{"name":"<repo-secret>","key":"repo"}}}'
 
 # Check backup phase
-kubectl get backup -n default
+kubectl get backups -n gameplane-games
 
 # Restore (via dashboard or API)
-curl -X POST https://gameplane.example/api/gameservers/default/my-server/restore \
-  -d '{"backupID":"<id>"}' -H "X-Gameplane-CSRF: <token>"
+curl -X POST https://gameplane.example/restores \
+  -b "gameplane_session=<session>; gameplane_csrf=<token>" \
+  -H "X-Gameplane-CSRF: <token>" -H "Content-Type: application/json" \
+  -d '{"apiVersion":"gameplane.local/v1alpha1","kind":"Restore","metadata":{"name":"offline-test-restore"},"spec":{"serverRef":{"name":"my-server"},"backupRef":{"name":"offline-test"}}}'
 ```
 
 ### Test upgrade

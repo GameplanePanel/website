@@ -75,6 +75,7 @@ Each of these is a small fixture in CI. They prove a mechanism and give you a me
 | Noisy neighbor and backup load | One Minecraft Java 1.21.4 flat world next to a tenant Pod that runs out of memory and a restic worker, on the one remaining eligible node. Budget for that run: tick p95 100 ms, p99 250 ms. | [Sizing and controlled-drain checks](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#sizing-and-controlled-drain-checks) |
 | Cold starts | A burst of clients joining sleeping servers, with join time and retries per target. | [Wake qualification](https://github.com/GameplanePanel/Gameplane/blob/master/docs/wake-qualification.md) |
 | Relay throughput | frp UDP over a loopback route: 1,024 packets per second met a budget of 0.1% loss and 5 ms p99 round trip and jitter. Cross-node, WAN and hosted routes are not measured. | [Relay health](https://github.com/GameplanePanel/Gameplane/blob/master/docs/relay-health.md) |
+| Panel scale | Operator and API behaviour from 10 to 1000 simulated servers. It does not measure real games. | [Scalability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/scalability.md) |
 | Panel recovery time | Time to restore a SQLite panel database and pass the acceptance checks, recorded per CI run. | [Panel recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#automated-ci-drill-and-measured-results) |
 
 ## Qualify your own tier

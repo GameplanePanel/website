@@ -104,7 +104,7 @@ kubectl drain <node-name> \
 
 **Flags explained:**
 - `--ignore-daemonsets`: Keep DaemonSet Pods (e.g., CNI, kubelet agents) running; they auto-restart on the upgraded node anyway.
-- `--ignore-errors`: Skip non-evictable Pods (rare; usually means something is not a standard Kubernetes object). Continue draining other Pods.
+- `--ignore-errors`: When you drain several nodes in one command, go on to the next node after an error.
 - `--delete-emptydir-data`: Permit eviction of Pods using `emptyDir` storage (safe if data is non-persistent).
 - `--grace-period=300`: Allow 5 minutes for Pods to shut down cleanly. Set higher for stateful servers that need time to save.
 
@@ -135,7 +135,7 @@ kubectl get deployment -n gameplane-system gameplane-operator
 kubectl get pod -n kube-system | grep csi
 
 # Ingress readiness
-kubectl get ingress -n gameplane-games
+kubectl get ingress -n gameplane-system
 ```
 
 ## Return to service
@@ -158,7 +158,7 @@ kubectl uncordon <node-name>
 
 - **Pod spreading:** Re-schedule Pods that were held during drain. The scheduler will now place new Pods on the uncordoned node.
 - **PVC attachment:** If using remote storage, verify all PVCs re-attached and are readable (check `kubectl get pvc` and pod logs).
-- **Endpoints:** For servers exposed via NodePort or LoadBalancer, ensure the node's IP is in the endpoint list (`kubectl get endpoints -n gameplane-games`).
+- **Endpoints:** For servers exposed via NodePort or LoadBalancer, check that each Service has endpoints again (`kubectl get endpoints -n gameplane-games`).
 - **Backups:** Run a post-upgrade backup validation; ensure recent snapshots are healthy.
 - **Monitoring & alerts:** Check dashboards for pod restart rate, latency spikes, or any new alerts.
 

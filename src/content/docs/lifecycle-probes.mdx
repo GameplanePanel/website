@@ -80,7 +80,7 @@ Override timing one probe family at a time; startup protects boot, readiness gat
     {
       icon: "check",
       label: "Readiness probe gates traffic and console availability",
-      text: "The readiness probe signals when the game is ready to accept players. It gates both player connections (via the service) and the RCON console. If the game enters a wedged state but is still running, readiness will fail and the console becomes unavailable until it recovers.",
+      text: "The readiness probe signals when the game is ready to accept players. It gates player connections (via the service). The agent stays reachable while the game is not ready, so console, files and logs keep working.",
     },
     {
       icon: "check",
@@ -110,16 +110,16 @@ Each GameServer gets a `<server>-probes` NetworkPolicy that admits kubelet sourc
 
 ## Configuring via YAML
 
-Override probes in the GameServer spec to tune timing for your specific game:
+Override probes in the GameServer spec to tune timing for your specific game. A probe you set replaces the template's whole probe, so include the check itself, not only the timing. Adding, changing or removing an `exec` probe needs the admin role (next release).
 
 ```yaml
-apiVersion: gameplane.io/v1alpha1
+apiVersion: gameplane.local/v1alpha1
 kind: GameServer
 metadata:
   name: my-game
 spec:
   templateRef:
-    name: minecraft
+    name: minecraft-java
   # Set suspend to true to stop the server
   suspend: false
   
@@ -133,14 +133,20 @@ spec:
   probes:
     startup:
       # Allow up to 10 minutes for the game to start
+      tcpSocket:
+        port: 25565
       failureThreshold: 300
       periodSeconds: 2
     readiness:
       # Check readiness every 5 seconds
+      tcpSocket:
+        port: 25565
       periodSeconds: 5
       failureThreshold: 3
     liveness:
       # Check liveness every 30 seconds
+      tcpSocket:
+        port: 25565
       periodSeconds: 30
       failureThreshold: 3
 ```
@@ -177,7 +183,7 @@ For more details, see the [`spec.idle` configuration in the architecture docs](.
 - **Pending** → **Starting** → **Running**: The pod is initializing and probes are passing.
 - **Running** (steady state): The game is healthy and accepting connections.
 - **Stopping**: The grace period is active; the template stop sequence is running if defined.
-- **Stopped**: The pod has been forcibly terminated (grace period expired or no stop sequence).
+- **Stopped**: Listed in the API, but the operator does not set it today; a stopped server reads Suspended.
 - **Suspended**: The pod is scaled to zero via `spec.suspend=true`. Data is preserved; use Start to resume.
 - **Failed**: The pod crashed and is not recovering. Check the console and logs.
 

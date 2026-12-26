@@ -43,13 +43,13 @@ A **module** is a reusable, versioned game-server blueprint distributed as an OC
 
 ## Source layout
 
-A module lives on disk as a directory holding four files:
+A module lives on disk as a directory holding these files:
 
 | File | Required | Purpose |
 |---|---|---|
 | `template.yaml` | yes | GameTemplate spec (Kubernetes resource) |
 | `module.yaml` | yes | Module metadata (name, version, display info) |
-| `README.md` | no | Operator documentation, rendered in the catalog |
+| `README.md` | no | Operator documentation, shipped in the bundle |
 | `icon.png` | no | 256×256 PNG for the dashboard catalog tile |
 | `locales/<tag>.json` | no | Translations, one file per language (v0.4.0) |
 
@@ -125,17 +125,13 @@ oras push \
   icon.png:image/png
 ```
 
-Or use the Makefile target:
+Or push every module with the script in the modules repository (`make modules-push` in Gameplane uses plain HTTP, so it is only for a local registry):
 
 ```sh
-make modules-push MODULE_REGISTRY=ghcr.io/gameplanepanel/gameplane-modules
+modules/build.sh push --registry ghcr.io/<owner>/gameplane-modules
 ```
 
 For private registries, log in once with `oras login <registry>`. The cluster uses a `kubernetes.io/dockerconfigjson` secret (`ModuleSource.spec.oci.pullSecretRef`) — the same credential format kubelet uses for private images.
-
-## Bundle format
-
-A module bundle is a single OCI artifact with named layers, tagged `application/vnd.gameplane.module.v1+json`.
 
 ## Module sources
 

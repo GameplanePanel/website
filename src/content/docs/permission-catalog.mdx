@@ -20,15 +20,16 @@ These permissions govern individual game servers and their backups. They are nam
 |---|---|---|---|
 | `servers:read` | server / cluster | View state | Ownership-filtered |
 | `servers:write` | server / cluster | Mutate config | Excludes console |
-| `servers:console` | server | Interactive I/O | Audited session |
+| `servers:console` | server | Interactive I/O | Live console |
 | `servers:security` | server / cluster | Set or change a server's security overrides (run-as user and group, filesystem group, volume ownership check) (v0.5.0 and later) | Admin role by default; root values need the cluster's root-override setting |
 | `backups:restore` | server | Execute restore | High-impact action |
+| `captures:manage` | server / cluster | Enable, start, stop, download, and delete packet captures | Admin role only by default |
 
 **servers:read** — View server state, logs, active player lists, and files. Ownership-filtered means the caller sees only servers they own or collaborate on, or all servers if they have a cluster-wide `servers:read` permission binding.
 
-**servers:write** — Create, edit, and delete servers; scale; trigger restarts; manage game modules and mods. Does not include the `servers:console` permission (those are independent).
+**servers:write** — Create, edit, and delete servers; scale; trigger restarts; manage mods. Does not include the `servers:console` permission (those are independent).
 
-**servers:console** — Access the live console (RCON or PTY, depending on the game). All console sessions are audited and recorded with actor, timestamp, and transcript.
+**servers:console** — Access the live console (RCON or PTY, depending on the game).
 
 **servers:security** — Set or change a server's security overrides: the run-as user and group, the filesystem group, and the volume ownership check (v0.5.0 and later). Overrides apply on the next restart. Root values also need the cluster's root-override setting turned on.
 
@@ -72,9 +73,11 @@ These permissions govern cluster-wide resources: templates, modules, nodes, user
 
 **roles:read** and **roles:manage** — View roles and the permission catalog; create, edit, and delete custom roles and modify role permissions.
 
-**audit:read** — View the audit log of all state-changing operations (creates, edits, deletes, and sensitive operations like console access, ownership transfers, and wipes).
+**audit:read** — View the audit log of all state-changing operations (creates, edits, deletes, and sensitive operations like ownership transfers and wipes).
 
-**config:read** and **config:manage** — View and change global platform settings (OIDC providers, audit sinks, telemetry, and notification targets).
+**config:read** and **config:manage** — View and change global platform settings (general settings, OIDC providers, mod registries, telemetry, and notification targets).
+
+**themes:manage** — Manage theme sources (v0.6.0 and later). Cluster-wide; the admin role has it.
 
 ## Scope & binding dimensions
 

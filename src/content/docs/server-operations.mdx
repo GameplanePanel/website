@@ -14,7 +14,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-The server index is the fastest way to triage a large fleet by state, game, owner, node, or resource pressure. Learn how to read fleet states, trigger lifecycle actions safely, and trace an alert back to the exact event that caused it.
+The server index is the fastest way to triage a large fleet by state, game, cluster, or namespace. Learn how to read fleet states, trigger lifecycle actions safely, and trace an alert back to the exact event that caused it.
 
 <DocsSectionList
   items={[
@@ -38,7 +38,7 @@ The server index is the fastest way to triage a large fleet by state, game, owne
 
 ## Fleet states and filters
 
-The server index is the fastest way to triage a large fleet by state, game, owner, node, or resource pressure.
+The server index is the fastest way to triage a large fleet by state, game, cluster, or namespace.
 
 <DocsSectionList
   items={[
@@ -69,7 +69,7 @@ The server index is the fastest way to triage a large fleet by state, game, owne
 - **Failed** — the pod or liveness probe has failed and the server is not recovering
 - **Pending** — the pod is waiting for cluster resources (transient state)
 
-Filter the fleet by any combination of these states without losing the cluster scope.
+The status tabs on the server list are All, Running, and Stopped. Stopped includes suspended and failed servers.
 
 ## Lifecycle actions
 

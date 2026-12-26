@@ -56,6 +56,8 @@ Every GameTemplate declares a `spec.versions[]` catalog (optional — when empty
 - `default` — Marks the wizard's pre-selected entry. At most one entry should set it; if none or several do, the first entry is the default.
 - `gameVersion` — Optional upstream game-version token (e.g., `"1.21.4"`) the dashboard passes to external mod registries. Distinct from `id` — `id` is a Gameplane selector, `gameVersion` is the registry's own version facet. Leave empty when unset or when the template declares no mod registries.
 
+`spec.customVersion` — Optional rule that lets a server run a typed game version that is not in the catalog (`GameServer.spec.customVersion`). It declares a `pattern` the version must match, the `versionEnv` that receives it, the `loaders` on offer, and an `images` list that maps version ranges to images (`snapshotImages` does the same for weekly snapshots).
+
 `spec.requiredNodeArchitecture` — Set this when every supported game version needs one worker architecture. For example, use `amd64` for a game that needs the Gameplane SteamCMD base. Verify the actual installer and server on that architecture. Kubernetes intersects the resulting `kubernetes.io/arch` requirement with the server's placement and the operator's worker policy. Set the module's `gameplaneMinVersion` to a release that enforces the field, so older operators reject the bundle.
 
 ## Configuration and files
@@ -174,7 +176,7 @@ A server pinned to an older template revision keeps that revision's `spec.srv` d
 - `storageClassName` — Pin the PVC to a specific StorageClass (optional; the cluster's default applies otherwise).
 - `mountPath` — Where the game data volume is mounted inside the container (e.g., `"/data"`). Defaults to `"/data"`.
 - `dataSource` — Seed a PVC from an existing CSI VolumeSnapshot on first creation (used by Restore operations; immutable once the PVC binds; not applicable to templates, only to per-server GameServers).
-- `extra[]` — Additional persistent volumes beyond the primary data volume. Use when a game's state lives in several directories with no safe common parent. Each entry declares a `name` (forms part of the PVC name), `mountPath` (absolute in-container path), and `size`.
+- `extra[]` — Additional persistent volumes beyond the primary data volume. Use when a game's state lives in several directories with no safe common parent. Each entry declares a `name` (forms part of the PVC name), `mountPath` (absolute in-container path), `size`, and an optional `backupRole` (`data` or `rebuildable`). At most 4 entries.
 
 ### Installed game build (v0.6.0 and later)
 
@@ -188,7 +190,7 @@ The marker takes precedence over a Steam manifest. Use a value that changes when
 
 `spec.resources` — Default compute resources for the game container (requests and limits). When set on a GameServer, these override the template's defaults.
 
-`spec.probes` — Default readiness, liveness, and startup probes for the game container. The operator supplies sensible defaults when unset. Each probe uses the standard Kubernetes probe configuration (exec, httpGet, or tcpSocket).
+`spec.probes` — Default readiness, liveness, and startup probes for the game container. When unset, the game container has no probes. Each probe uses the standard Kubernetes probe configuration (exec, httpGet, or tcpSocket).
 
 ### Choosing a readiness probe (v0.6.0 and later)
 
@@ -203,6 +205,8 @@ Fleets with a positive `operator.wakeStartLimit` use this evidence to decide whe
 - `runAsUser` — UID the game container runs as (0–4294967295; optional).
 - `runAsGroup` — GID the game container runs as (optional).
 - `fsGroup` — GID the kubelet chowns mounted volumes to on start (optional). Lets a non-root game user write to its PVC without a separate chown init container.
+- `volumeOwnershipCheck` — `EveryStart` or `OnlyWhenWrong` (the default when omitted). Has an effect only with `fsGroup`.
+- `risky` — Marks settings a server owner should override with care; the dashboard shows the reason. A server can override these settings with `GameServer.spec.security`.
 
 ### RCON and console modes
 

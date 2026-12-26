@@ -14,7 +14,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane's authentication and authorization system combines local user accounts, optional OIDC single sign-on, built-in and custom roles, per-server ownership, and per-namespace role bindings. The model prevents lockout by requiring at least one tested administrative recovery path before enabling OIDC-only mode.
+Gameplane's authentication and authorization system combines local user accounts, optional OIDC single sign-on, built-in and custom roles, per-server ownership, and per-namespace role bindings. To avoid a lockout, keep at least one tested administrative recovery path before you turn local login off.
 
 <DocsCallout icon="shield-alert" title="Keep one tested administrative recovery path">
 Keep a local admin session open while testing the identity provider, and verify redirect URIs, claims, groups, and mapped permissions in a private session before enforcing SSO-only behavior.
@@ -44,7 +44,11 @@ Invite and edit local users, reset credentials deliberately, and give automation
   ]}
 />
 
-Local users are invited via the dashboard (**Admin Settings → Users → Add user**). Set the user's initial password directly (or leave it blank for an OIDC-only account) and share it with them out of band; there is no built-in email invite flow. Gameplane has no API tokens yet. For automation, create a dedicated local user with an appropriate custom or built-in role (usually `viewer` or `operator` scoped to specific namespaces) and have scripts sign in as it, sending the session cookie and CSRF header as shown in the [REST API reference](../rest-api-reference/).
+Local users are invited via the dashboard (**Users & RBAC → Invite user**). Set the user's initial password directly (or leave it blank for an OIDC-only account) and share it with them out of band; there is no built-in email invite flow. Gameplane has no API tokens for automation yet (personal MCP tokens can only read, and only through the MCP server). For automation, create a dedicated local user with an appropriate custom or built-in role (usually `viewer` or `operator` scoped to specific namespaces) and have scripts sign in as it, sending the session cookie and CSRF header as shown in the [REST API reference](../rest-api-reference/).
+
+## Personal MCP tokens (v0.5.0 and later)
+
+Each signed-in user can create a read-only token for an AI assistant under **Settings → MCP tokens**. A token lasts 7, 30, 90 or 365 days and never grants more than its owner's permissions. A user can have 10 active tokens. Select **Revoke** to end one; a password reset ends them all. An administrator can open **MCP tokens** from a user's menu in **Users & RBAC** (`users:read` to view, `users:manage` to revoke). See [Extension services](../extension-services/) to connect a client.
 
 ## Roles and permissions
 
@@ -80,7 +84,7 @@ Gameplane defines three built-in roles that cannot be deleted:
 
 ### Custom roles
 
-Create custom roles under **Admin Settings → Roles** to combine specific permissions. Each permission is either cluster-wide (`Namespaced: false`) or server-namespace-scoped (`Namespaced: true`). Cluster-wide permissions grant access to all namespaces; namespace-scoped permissions can be granted per-server via role bindings.
+Create custom roles under **Users & RBAC → Roles** to combine specific permissions. Each permission is either cluster-wide (`Namespaced: false`) or server-namespace-scoped (`Namespaced: true`). Cluster-wide permissions grant access to all namespaces; namespace-scoped permissions can be granted per namespace via role bindings.
 
 The permission catalog includes:
 
@@ -94,7 +98,8 @@ The permission catalog includes:
 - **Roles:** View roles and the permission catalog, create/edit/delete custom roles.
 - **Audit log:** View audit events.
 - **Global settings:** View and manage global platform settings (authentication, notifications, telemetry, module upload limits).
-- **Network captures:** Enable, start, stop, download, and delete packet captures (cluster-wide only).
+- **Network captures:** Enable, start, stop, download, and delete packet captures (only the admin role has this by default).
+- **Themes:** Manage theme sources.
 
 Owner-only server operations (transferring ownership, editing collaborators, wiping data, deleting the server) require either the server's owner or an admin. Operator-role users keep their other server permissions but cannot perform these four operations on servers they don't own.
 

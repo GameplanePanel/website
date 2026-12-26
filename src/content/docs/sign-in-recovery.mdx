@@ -42,7 +42,7 @@ Local accounts use a Gameplane credential; provider buttons delegate password an
   ]}
 />
 
-**Local auth** requires the account to exist in Gameplane's local user list — created manually under **Admin Settings → Users** or automatically on first OIDC login (assigned the viewer role by default). Each local account stores an `argon2id`-hashed password; the API enforces a 12-character minimum.
+**Local auth** requires the account to exist in Gameplane's local user list — created manually under **Users & RBAC** or automatically on first OIDC login (assigned the viewer role by default). Each local account stores an `argon2id`-hashed password; the API enforces a 12-character minimum.
 
 **OIDC** (OpenID Connect) delegates authentication to a third-party identity provider (Keycloak, Authentik, Google Workspace, Okta, etc.). The provider handles password storage and MFA; Gameplane stores only the OIDC subject ID (issuer + subject claim). Each provider can map IdP groups to dashboard roles (a groups claim, per-role group lists and a default role); a user with no matching group gets the default role, `viewer` unless you change it. From v0.3.0, Helm values (`api.oidc.groupsClaim`, `roleMappings`, `defaultRole`) seed these mappings for the Helm-configured provider, so a fresh OIDC-only install derives roles on first login without post-deployment configuration. Providers are configured under **Admin Settings → Authentication** and take effect on the next user login (no API restart required).
 
@@ -76,7 +76,7 @@ Generic errors protect account details, so correlate the browser response with A
 - **Per-IP limit:** 5 attempts per minute (burst 10)
 - **Per-username limit:** 3 attempts per minute (burst 6)
 
-If you exceed either limit, wait 1 minute and retry. A browser that has signed in to an account before (v0.4.0) skips the per-username limit for that account, so failed attempts from other browsers cannot lock the owner out. The per-IP limit still applies to every browser. The browser keeps this state for 30 days, and an API restart makes each browser count once more. The rate limit is tied to the TCP peer address; if your API uses a proxy or load balancer, ensure the X-Forwarded-For header is **not** trusted by the API (the default). Check the API pod logs (`kubectl logs -f -n gameplane-system deploy/gameplane-api -c api`) for audit entries if a login appears stuck.
+If you exceed either limit, wait 1 minute and retry. A browser that has signed in to an account before (v0.4.0) skips the per-username limit for that account, so failed attempts from other browsers cannot lock the owner out. The per-IP limit still applies to every browser. The browser keeps this state for 30 days, and an API restart makes each browser count once more. The rate limit is tied to the TCP peer address; if your API uses a proxy or load balancer, the API reads the client address from `X-Forwarded-For` only when the peer is a trusted proxy. Loopback and private ranges are trusted by default (`GAMEPLANE_TRUSTED_PROXIES`). Check the API pod logs (`kubectl logs -f -n gameplane-system deploy/gameplane-api -c api`) for audit entries if a login appears stuck.
 
 **OIDC failures** are often due to misconfigured redirect URIs, mismatched issuer URLs (including trailing slashes), or a provider-side clock skew:
 - Check **Admin Settings → General → External URL** — it must match your dashboard's public hostname exactly (e.g., `https://gameplane.example.com`).
@@ -91,18 +91,17 @@ If you exceed either limit, wait 1 minute and retry. A browser that has signed i
 An administrator with the `users:manage` role can reset any local user's password. Test recovery in a private/incognito browser window.
 
 **Admin-initiated password reset**: If a user forgets their local password or is locked out, an administrator can reset it:
-1. Go to **Admin Settings → Users**
+1. Go to **Users & RBAC**
 2. Find the user and click the three-dot menu
 3. Select **Reset password**
 4. Set a temporary password
-5. Share the temporary password securely with the user (out of band, not via email)
-6. Ask the user to change it on first login
+5. Share the password securely with the user (out of band, not via email)
 
 The reset ends every session of that account, so anyone signed in as that user is signed out (v0.4.0).
 
 The user's effective role in Gameplane is determined by:
-- **Local account**: the role manually assigned in **Admin Settings → Users**
-- **OIDC account**: the role derived from the provider's group claim when group mapping is configured in **Admin Settings → Authentication** (otherwise the provider's default role, `viewer` unless changed) *or* the role manually assigned in **Admin Settings → Users** as an override
+- **Local account**: the role manually assigned in **Users & RBAC**
+- **OIDC account**: the role derived from the provider's group claim when group mapping is configured in **Admin Settings → Authentication** (otherwise the provider's default role, `viewer` unless changed) *or* the role manually assigned in **Users & RBAC** as an override
 
 To test your own recovery process, log out and use a private/incognito window to attempt re-login. If you are locked out of OIDC and cannot log in via a local backup account, use one of these break-glass paths:
 
@@ -116,7 +115,7 @@ Then log in with your local account (if it exists).
 **Option 2: Create or reset an admin account** (if no local accounts exist or are usable):
 ```bash
 kubectl exec -n gameplane-system -it deploy/gameplane-api -c api -- \
-  /api bootstrap-admin --username admin --password-stdin
+  /api bootstrap-admin --username admin --password-stdin --force
 ```
 Type the new password at the prompt (hidden). Log in as `admin` with the new password.
 

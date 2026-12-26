@@ -44,7 +44,7 @@ Broadcast and save before maintenance, then verify player count, reconnect behav
 
 - Before restarting or suspending the server, save the world (if the game allows) and broadcast a shutdown message via console or in-game chat.
 - Test the reconnect path: after resuming, watch for players returning and verify their access is honored (whitelist enforcement, ban rejection).
-- Audit all moderation changes in the Console & Events log. Cross-check against the game's own `/list` and `/banlist` to confirm sync.
+- Audit all moderation changes in the audit log. Cross-check against the game's own `/list` and `/banlist` to confirm sync.
 
 <DocsQuickReference
   label="MODERATION LOOP"
@@ -61,7 +61,7 @@ Moderation endpoints (kick, ban, unban, whitelist) are available only if the tem
 
 Player counts can also come from Valve's A2S query over UDP instead of the console, when a module sets `capabilities.players.query` with `protocol: a2s`. This suits games with no console that lists players, such as Valheim, which has no RCON. With this query, those servers can show a player count and sleep when empty.
 
-When a capability is unavailable, the dashboard reports it in the Capabilities row and returns HTTP 501 Not Implemented if you attempt to use it.
+When a capability is unavailable, the Players tab says so, and the API returns HTTP 501 Not Implemented if you attempt to use it.
 
 ---
 
