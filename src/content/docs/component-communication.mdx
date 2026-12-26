@@ -12,7 +12,7 @@ covers: ["Connection maps", "mTLS and TLS", "Protocol contracts", "Ports"]
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsTable from "../../components/docs/DocsTable.astro";
 
-Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes v0.6.4 with the default ports.
+Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes the release after v0.6.4 with the default ports.
 
 ## Connection maps
 
@@ -22,7 +22,7 @@ An arrow points from the side that opens the connection to the side that answers
 
 - **Thick line:** mutual TLS (mTLS). Both sides present a certificate.
 - **Thin line:** encrypted, with one certificate or host key on the answering side. The caller proves itself with a token, a password or a key. For contracts 20, 23 and 24 this depends on your settings.
-- **Dotted line:** no TLS from Gameplane on this connection. These are [listed below](#connections-without-tls).
+- **Dotted line:** no encryption from Gameplane on this connection. These are [listed below](#connections-without-tls).
 
 ### The panel and its clusters
 
@@ -46,7 +46,7 @@ flowchart TB
     ragent["Agents, captures,<br/>archive workers"]
   end
   browser -->|"1 HTTPS, WSS"| web
-  web -.->|"2 HTTP, WS"| api
+  web ==>|"2 mTLS"| api
   api -->|"23 SQL"| db
   api -->|"6 HTTPS"| kube
   operator -->|"7 HTTPS"| kube
@@ -111,10 +111,10 @@ flowchart TB
   provider["DNS provider"]
   kube[("Kubernetes API")]
   sftpc -->|"3 SSH"| sftp
-  sftp -.->|"4 HTTP"| api
-  api -.->|"21 HTTP"| bridge
+  sftp ==>|"4 mTLS"| api
+  api ==>|"21 mTLS"| bridge
   bridge -.->|"21 syslog"| siem
-  api -.->|"22 HTTP"| telemetry
+  api ==>|"22 mTLS"| telemetry
   ai -->|"5 stdio"| mcp
   mcp -->|"5 HTTPS"| kube
   hub -->|"19 HTTPS"| kube
@@ -126,6 +126,14 @@ flowchart TB
 
 The maps leave out calls to outside services (sign-in providers, notifications, mod registries, module sources) and metrics scraping. They are contracts [25](#25-calls-to-outside-services) and [26](#26-prometheus-to-the-metrics-ports).
 
+### One authority, one certificate per part
+
+Every connection between two Gameplane parts in a cluster uses mTLS, and only TLS 1.3 except where a contract says otherwise. The Pod `gameplane-pki` keeps one certificate authority (CA) for the install, in the Secret `gameplane-ca`, and gives each part its own certificate. The operator does the same for the parts of each game server.
+
+A certificate names its part. A game server's parts also carry the namespace and the name of the server. Both sides check that name during the TLS handshake, so a part answers only the parts listed in its contract, and the API cannot be led to another server's agent. A certificate of another install opens nothing.
+
+Certificates last 90 days and are renewed 30 days before the end, without a restart. [Credential rotation](../credential-rotation/#certificates-between-gameplanes-parts) shows how to replace one yourself.
+
 ### Connections without TLS
 
 These stay inside the cluster, except player traffic and the last hop to a syslog collector.
@@ -135,15 +143,10 @@ These stay inside the cluster, except player traffic and the last hop to a syslo
     <tr><th>Connection</th><th>What protects it today</th><th>What you can do</th></tr>
   </thead>
   <tbody>
-    <tr><td>1. Ingress controller to web</td><td>Cluster network only. The browser's side is HTTPS</td><td>Use a network plugin or service mesh that encrypts pod traffic</td></tr>
-    <tr><td>2. Web to API</td><td>Cluster network only</td><td>Same as above</td></tr>
-    <tr><td>4. SFTP to API, same cluster</td><td>Service token, cluster network</td><td>Same as above. A remote SFTP endpoint always uses HTTPS</td></tr>
     <tr><td>14. Agent to game</td><td>Stays inside the pod on loopback</td><td>Nothing needed</td></tr>
     <tr><td>16, 17, 18. Player traffic</td><td>Whatever the game's own protocol does</td><td>Depends on the game</td></tr>
-    <tr><td>21. API to syslog bridge</td><td>Shared token, NetworkPolicy</td><td>Set `api.audit.webhook.url` to your own HTTPS receiver instead</td></tr>
     <tr><td>21. Bridge to collector</td><td>Nothing by default</td><td>Set `syslog.tls=true` in the add-on `gameplane-audit-syslog-bridge`</td></tr>
-    <tr><td>22. API to bundled telemetry receiver</td><td>Optional token, NetworkPolicy</td><td>Set `api.telemetry.endpoint` to an HTTPS receiver instead</td></tr>
-    <tr><td>26. Metrics scraping</td><td>NetworkPolicy on game pods. Only the DNS hub serves metrics over HTTPS</td><td>Do not install the add-on `gameplane-monitoring` if you do not scrape</td></tr>
+    <tr><td>Kubernetes health checks</td><td>Ports of their own that answer only `ok` or `not ok`</td><td>Nothing needed</td></tr>
   </tbody>
 </DocsTable>
 
@@ -153,9 +156,11 @@ These stay inside the cluster, except player traffic and the last hop to a syslo
 
 | Opened by | Browser |
 |---|---|
-| Address | Your panel's hostname, port 443, through the Ingress to `gameplane-web` port 80 |
-| Encryption | HTTPS and WSS up to the Ingress controller. The Ingress reaches nginx over plain HTTP |
+| Address | Your panel's hostname, port 443, through the Ingress to `gameplane-web` port 443 |
+| Encryption | HTTPS and WSS up to the Ingress controller, and HTTPS again from there to nginx |
 | Authentication | Session cookie `gameplane_session`. Changes also need the `X-Gameplane-CSRF` header |
+
+nginx asks the Ingress controller for no certificate. ingress-nginx needs no setting; other controllers do, see [Ingress, TLS and external access](../ingress-tls-access/#https-between-the-controller-and-the-dashboard).
 
 nginx serves the dashboard files itself and passes everything else to the API. The browser uses three kinds of traffic:
 
@@ -171,11 +176,11 @@ data: {"kind":"servers","eventType":"MODIFIED","object":{…}}
 
 | Opened by | nginx in the web pod |
 |---|---|
-| Address | `gameplane-api.<namespace>.svc.cluster.local`, Service port 80, container port 8000 |
-| Encryption | None |
-| Authentication | None of its own. The browser's cookie and CSRF header pass through unchanged |
+| Address | `gameplane-api.<namespace>.svc.cluster.local:8443` |
+| Encryption | mTLS |
+| Authentication | The certificate of `web`. The browser's cookie and CSRF header pass through unchanged |
 
-nginx keeps the method, path and body, adds `X-Real-IP`, `X-Forwarded-For` and `X-Forwarded-Proto`, and passes WebSocket upgrades on. The API decides every permission. It trusts the forwarded client address only from the networks in `api.trustedProxies`.
+nginx keeps the method, path and body, adds `X-Real-IP`, `X-Forwarded-For` and `X-Forwarded-Proto`, and passes WebSocket upgrades on. The API decides every permission. It trusts the forwarded client address only from the part `web`, and `web` only from the networks in `api.trustedProxies`.
 
 ### 3. SFTP client to SFTP endpoint
 
@@ -191,8 +196,8 @@ Only the SFTP subsystem is available: no shell, no command execution, no port fo
 
 | Opened by | SFTP endpoint |
 |---|---|
-| Address | Same cluster: `gameplane-api.<namespace>.svc` port 80. Remote cluster: `apiURL` of the add-on `gameplane-sftp` |
-| Encryption | None in the same cluster. HTTPS is required for a remote panel |
+| Address | Same cluster: `gameplane-api.<namespace>.svc:8443`. Remote cluster: `apiURL` of the add-on `gameplane-sftp` |
+| Encryption | mTLS with the certificate of `sftp` in the same cluster. HTTPS for a remote panel |
 | Authentication | Service token (`gpsftps_…`) to log users in, then that user's session token. Both are sent as `Authorization: Bearer` |
 
 | Call | Token | Purpose |
@@ -242,7 +247,9 @@ The operator watches Gameplane resources and creates what they describe: Statefu
 
 ## Control plane to game pods
 
-All connections in this group use TLS 1.2 or newer. The operator issues a server certificate for each game server from the agent CA, and the API and the operator present a client certificate from the same CA. A caller without one cannot finish the TLS handshake.
+The operator issues a certificate for each game server from the CA of the install. The API and the operator present their own certificates, and the agent limits each of them to its own routes. A caller without a certificate cannot finish the TLS handshake.
+
+After an upgrade from v0.6.4, a server keeps its old certificate until it runs the new agent image, then moves by itself. Until then it also accepts TLS 1.2 and any certificate of the old agent CA.
 
 ### 8. API to agent
 
@@ -250,7 +257,7 @@ All connections in this group use TLS 1.2 or newer. The operator issues a server
 |---|---|
 | Address | `<server>-agent.<namespace>.svc.cluster.local:8090` |
 | Encryption | mTLS |
-| Authentication | Client certificate from the agent CA. The user's cookie, token and CSRF header are not forwarded |
+| Authentication | The certificate of `api`. The user's cookie, token and CSRF header are not forwarded |
 
 | Routes on the agent | Format | Purpose |
 |---|---|---|
@@ -279,7 +286,7 @@ While a server is stopped, a short-lived file pod can answer the `/files/…` ro
 |---|---|
 | Address | `<server>-agent.<namespace>.svc.cluster.local:8090` |
 | Encryption | mTLS |
-| Authentication | Client certificate from the agent CA |
+| Authentication | The certificate of `operator`, which opens only the calls below |
 
 | Call | Purpose |
 |---|---|
@@ -296,7 +303,7 @@ A quiesce call returns `{"quiesced":true,"outcome":"paused"}`, and an unquiesce 
 |---|---|
 | Address | `<server>-agent.<namespace>.svc.cluster.local:9091` |
 | Encryption | mTLS |
-| Authentication | Client certificate from the agent CA |
+| Authentication | The certificate of `operator`, `api` or `gateway` |
 
 | Call | Caller | Purpose |
 |---|---|---|
@@ -314,7 +321,7 @@ Node diagnostic captures run in their own namespace. Their files come from a sep
 |---|---|
 | Address | The worker's own Service, port 9443 |
 | Encryption | mTLS |
-| Authentication | Client certificate from the agent CA |
+| Authentication | The certificate of `api` or `gateway` |
 
 The operator starts one worker for each backup download or uploaded restore. A worker answers only the path with its own ID and exits when the transfer ends.
 
@@ -345,7 +352,7 @@ The gateway accepts a fixed list of methods and agent paths: the ones in contrac
 |---|---|
 | Address | The same Services as contracts 8, 10 and 11: ports 8090, 9091 and 9443 |
 | Encryption | mTLS |
-| Authentication | Client certificate from the remote cluster's agent CA |
+| Authentication | The certificate of `gateway`, from the CA of the remote cluster |
 
 The gateway checks the server's unique ID against its Kubernetes API, then calls the agent on `/v1/targets/{uid}{agent path}`. The agent compares that ID with its own and refuses a mismatch.
 
@@ -409,7 +416,7 @@ Players connect to the relay, and the tunnel passes their traffic to the game. W
 |---|---|
 | Address | The cluster's API server, and `gameplane-dns-<provider>.<namespace>.svc:8443` |
 | Encryption | HTTPS to Kubernetes. mTLS with TLS 1.3 to the managers |
-| Authentication | ServiceAccount token to Kubernetes. To a manager, the hub's client certificate, which is the only one it accepts |
+| Authentication | ServiceAccount token to Kubernetes. To a manager, the certificate of `dns-hub`, which is the only one it accepts |
 
 The hub watches `DNSZone` and `DNSRecordSet` resources and sends JSON calls to the manager of each zone:
 
@@ -440,9 +447,9 @@ Only the manager reads the provider credentials, from the Kubernetes API over HT
 
 | | API to bridge | Bridge to collector |
 |---|---|---|
-| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `syslog.addr` of the add-on |
-| Encryption | None | None by default, TLS 1.2 or newer with `syslog.tls=true` |
-| Authentication | Shared token in the `Authorization` header | The collector's certificate, when TLS is on |
+| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8515` | `syslog.addr` of the add-on |
+| Encryption | mTLS | None by default, TLS 1.2 or newer with `syslog.tls=true` |
+| Authentication | The certificate of `api` and a shared token in the `Authorization` header | The collector's certificate, when TLS is on |
 | Format | `POST /` with one JSON audit event, up to 64 KiB | RFC 5424 over TCP (length-prefixed) or UDP |
 
 An audit event has `ts`, `actor`, `method`, `path` and `status`, plus `target`, `ip`, `reason` and `source` when they apply. A stored event also carries its `id` and `hash`, and the hash is sent again as the `Idempotency-Key` header, so a receiver can drop a repeated event. The bridge answers `204` once the record is written, `401` for a wrong token, and `502` when the collector cannot be reached. A custom receiver set in `api.audit.webhook.url` gets the same `POST` and must use HTTPS.
@@ -451,9 +458,9 @@ An audit event has `ts`, `actor`, `method`, `path` and `status`, plus `target`, 
 
 | Opened by | API, once a day, only when telemetry is on |
 |---|---|
-| Address | `https://telemetry.gameplane.net/ingest` by default, or the bundled receiver on port 8080 |
-| Encryption | HTTPS for the default and for any custom endpoint. None for the bundled receiver, which the maps show |
-| Authentication | Optional token in the `Authorization` header. Extended reports are also signed |
+| Address | `https://telemetry.gameplane.net/ingest` by default, or your own receiver from the add-on `gameplane-telemetry-receiver`, port 8443 |
+| Encryption | HTTPS for the default and for any custom endpoint. mTLS for the add-on, which the maps show |
+| Authentication | The certificate of `api` for the add-on. Optional token in the `Authorization` header. Extended reports are also signed |
 
 `POST /ingest` carries `version`, `servers` and `templates`, plus an `ext` object when the extended tier is on. The receiver answers `204`. See the [telemetry page](https://gameplane.net/telemetry/) for every field.
 
@@ -493,21 +500,21 @@ restic can talk to S3, Backblaze B2, a REST server, SFTP, Swift, Azure and Googl
 
 | Opened by | Your Prometheus, with the add-on `gameplane-monitoring` |
 |---|---|
-| Encryption | None, except the DNS hub |
-| Authentication | None, except the telemetry receiver, which needs its dashboard token |
+| Encryption | mTLS |
+| Authentication | The certificate of `monitoring`, which opens the metrics ports and nothing else |
 
 | Component | Port | Path |
 |---|---|---|
 | API | 9090 | `/metrics` |
 | Operator | 8080 | `/metrics` |
 | Agent | 9090 | `/metrics` |
-| Tunnel | 8091 | `/metrics` |
+| Tunnel | 9092 | `/metrics` |
 | SFTP endpoint | 9102 | `/metrics` |
-| Telemetry receiver | 8081 | `/metrics` |
-| DNS hub | 8443, HTTPS | `/metrics` |
+| Telemetry receiver | 9090 | `/metrics` |
+| DNS hub | 8443 | `/metrics` |
 
-The agent's metrics port is separate from port 8090, so Prometheus never holds a certificate that could open a console. See [Metrics, alerts and dashboards](../metrics-alerts-dashboards/).
+The certificate of `monitoring` opens no console, no file and no API route. The add-on sets it up for Prometheus; without the add-on, see [Metrics, alerts and dashboards](../metrics-alerts-dashboards/#the-monitoring-certificate).
 
 <DocsCallout icon="shield-check" title="Certificates and rotation">
-  See [Security](../security/) for the trust model, [Credential rotation](../credential-rotation/) for replacing the agent CA and other keys, and [Ingress, TLS and external access](../ingress-tls-access/) for the panel's own certificate.
+  See [Security](../security/) for the trust model, [Credential rotation](../credential-rotation/) for replacing the CA and other keys, and [Ingress, TLS and external access](../ingress-tls-access/) for the panel's own certificate.
 </DocsCallout>

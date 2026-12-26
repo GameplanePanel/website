@@ -56,10 +56,10 @@ Create these Secrets in the chart release namespace before enabling the gateway:
 |---|---|---|
 | `gateway.serverTLSSecret` | `tls.crt`, `tls.key` | Gateway server identity, with a DNS SAN matching the configured endpoint |
 | `gateway.centralClientCASecret` | `ca.crt` | CA trusted to issue central API client certificates |
-| `gateway.agentClientSecret` | `tls.crt`, `tls.key` | Existing local agent client credentials; defaults to `gameplane-agent-client` |
-| `gateway.agentCASecret` | `ca.crt` | Existing local agent trust; defaults to `gameplane-agent-ca` |
+| `gateway.agentClientSecret` | `tls.crt`, `tls.key` | Only on a cluster upgraded from v0.6.4 or older: the old agent client certificate. Defaults to `gameplane-agent-client`; may be missing |
+| `gateway.agentCASecret` | `ca.crt` | Only on a cluster upgraded from v0.6.4 or older: the old agent CA. Defaults to `gameplane-agent-ca`; may be missing |
 
-The gateway also requires an exact `gateway.peerURI` URI SAN in the central client certificate. Use a separate management trust root from the local agent CA. The chart mounts only `ca.crt` from the agent CA Secret, never its signing key, and keeps provisioning the local agent CA and client Secrets when the central API is disabled.
+The gateway also requires an exact `gateway.peerURI` URI SAN in the central client certificate. Use a separate management trust root from the CA of the cluster's own parts. The gateway's own certificate for the agents, `gameplane-pki-gateway`, is issued and renewed in this cluster by itself.
 
 ### Certificate reload and stream lifetime
 
@@ -139,8 +139,8 @@ helm upgrade --install gameplane ./charts/gameplane \
 | `gateway.namespaces` | `[]` | Namespaces the gateway may reach; empty selects only `gamesNamespace` |
 | `gateway.serverTLSSecret` | empty | Secret with `tls.crt` and `tls.key` for the gateway server |
 | `gateway.centralClientCASecret` | empty | Secret with `ca.crt` for the CA issuing central client certificates |
-| `gateway.agentCASecret` | `gameplane-agent-ca` | Existing local agent trust |
-| `gateway.agentClientSecret` | `gameplane-agent-client` | Existing local agent client credentials |
+| `gateway.agentCASecret` | `gameplane-agent-ca` | Old agent CA of an upgraded cluster |
+| `gateway.agentClientSecret` | `gameplane-agent-client` | Old agent client certificate of an upgraded cluster |
 | `gateway.maxRequestDuration` | `0s` | Optional total lifetime for operations and streams; `0s` disables the cap |
 | `gateway.networkPolicy.peerCIDRs` / `peerSelectors` | empty | Allowed sources of incoming TCP 8443; at least one is required |
 | `gateway.networkPolicy.apiServerCIDRs` | empty | Local Kubernetes API endpoint addresses; required |

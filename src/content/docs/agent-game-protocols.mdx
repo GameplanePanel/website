@@ -40,11 +40,11 @@ The sidecar serves authenticated operational endpoints with health and metrics a
 
 ### Authentication and mTLS
 
-Production uses operator-managed mTLS; bearer token is compatibility-only for development.
+The agent speaks mTLS only and does not start without a certificate.
 
-- **mTLS (preferred):** Agent listens on TLS, requires client certificate signed by `--tls-client-ca`. All protected routes verify the certificate.
-- **Bearer token (fallback):** Shared-secret token mounted from a per-pod Secret. Used only when TLS is not configured.
-- **Unauthenticated exceptions:** `GET /healthz` (liveness probe) and `GET /metrics` (Prometheus, on a separate plain HTTP listener).
+- **Who may call:** the API, the operator and the gateway. The agent reads the caller's part from its certificate during the TLS handshake and limits each caller to its own routes. Another route answers `403`.
+- **Metrics:** `GET /metrics` is on its own port, `9090`, and answers only to the certificate of Prometheus.
+- **Health:** the kubelet's port answers with a fixed word and nothing else.
 
 ### File operations boundary
 
@@ -130,7 +130,7 @@ Module capabilities are the contract between the operator and the agent. To add 
 
 ### Safety invariants
 
-- **Every request is authenticated:** All protected routes gate on mTLS cert or bearer token.
+- **Every request is authenticated:** No request is read before the caller's certificate is checked.
 - **Path confinement is consolidated:** `ConfinePath(rootDir, untrustedName)` is the single validation point for all filesystem operations. It rejects `..`, `/`, symlink escape, and confines all operations within rootDir.
 - **Partial uploads never linger:** Write to temp file, rename to target only on success. Failed writes don't truncate pre-existing files.
 - **RCON connection errors are graceful:** Lost RCON → `502 Bad Gateway`, not a crash. Handlers catch and return appropriate status.

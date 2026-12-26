@@ -123,10 +123,38 @@ Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Oth
 
 **Forwarded headers**: The API reads the visitor's address from `X-Forwarded-For`, and only when the request comes from an address in `api.trustedProxies`. A wrong range gives wrong addresses in the audit log and one shared sign-in limit.
 
-**Backend mTLS**: The API communicates with agents over mTLS:
-- **API → Agent**: The API presents a client certificate (`api.agentMTLS.clientCertRef`) and verifies agents against the operator-managed CA. The API pod mounts only the CA certificate (`ca.crt`) at `/etc/gameplane/agent-ca/`, never the CA key.
+**Backend connections**: Gameplane's own parts talk to each other over mTLS, with one certificate per part. See [Component communication](../component-communication/). Two more connections are yours to set up:
 - **API → Database**: For PostgreSQL, put TLS in the connection string with `sslmode=verify-full`, and give a private CA through `api.trustedCA.configMapName`. The chart has no `db.tls` value.
-- **API → Audit Syslog**: Plain HTTP-JSON webhook; the syslog bridge (`audit-syslog-bridge`) forwards to TLS syslog endpoints.
+- **Syslog bridge → Collector**: set `syslog.tls=true` in the add-on `gameplane-audit-syslog-bridge` to encrypt the last hop.
+
+### HTTPS between the controller and the dashboard
+
+After v0.6.4 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
+
+- **ingress-nginx** and controllers that read its annotations: nothing to do.
+- **Traefik's own provider:** create a `ServersTransport` (`rootCAs` needs Traefik 3.4 or newer) and name it on the Service. Do this before you upgrade, or Traefik answers every request with an error:
+
+```yaml
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: gameplane
+  namespace: gameplane-system
+spec:
+  serverName: gameplane-web.gameplane-system.svc
+  rootCAs:
+    - configMap: gameplane-ca-bundle
+```
+
+```yaml
+# values.yaml
+ingress:
+  className: traefik
+  serviceAnnotations:
+    traefik.ingress.kubernetes.io/service.serverstransport: gameplane-system-gameplane@kubernetescrd
+```
+
+- **Gateway API:** route to port 443 and attach a `BackendTLSPolicy`. The [networking guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/networking.md#https-between-the-ingress-controller-and-the-dashboard) has the manifest, and shows how ingress-nginx can verify the certificate.
 
 ## Harden and validate
 

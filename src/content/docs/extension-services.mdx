@@ -56,7 +56,7 @@ A schema-agnostic HTTP-JSON → syslog relay. It sits behind the API's audit web
 - **TLS wrapping** — set `SYSLOG_TLS=true` for verified connections to the collector. From v0.6.2 the bridge refuses to start when `SYSLOG_TLS` is anything other than `true`, `false` or empty.
 - **Time limit (v0.6.4 and later)** — each event gets 10 seconds in total to reach the collector, also over TLS; past that the bridge answers `502`. The API already stops waiting after 5 seconds.
 
-**Authentication:** Set `AUTH_HEADER` to gate who may inject records (the chart wires it from the same Secret as the API's webhook token).
+**Authentication:** next to a panel, the bridge serves mTLS and lets in only the API. Also set `AUTH_HEADER` to gate who may inject records (the chart wires it from the same Secret as the API's webhook token).
 
 ### telemetry-receiver
 
@@ -64,9 +64,9 @@ The collection endpoint for Gameplane's anonymous daily usage reports. There are
 
 **Install:** the add-on chart `gameplane-telemetry-receiver`
 
-**Persistence and dashboard (v0.4.0):** `persistence.enabled` (default `true`, 1Gi) keeps daily aggregates for 24 months and activity records for 90 days in SQLite on a PVC, with a single replica. The dashboard is served on `:8081` and needs `dashboard.tokenSecretRef`; that token must be at least 32 characters.
+**Persistence and dashboard (v0.4.0):** `persistence.enabled` (default `true`, 1Gi) keeps daily aggregates for 24 months and activity records for 90 days in SQLite on a PVC, with a single replica. The dashboard of the add-on is served over HTTPS on `:8444` and needs `dashboard.tokenSecretRef`; that token must be at least 32 characters.
 
-**Endpoints:**
+**Endpoints:** as an add-on next to a panel, the receiver takes reports over mTLS on `:8443` from the API only, and serves metrics on `:9090` to the monitoring certificate. A receiver for other installs stands behind your own TLS proxy and uses the ports below; see [telemetry provider](../telemetry-provider-kubernetes/).
 - `/ingest` — `POST` to ingest a report; requires auth token if `AUTH_TOKEN` is set.
 - `/metrics` — Prometheus text format (counters by version, histograms of server/template counts). From v0.4.0 it is served on the dashboard port (`:8081`) and requires `Authorization: Bearer <DASHBOARD_TOKEN>`; without a dashboard token there is no metrics endpoint.
 - `/healthz` — `GET` → `200 ok`.

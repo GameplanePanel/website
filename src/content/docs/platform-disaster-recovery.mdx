@@ -247,7 +247,7 @@ A platform-wide rebuild must follow this sequence:
 
   ```bash
   kubectl -n gameplane-system logs deploy/gameplane-api | grep "started\|listening"
-  curl -s http://localhost:8080/health  # or port-forward if needed
+  kubectl -n gameplane-system rollout status deploy/gameplane-api
   ```
 
 ### 4. Restore CRD definitions and resource ownership
@@ -296,11 +296,12 @@ A platform-wide rebuild must follow this sequence:
   Or use the REST API:
 
   ```bash
-  # Forward the API port to your local machine first (if not exposed)
-  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
+  # Forward the panel to your local machine first (if not exposed).
+  # -k: the certificate comes from the panel's own authority.
+  kubectl -n gameplane-system port-forward svc/gameplane-web 8443:443 &
 
   # Create a Restore resource via the API
-  curl -X POST http://localhost:8080/restores \
+  curl -k -X POST https://localhost:8443/restores \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
     -d '{
@@ -330,10 +331,10 @@ A platform-wide rebuild must follow this sequence:
   Alternatively, use the REST API to trigger restores programmatically:
 
   ```bash
-  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
+  kubectl -n gameplane-system port-forward svc/gameplane-web 8443:443 &
 
   # For each world backup
-  curl -X POST http://localhost:8080/restores \
+  curl -k -X POST https://localhost:8443/restores \
     -H "Authorization: Bearer $TOKEN" \
     -H "Content-Type: application/json" \
     -d '{

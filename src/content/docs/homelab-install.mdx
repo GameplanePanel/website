@@ -85,10 +85,10 @@ printf '%s' "$ADMIN_PASSWORD" | kubectl -n gameplane-system exec -i deploy/gamep
 
 Open `https://gameplane.home.example` and sign in.
 
-To look at the dashboard without DNS or a certificate, forward a port and open `http://localhost:8080`. Browsers accept the `Secure` cookie on `localhost`:
+To look at the dashboard without DNS or a certificate, forward a port and open `https://localhost:8443`. The browser warns once, because the certificate comes from the panel's own authority:
 
 ```sh
-kubectl -n gameplane-system port-forward svc/gameplane-web 8080:80
+kubectl -n gameplane-system port-forward svc/gameplane-web 8443:443
 ```
 
 ## 3. Create a server

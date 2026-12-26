@@ -49,7 +49,7 @@ flowchart TB
     jobs["restic Jobs<br/>backup, restore, forget"]
   end
   browser -- "HTTPS / WSS (same origin)" --> web
-  web -- "proxied API, WS, SSE" --> api
+  web -- "mTLS: proxied API, WS, SSE" --> api
   api -- "CRD reads and writes" --> kube
   api -- "mTLS :8090" --> pod
   operator -- "watch and reconcile" --> kube
@@ -58,7 +58,7 @@ flowchart TB
   operator --> jobs
   sts --> pod
   pod -- "status.agent heartbeat" --> kube
-  api -. "audit webhook, daily report" .-> sats
+  api -. "mTLS: audit webhook, daily report" .-> sats
   mcp -. "get / list / watch" .-> kube
 ```
 

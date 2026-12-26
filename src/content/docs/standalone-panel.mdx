@@ -37,7 +37,26 @@ docker compose -f deploy/standalone/compose.yaml up -d --build
 docker compose -f deploy/standalone/compose.yaml logs gameplane-api
 ```
 
-Only two services run: `gameplane-api` and `web`. They need no host Kubernetes installation and no Docker socket mount. The API is reachable only on the Compose network, and nginx forwards requests to it. The dashboard binds to `127.0.0.1:8080`; set `GAMEPLANE_PORT` to change the port. Use `http://localhost:8080` locally. For remote access, put an HTTPS reverse proxy in front of the loopback port and forward WebSocket upgrades and streaming responses. Login cookies require a secure browser context, so an ordinary remote HTTP origin will not work.
+Three services run: `gameplane-api`, `web`, and `pki`, which makes and renews the certificates between them. They need no host Kubernetes installation and no Docker socket mount. The API is reachable only on the Compose network, and nginx forwards requests to it. The dashboard serves HTTPS on `127.0.0.1:8443`; set `GAMEPLANE_PORT` to change the port. Use `https://localhost:8443` locally; the browser warns once, because the certificate comes from the panel's own authority. For remote access, put an HTTPS reverse proxy in front of the loopback port and forward WebSocket upgrades and streaming responses. Login cookies require a secure browser context, so an ordinary remote HTTP origin will not work.
+
+The proxy reaches the panel over HTTPS. For Caddy 2.8 or newer, copy the panel's authority and name it:
+
+```sh
+docker compose -f deploy/standalone/compose.yaml exec -T web \
+  cat /pki/gameplane-pki-web/ca.crt > gameplane-ca.crt
+```
+
+```text
+panel.example.org {
+	reverse_proxy https://localhost:8443 {
+		transport http {
+			tls_trust_pool file /etc/caddy/gameplane-ca.crt
+		}
+	}
+}
+```
+
+The [standalone guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#reverse-proxy) has the same for nginx and Traefik. Up to v0.6.4 the panel served `http://127.0.0.1:8080`: change the address in your proxy when you upgrade.
 
 Run exactly one `gameplane-api` container. Do not scale it, and do not start a second API process against the same database, including PostgreSQL. A persistent key file is required even with the experimental PostgreSQL driver. Standalone operation has only been qualified with one API process. A shared key with `GAMEPLANE_PANEL_KEY_PROVISIONED` does not make multiple replicas supported, because the audit-chain and user-management locks remain per-process. The chart accepts `api.postgresHA.enabled` for a combined install only.
 
@@ -57,8 +76,8 @@ The topology below shows how the dashboard, the standalone API, and the register
 
 ```mermaid
 flowchart LR
-    browser["Browser over HTTPS reverse proxy"] --> web["web (nginx, 127.0.0.1:8080)"]
-    web -- "API_UPSTREAM :8000" --> api["gameplane-api (one replica)"]
+    browser["Browser over HTTPS reverse proxy"] --> web["web (nginx, HTTPS on 127.0.0.1:8443)"]
+    web -- "mTLS" --> api["gameplane-api (one replica)"]
     api --> db[("panel-data: /data/gameplane.db")]
     api --> key[("panel-keys: /keys/panel.key")]
     api -- "Direct Kubernetes API" --> k8s["Registered cluster Kubernetes API"]
