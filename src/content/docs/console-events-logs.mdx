@@ -25,8 +25,8 @@ Events are the control-plane timeline for scheduling, images, volumes, probes, a
   items={[
     {
       icon: "info",
-      label: "Filter by severity, reason, and source",
-      text: "Events on a server's Overview page show warnings and failures; sort by newest first.",
+      label: "Filter by severity",
+      text: "A server's Events tab filters All, Info or Warnings and lists the newest first.",
     },
     {
       icon: "info",
@@ -71,7 +71,7 @@ The live console is an operational channel, not a substitute for configuration o
 
 **PTY mode** (`consoleMode: pty`): Attaches the browser directly to the container's stdin/stdout via the Kubernetes pod-attach API. The dashboard streams live output and forwards keystrokes as raw input. Use this for interactive debugging or live monitoring.
 
-**RCON mode** (`consoleMode: rcon`): Sends line-based commands to a game server admin protocol (Minecraft Java's RCON, Valheim's RCON, etc.). Responses come back as discrete log lines. Commands typed here are sent to the game's RCON protocol as-is; use the pre-built Action buttons (validated by the agent's `gameaction` module against the template's schema) for anything that should be schema-checked before it reaches the server.
+**RCON mode** (`consoleMode: rcon`): Sends line-based commands to a game server admin protocol (Minecraft Java's RCON, Rust's WebSocket RCON, etc.). Responses come back as discrete log lines. Commands typed here are sent to the game's RCON protocol as-is; use the pre-built Action buttons (validated by the agent's `gameaction` module against the template's schema) for anything that should be schema-checked before it reaches the server.
 
 Both modes appear under the same **Console** tab in the dashboard. The template's `spec.consoleMode` field (or the default when `spec.rcon` is configured) determines which mode is available.
 
@@ -108,4 +108,4 @@ The game's primary log file is configured in the template's `spec.logPath` (e.g.
 
 ## Next guide
 
-[Files, players, and mods](../files-players-mods/)
+[File manager](../file-manager/)
