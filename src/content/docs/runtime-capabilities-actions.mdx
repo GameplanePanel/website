@@ -57,7 +57,7 @@ Choose RCON or PTY, authoritative game logs, safe credentials, and bounded stop/
     {
       icon: "check",
       label: "Provide graceful stop and backup quiesce/unquiesce with timeouts.",
-      text: "spec.capabilities.lifecycle.stop runs before pod termination; spec.capabilities.quiesce and unquiesce bracket backups. All three are command sequences that run over RCON.",
+      text: "The operator runs spec.capabilities.lifecycle.stop over RCON or a PTY game's standard input before scaling down. Quiesce and unquiesce bracket supported live backups. These hooks have separate rules from named actions.",
     },
   ]}
 />
@@ -71,12 +71,12 @@ Use strict templates and defensive parsers for user actions, live status, player
     {
       icon: "check",
       label: "Declare parameters, validation, labels, icons, and capability gates.",
-      text: "Each spec.capabilities.actions entry has an id, displayName, description, icon, command or commands template, parameter declarations with validation, and optional confirm/danger flags. A parameter can include currentFrom to pre-fill its value from a live status metric.",
+      text: "Give each spec.capabilities.actions entry a unique id, a displayName and a command. Declare the parameters it accepts. Use confirm and danger to signal risk. The panel checks authorization independently.",
     },
     {
       icon: "check",
-      label: "Degrade stale or unsupported status instead of fabricating values.",
-      text: "spec.capabilities.status.metrics run RCON commands and extract values via named-group regex. If a metric is unavailable, omit it from the status tab instead of showing a fallback.",
+      label: "Keep status queries read-only.",
+      text: "A spec.capabilities.status.metrics entry extracts a value from an RCON reply with a named regex group. The viewer needs metrics.view for that metric. Publishing a command as a metric cannot authorize a game action.",
     },
     {
       icon: "check",
@@ -86,30 +86,42 @@ Use strict templates and defensive parsers for user actions, live status, player
   ]}
 />
 
+### Propose a named action in the v0.7 beta
+
+This Minecraft Java example pairs a single command with a selectable permission. Add the fragment to a template with working RCON.
+
+```yaml
+spec:
+  capabilities:
+    actions:
+      - id: save-world
+        displayName: Save world
+        command: "save-all flush"
+  serverAccess:
+    permissions:
+      - id: save-now
+        action: actions.run
+        selector: {actionId: save-world}
+```
+
+Run `gp-module validate`, then check the permission preview for the resolved transport, classification and required effects. The panel recognizes the exact command above. Plain `save-all`, weather or difficulty changes and `commands` sequences remain unavailable as named actions. A template can pass structural validation while a particular command remains unsupported.
+
+A primary panel administrator reviews the proposed mapping. After approval, grant that specific permission and `server.view` on the intended server. The API checks the effective template, action ID and reviewed definition each time. A change to the command, parameters, transport or effects can suspend access pending review. A named moderation command also needs its corresponding player permissions. See [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+
+Choose `transport: rcon` or `transport: stdin`. The default is RCON when the template declares a protocol other than `none`, otherwise stdin. Stdin requires a PTY console. Both transports validate inputs. The RCON agent also verifies the implementation loaded in the game pod.
+
+[Quick actions](../server-operations/#quick-actions-template-defined) normally return an acknowledgement. The API can return `Saved the game` for the recognized Minecraft Java flush reply. Vintage Story's argument-free `server-stats` action uses `stats` over Source RCON and also requires `players.count`. Only the anonymous count is returned.
+
 ### Pre-fill parameters from status (v0.3.0)
 
-A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.metrics[].id`. When the action dialog opens, the dashboard pre-fills the parameter with that metric's live value, so a "set" action starts on the current setting:
+A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.metrics[].id`. For an available action, the dashboard can pre-fill a parameter from a live metric the user can view.
 
 - **Enum parameters:** the option matching case-insensitively (a reading of `Easy` selects `easy`)
 - **Boolean parameters:** `true` or `false`
 - **Integer parameters:** an integer parsed from the reading
 - **No reading or no valid match:** the parameter falls back to its `default`
 
-The user's own choice always wins; a reading that arrives later does not override it. Status metrics need RCON. Minecraft's `set-difficulty` action uses it like this:
-
-```yaml
-capabilities:
-  actions:
-    - id: set-difficulty
-      displayName: Set difficulty
-      command: "difficulty {{.Params.level}}"
-      params:
-        - name: level
-          type: enum
-          enum: ["peaceful", "easy", "normal", "hard"]
-          default: normal
-          currentFrom: difficulty  # pre-fill from status metric
-```
+The user's own choice always wins. A reading that arrives later cannot override it. Status metrics need RCON.
 
 ## Mods and registries
 

@@ -43,7 +43,7 @@ Status date: 2026-12-22 (v0.6.4, pre-v1). See the [roadmap](../roadmap/) for wha
 |---|---|---|---|---|
 | Live console stream for PTY-mode games | stable | on | Attaches the browser to the container stdin and stdout through the pod attach API for templates with consoleMode pty. | [console events logs](../console-events-logs/) |
 | Container startup output stream | beta | on | Streams the game container stdout through the pod log API before the game log file exists. | [console events logs](../console-events-logs/) |
-| Run template quick actions | stable | on | Runs template-defined admin actions such as save, broadcast, time, weather and reload from buttons. | [server operations](../server-operations/) |
+| Run template quick actions | stable | on | Runs named commands on the selected server. The v0.7 beta requires a reviewed mapping and grants for that command and its effects. | [server operations](../server-operations/#quick-actions-template-defined) |
 | Validate action input and run actions on PTY-only games | beta | on | Validates action parameters against the template schema and escapes them before they reach the game console, and runs actions on PTY-console games by writing lines to the container stdin. | [console protocols](../console-protocols/) |
 | Live game log tail | stable | on | Streams the game log file over a WebSocket from the agent sidecar. | [console events logs](../console-events-logs/) |
 | Replay and download the full game log | beta | on | Replays up to the last 500 game-log lines when a tab opens, capped by the agent at 20,000 lines and 4 MiB, and downloads the whole log file without interrupting the live stream. | [console events logs](../console-events-logs/) |
