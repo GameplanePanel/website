@@ -19,6 +19,10 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
   A world backup only captures game data. To recover from a platform-wide outage (cluster loss, database corruption, credential compromise), you must also capture and restore Gameplane's own state: release versions, configuration, CRDs, database, encryption keys, identity providers, repository credentials, DNS, TLS certificates, and ownership records.
 </DocsCallout>
 
+<DocsCallout icon="shield-alert" title="Recovering the panel on the v0.7 beta">
+  Keep all readers, sign-ins and writers fenced. Follow [the beta recovery procedure](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md#restore-under-a-fence) before restoring or starting an API. Use a matching SQL and workload backup and a version 2 checkpoint from the current binary, kept independently of the backup. The v0.6.x rebuild commands below do not perform these checks.
+</DocsCallout>
+
 Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this page uses; v0.3.0 and earlier releases stay under `ghcr.io/valgulnecron`.
 
 <DocsSectionList
@@ -150,11 +154,13 @@ flowchart TD
 
 Use this when the cluster and the panel work and one server's files are damaged, deleted or need to go back in time.
 
+In the v0.7 beta the panel checks `backups.view` and `backups.download` on the source. A Restic overwrite also requires `restores.view` and `restores.applyExisting` on the target, even when it is the same server. A CSI restore to a new server requires `restores.view` and `restores.createNew` at the source and permission to provision at the new placement. The creator owns the new server. Capture starts off.
+
 1. In the dashboard open the server's **Backups** tab, or the **Backups** page.
 2. Pick a finished backup and choose **Restore**. For a restic backup the server is stopped, its data is replaced, and files created after the snapshot are removed. For a CSI volume snapshot the restore creates a new server and never touches the original.
 3. Wait for the restore to finish, start the server, and check the world in the game before telling players.
 
-The same restore with `kubectl`:
+Kubernetes administrators can also create a Restore directly. Check the recovery point destination below before using this example.
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1
@@ -169,9 +175,15 @@ spec:
 
 The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot ID. Follow it with `kubectl -n gameplane-games get restore my-game-restore-1 -w`.
 
-Before a restic restore writes to the server's volume, Gameplane takes a restic snapshot of the data that is there now (a recovery point) and waits for it to finish. It is tagged `gameplane-pre-restore`, goes into the same repository as the backup, and its ID is in the Restore's `status.preRestoreSnapshot`. The repository credentials must allow writing. If the recovery point fails, the restore does not start, nothing is changed, and the server stays stopped. Gameplane removes each recovery point 7 days after it was taken (`backups.preRestoreRecoveryPoint.keepDays`; `0` keeps them all). To keep one for good, delete its `recovery-point-forget-<restore UID>` Job in the server's namespace. To restore without a recovery point, set `backups.preRestoreRecoveryPoint.enabled` to `false`.
+By default, Gameplane takes a safety snapshot of the target's current data before a Restic overwrite. It records the snapshot ID in `status.preRestoreSnapshot` and tags the snapshot `gameplane-pre-restore`. The repository needs write access.
 
-A restore that fails during the final copy can still leave the data partly replaced. The server then stays stopped and the Restore's message names the recovery point, so you can restore that snapshot with restic from the same repository. Check the data before you start the server.
+- **Panel restore in the v0.7 beta**. The target's approved destination receives the safety snapshot. Check its backup policy and the operator's permission to create a backup there. Without a policy, the panel selects the first usable labelled destination by name in that namespace. If the panel cannot list destinations, configure an explicit destination. An unverifiable or replaced destination stops the overwrite.
+- **Panel restore on v0.6.x or a direct Kubernetes Restore without panel approvals**. The source backup's repository receives the safety snapshot. For a cross-server restore, verify that the source repository may hold the target's data.
+- For a client upload, see [archive staging and confirmation](../backup-archives/#upload-and-restore).
+
+A failed safety snapshot prevents the overwrite. A failure during the final copy can leave data partly replaced and the server stopped. Use the reported snapshot ID in the repository that received the safety copy. Check the restored world before starting the server.
+
+Gameplane removes recovery points after seven days by default. Set `backups.preRestoreRecoveryPoint.keepDays` to `0` to keep them indefinitely. To retain one specific point, cancel its `recovery-point-forget-<restore UID>` Job in the server's namespace. Setting `backups.preRestoreRecoveryPoint.enabled` to `false` disables this protection.
 
 A backup that finished is not always a consistent recovery point. Read [backup consistency and volume coverage](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage) before you rely on live backups of a game that keeps several volumes or a database-style save.
 
@@ -185,7 +197,7 @@ Existing Backup objects still exist in the cluster but their snapshots are gone,
 
 ## Rebuild in dependency order
 
-Prepare infrastructure first, install the matching release, then restore platform state before worlds.
+The commands here describe the v0.6.x rebuild. On the v0.7 beta, preserve the current fence and use the [verified restore sequence](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md#restore-under-a-fence). Include the GameServer annotations, immutable template and permission history ConfigMaps and module provenance records in the workload backup. A server recreated with the same name has a new UID.
 
 A platform-wide rebuild must follow this sequence:
 
@@ -347,14 +359,16 @@ A platform-wide rebuild must follow this sequence:
 
 ## Check access before opening the panel
 
-An old database backup brings back users, grants and sessions that were removed after it was taken. Before the API serves traffic, remove stale accounts and grants, and invalidate restored sessions and share links. The steps are in [database loss and recovery order](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-loss-and-recovery-order), steps 3 and 4. Then start the API:
+**On the v0.7 beta**, a pre-reset backup requires another fenced dry run and activation. For a post-reset backup, run `access-reset verify-recovery` against the independent checkpoint and verify the workload identities, retained audit history and event visibility. Keep any mismatch fenced. Regenerating a checkpoint on an unverified restore cannot prove that later revocations survived. Never run a pre-cutover binary against an activated database. See the [beta upgrade steps](../upgrades-migrations/#moving-to-the-v07-beta) for reopening and reviewing access.
+
+**On v0.6.x**, an old database backup can bring back users, grants and sessions removed after the backup. Before serving traffic, remove stale accounts and grants and invalidate restored sessions and share links. Follow [database loss and recovery order](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-loss-and-recovery-order), steps 3 and 4. Then start the v0.6.x API.
 
 ```sh
 kubectl -n gameplane-system scale deployment gameplane-api --replicas=1
 kubectl -n gameplane-system rollout status deployment/gameplane-api
 ```
 
-The panel links servers to owners and collaborators by user ID. Check each server's owner in the dashboard after the objects and the database are both back.
+Check each server's owner after restoring both the objects and the database. For v0.6.x check collaborators by user ID. For the beta review server roles, Blocks and unresolved assignments on the current server UIDs.
 
 ## Restore worlds without the Backup objects (v0.6.0 and later)
 

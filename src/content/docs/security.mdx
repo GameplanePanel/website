@@ -37,9 +37,13 @@ Local accounts with argon2id hashing, or OIDC (Keycloak, Google, GitHub) with JW
 
 ## Authorization
 
+In the **v0.7 beta**, [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) combines the primary role, ownership, direct and inherited grants, and approved GameTemplate permissions. The API checks the registered cluster, namespace and server identity. A matching Block denies the operation. Deleting, wiping or transferring a server requires effective `server.view` and either ownership or primary panel administration. A server Administrator cannot perform those operations by virtue of that role.
+
+### Access on v0.6.x
+
 Permission-based RBAC with admin/operator/viewer roles, scoped per namespace or cluster-wide. Registering a cluster grants no user access by itself: remote access uses supplemental per-cluster grants, and a global union of permission names never authorizes a row in another cluster. Admin-level permissions (`users:manage`, `roles:manage`, `config:manage`, `cluster:manage`) can be granted, or the accounts that hold them edited, only by a holder of the `*` wildcard (v0.4.0). Module and template catalogs need a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
 
-### Owner-only operations (v0.6.0 and later)
+### Owner-only operations (v0.6.x)
 
 Transfer, wipe, delete and collaborator list edits are owner-only operations. Only the server's owner or an admin (a role holding `*` in the server's cluster and namespace) can perform them. The namespace `servers:write` permission alone does not grant them. A server with no recorded owner, for example one created with kubectl or GitOps, can be transferred, wiped or deleted only by an admin.
 
@@ -106,6 +110,8 @@ The DNS layer (`dns.enabled`, off by default; see [DNS records](../dns-records/)
 ## Share links
 
 Share links grant unauthenticated, token-bearing access to a single GameServer's status and connection address, optionally with permission to wake it. Because they are unauthenticated, their security rests on the token being hard to guess and hard to recover if the database or a backup leaks.
+
+In the **v0.7 beta**, the panel checks the creator's current access on every use. Suspension or a Block on `server.view` can disable the link. It can work again when access returns. Revoke the link to end access permanently.
 
 Anyone with a valid link can see the panel's configured instance name, the server name, and the description entered in the server's **Settings → General**. When the server is online, the page shows its published connection address and available player count. A configured server or template hostname appears with its game port when the operator publishes it.
 

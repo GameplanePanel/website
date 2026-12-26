@@ -1,5 +1,5 @@
 ---
-title: "Ownership, collaborators, and danger zone"
+title: "Ownership, server access, and danger zone"
 description: "Delegate operations, transfer accountability, and distinguish wipe from deletion before an irreversible action."
 section: operate
 group: servers-config
@@ -14,11 +14,50 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
+## Per-server access in the v0.7 beta
+
+The beta replaces the collaborator list with server roles and individual permissions. For v0.6.x installations, use the [collaborator instructions below](#owner-and-collaborator-access). Before moving to the beta, follow the [fenced upgrade procedure](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md). The cutover removes previous collaborator and supplemental grants, including those on offline clusters.
+
+### Give someone access to one server
+
+1. Open the server's **Access** tab. Choose **Invite member** and look up the existing account by its exact username. A misspelling cannot create an account.
+2. Choose one or more named roles or select individual permissions. Check the cluster, namespace and server in the preview. A direct grant stays on that server's unique ID, even if another server later takes its name.
+3. Review what will change, then confirm. Check the member's effective access. For example, someone who can restart Survival should still be unable to see an unassigned sibling in the same namespace.
+
+To create an account here, explicitly select **Create account with Assigned servers only**. The box starts clear. Choose [Invite user](../user-administration/#beta-invitations) in **Users & RBAC** to assign a different panel role or select several servers.
+
+### Choose the narrowest role
+
+Each shipped role includes the preceding role's actions. The counts below describe the defaults. Review the current definition and the game-specific additions in your installation.
+
+| Server role | Actions | What it adds |
+|---|---:|---|
+| Viewer | 2 | Basic status and filtered workload events |
+| Power User | 9 | Start, stop, restart, wake, live and historical logs, and raw console input |
+| Operator | 17 | File operations on reviewed paths and editing the server description |
+| Administrator | 91 | The rest of the server catalog, including member management, SFTP and restore actions, subject to each action's prerequisites |
+
+Only a primary panel administrator can change the shared definitions. Editing a role affects people who already hold it. Retiring a custom role prevents new assignments and preserves existing ones. Check the [action and selector catalog](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/specs/039-per-server-access/contracts/permission-catalog.md#default-base-server-roles) before granting console input or access to write files.
+
+### Find where access comes from
+
+Open **Users → Person → Access** to compare panel, cluster or namespace, and server access. A workload role can have no inherited server roles, or several that apply to matching servers now and in the future. To remove an inherited permission, change the assignment that supplied it. Removing a direct membership can leave other grants in place.
+
+A primary administrator can review **Game template roles** and **Blocks** in Users. Compare the affected people and permissions before approving a template addition. Changes to a reviewed command or path can suspend access until a fresh review. A matching Block wins over direct, inherited and template grants. Check the effective result again after a change.
+
+### Transfer or remove a server
+
+Transfer, wipe and deletion require the owner or a primary panel administrator to have effective `server.view` access. A Block on that action prevents all three. An unowned server requires a primary panel administrator. Holding the server Administrator role alone gives none of these powers. Only the owner or a primary panel administrator can delegate member management.
+
+Agree on the handoff first. Choose an active recipient who can sign in. Confirmation changes the owner immediately. Review the former owner's remaining assignments and check share links, backups and notifications. A clone or a new server restored from a CSI snapshot starts with its creator as owner and capture off.
+
+## Running v0.6.x
+
 <DocsCallout icon="shield-alert" title="Since v0.3.0: owner-or-admin tightening">
   Transferring ownership, editing collaborators, wiping data and deleting a server need the server's owner or an admin. Servers with no recorded owner (for example created with kubectl or GitOps) can be transferred, wiped or deleted only by an admin. In v0.2.0-beta.8 and earlier, operator-role users could also run these on servers they don't own.
 </DocsCallout>
 
-Ownership controls accountability and destructive authority; collaboration grants operator access to one server. Both require explicit owner decisions before irreversible actions like data wiping and server deletion.
+On v0.6.x, a collaborator can operate an individual server. The owner retains responsibility for transfers, wipes and deletion.
 
 <DocsSectionList
   items={[
@@ -52,15 +91,15 @@ Ownership controls accountability and destructive authority; collaboration grant
 
 Select an existing user who accepts the server's data and operational obligations, then verify every downstream access path.
 
-- **Confirm current and new owner in the transfer dialog** — The dashboard shows the current owner during transfer and requires explicit acknowledgment from the new owner's account (via a separate confirmation).
-- **Former owner needs explicit collaborator access to retain control** — If a former owner should keep operating the server after transfer, they must be explicitly added as a collaborator in the new owner's settings.
+- **Agree on the handoff first.** Confirm the current owner and the recipient in the transfer dialog. The panel applies the change immediately. It does not ask the recipient for a second confirmation.
+- **Check the former owner's permissions.** Someone who still needs access can have it through a role or a collaborator grant.
 - **Verify audit, backups, notifications, and on-call ownership after transfer** — Transfer does not automatically update backup destinations, notification recipients, or on-call assignments. Update these manually in the new owner's namespace if they differ.
 
 ## Wipe world or delete server
 
 Wipe keeps configuration and resets world data; Delete removes the GameServer, workload, and data volume.
 
-Both operations require a verified backup and an explicit owner decision:
+Verify the backup and agree on the change with the owner before proceeding.
 
 - **Wipe data** — Suspends the server, empties the persistent volume (retaining configuration and game templates), and restarts the server with a clean world. Use this when you want to reset the game world but keep your server's name, settings, and template configuration. A wipe and any backup or restore of the same server take one lifecycle ownership, so a backup or restore never reads the volume while a wipe changes it (v0.4.0).
 - **Delete server** — Removes the entire GameServer Kubernetes resource, stops the workload pod, and deletes the data PersistentVolumeClaim (PVC). All game data, configuration, and deployment state are destroyed. Use this only when you no longer need the server.

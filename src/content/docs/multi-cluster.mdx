@@ -42,6 +42,7 @@ The central API connects directly to each registered Kubernetes API for resource
 | RCON console, game log files, file manager, players, live status, agent-based mods, RCON module actions | Gateway, which forwards to the game Pod's agent over mTLS |
 | Stdin module actions | Selected cluster's Kubernetes client, after a workload-ownership check |
 | Packet-capture downloads and cleanup | Gateway capture route; requires an upgraded gateway and capture sidecar |
+| Backup archive downloads and uploads | Gateway to the selected cluster's export or receive worker over mTLS |
 | Registry browsing, modpacks, ID-list mods | Selected cluster's Kubernetes client and game template; provider credentials stay in the central installation |
 | Node inventory and storage totals | Central API reads the cluster's Kubernetes API with the registered kubeconfig's identity |
 
@@ -57,7 +58,9 @@ The same server pages and permissions apply to local and remote servers. Every o
 
 ### Match component versions
 
-Use matching API, operator and agent versions in every cluster. Remote requests use only the UID-bound agent route; an older agent, or an operator that has not yet injected the server UID, fails closed with a 404 and there is no fallback to legacy agent paths. Upgrading the operator can roll existing game Pods, so schedule it for a maintenance window. Capture downloads and cleanup additionally need an upgraded capture sidecar: files written by an older sidecar stay available locally but are refused on the remote route. The [agent gateway guide](../remote-agent-gateway/) covers the upgrade details.
+Use matching API, operator and agent versions in every cluster. An older agent or an operator that has yet to inject the server UID can cause a 404. Requests never fall back to a legacy agent path. Schedule a maintenance window for upgrades that roll existing game pods. See the [agent gateway guide](../remote-agent-gateway/#upgrade-behavior).
+
+In the **v0.7 beta**, local and remote capture file operations both require a sidecar that checks the capture UID. Confirm support for live-only logs, fresh player rosters, file access and scoped content operations before reopening each cluster. See the [upgrade checklist](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md#before-the-window).
 
 ### One view across locations
 
@@ -82,9 +85,11 @@ Connection health reports Kubernetes API connectivity. It does not establish gat
 
 ### Grant access per cluster
 
+For **v0.7 beta** workloads, open **Workload access** and choose the registered cluster and namespace. Add infrastructure permissions and, if needed, inherited server roles. Check present and future matches in the preview. [Direct server membership](../ownership-danger-zone/#per-server-access-in-the-v07-beta) follows a single UID. An identical name on another cluster grants nothing. The cutover retires older supplemental bindings even while the cluster is offline.
+
 From v0.6.0, every cluster server in a Helm install's kubeconfig must be an `https://` URL with no credentials, query or fragment. The API and operator refuse a kubeconfig that sets its own `proxy-url`, or whose server is a cloud metadata or link-local address. A cluster whose kubeconfig server is `http://` shows as Unhealthy with reason `BadKubeconfig` until the kubeconfig is replaced. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later) and [remote cluster kubeconfigs](../security/#remote-cluster-kubeconfigs-v060-and-later).
 
-Kubernetes credentials and dashboard grants are separate. The registered kubeconfig must be able to read the target cluster's resources, and users need a grant for the cluster and namespace they use. In **Users & RBAC**, create a role, edit the user, choose the remote cluster for a supplemental grant, pick the role and namespace, and add it. The user's local primary role stays separate, and through v0.6.1 changing grants revokes their sessions so they sign in again. From v0.6.2, a role or grant change no longer signs the user out: the new permissions apply on their next request, and open consoles, log streams and transfers they no longer allow close within a few seconds. For node inventory, use a role containing `cluster:read` with **All namespaces**; namespace-only server grants do not expose inventory. Remote all-namespace roles may hold `cluster:read`, `modules:read`, `modules:manage`, `templates:read`, `templates:write` and namespaced permissions; wildcard and central-administration permissions are rejected. Module and template access on a remote cluster needs an **All namespaces** grant on that cluster; a grant on `local` does not authorize a remote catalog.
+Kubernetes credentials and dashboard grants are separate. The registered kubeconfig must be able to read the target cluster's resources, and users need a grant for the cluster and namespace they use. On **v0.6.x**, in **Users & RBAC**, create a role, edit the user, choose the remote cluster for a supplemental grant, pick the role and namespace, and add it. The user's local primary role stays separate, and through v0.6.1 changing grants revokes their sessions so they sign in again. From v0.6.2, a role or grant change no longer signs the user out: the new permissions apply on their next request, and open consoles, log streams and transfers they no longer allow close within a few seconds. For node inventory, use a role containing `cluster:read` with **All namespaces**; namespace-only server grants do not expose inventory. Remote all-namespace roles may hold `cluster:read`, `modules:read`, `modules:manage`, `templates:read`, `templates:write` and namespaced permissions; wildcard and central-administration permissions are rejected. Module and template access on a remote cluster needs an **All namespaces** grant on that cluster; a grant on `local` does not authorize a remote catalog.
 
 ## Define the control boundary
 

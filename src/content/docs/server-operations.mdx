@@ -90,7 +90,7 @@ Start, stop, restart, clone, wake, and wipe-data actions allow you to manage ser
     {
       icon: "check",
       label: "Quick actions",
-      text: "run template-defined commands like save, broadcast, time, weather, and reload.",
+      text: "Run an available game command, such as an approved broadcast, on the selected server.",
     },
   ]}
 />
@@ -107,35 +107,41 @@ Most lifecycle actions return HTTP 202 (Accepted), indicating the operator will 
 - **Wipe data** (`POST /servers/{name}:wipe-data`) — suspends the server, erases all files in the world volume, and resumes (for "reset world" workflows). Requires confirmation (server name typed back as `confirm` parameter). Backups, restores and wipes of the same server take one lifecycle ownership, so they never read or change the volume at the same time, and wipe workers finish before the server resumes (v0.4.0).
 
 **Configuration copying (HTTP 200):**
-- **Clone** (`POST /servers/{name}:clone`) — creates a new GameServer by copying the entire spec from the source (image, version, config, resources, networking), with a specified `newName`. The clone inherits the source's spec.suspend value (so a running source produces a running clone); stop it afterward if you want it to come up stopped. World data is not copied.
+- **Clone** (`POST /servers/{name}:clone`) creates a server with the requested `newName` from the source configuration. It inherits `spec.suspend`, so a running source can produce a running clone. World data stays on the source.
+
+In the v0.7 beta, the creator owns the new server. The panel checks source access, provisioning, placement and template rights. An inline backup policy also needs the applicable schedule, job and destination rights at the new placement. The clone starts with capture and node diagnostics off and gets no control pins from the source. Enable capture explicitly on the new server if needed.
 
 ### Quick actions (template-defined)
 
-Templates can define up to 32 quick action buttons that run arbitrary RCON commands. Examples: `save` (writes state to disk), `broadcast` (announces to all players), `time` (set day/night), `weather` (change weather), `reload` (reloads configuration). Each action is instantaneous and requires no parameters unless the template defines optional or required input fields.
+Quick actions send a named command to the running game over RCON or standard input. Open a button to review the command's purpose and supply any required parameters.
 
-<DocsCallout icon="info" title="Desired-state vs. immediate actions">
-  A desired-state action (Start, Stop, Wake) is not complete until its status and conditions confirm reconciliation — the operator may take 30–60 seconds to fully apply a state change. Quick actions execute immediately but do not change the server's phase; ensure the pod is Running before issuing them.
+In the **v0.7 beta**, you need `server.view`, an `actions.run` grant for the exact reviewed command on the server's effective template, and permission for any additional effects. For example, a named Kick also needs `players.kick`, roster access and a fresh player check. [Blocks](../ownership-danger-zone/#per-server-access-in-the-v07-beta) still apply. Even a primary administrator cannot run an unreviewed or unclassified command.
+
+If a button is missing, check the [template mapping](../runtime-capabilities-actions/#actions-and-status), the running game pod and your access. Weather changes, plain `save-all` and multi-command restart sequences are unavailable as named actions. Use the lifecycle controls for restarts.
+
+<DocsCallout icon="info" title="Check the result">
+  A quick-action acknowledgement confirms dispatch. The panel limits game replies to a recognized save confirmation or an authorized anonymous player count. For Start, Stop, Restart and Wake, follow the server's phase and conditions until the operator finishes the change.
 </DocsCallout>
 
 ## Ownership and safety
 
-Treat transfers and destructive actions as audited workflows with a recovery path.
+Treat transfers and destructive actions as audited workflows with a recovery path. See [server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) for the v0.7 beta. Confirm the server's identity and check effective access before each change. Edit generated backup schedules in **Server Settings**. New, cloned and CSI-restored servers start with packet capture off. Enable it explicitly on the new server.
 
 ### Safe change checklist
 
 <DocsQuickReference
   label="SAFE CHANGE CHECK"
   items={[
-    "Check owner, collaborators, and current conditions",
+    "Check owner, members, and current conditions",
     "Create or verify a recent backup before world changes",
     "Run the action and confirm events, status, and audit entry",
   ]}
 />
 
-- **Owner** — only the owner or an admin can delete, transfer ownership, edit collaborators, or wipe data; collaborators can use the other lifecycle actions (start, stop, restart, wake, clone)
+- **Owner on v0.6.x** — only the owner or an admin can delete, transfer ownership, edit collaborators, or wipe data; collaborators can use the other lifecycle actions (start, stop, restart, wake, clone)
 - **Backups** — always verify a recent backup exists before running wipe-data or clone
 - **Audit trail** — every action is logged with the user, timestamp, and outcome in the audit event stream
-- **Recovery** — stopped servers retain all data; even deleted servers can be restored from a backup
+- **Recovery** — verify that the backup and its destination will remain available after deletion.
 
 ### Tracing an alert to its root event
 

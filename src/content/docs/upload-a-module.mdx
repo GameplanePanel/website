@@ -15,39 +15,43 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-<DocsCallout icon="shield-alert" title="Module bundles are executable infrastructure content">
-  Reject an unexpected digest or policy state. Verify provenance before canary installation.
+<DocsCallout icon="shield-alert" title="Check existing installations before uploading">
+All upload sources in a cluster share bundles by package name. Uploading the same name through another source can change the image or command on a live template. Use an isolated test cluster for a canary.
 </DocsCallout>
+
+## Publication rights in the v0.7 beta
+
+To publish a new package, ask for `moduleSources:read` and `moduleSources:upload` in the target cluster. The Module Builder also needs `modules:author` and `modules:catalog:read`. Downloading the archive leaves the cluster unchanged. **Install to Cluster** in the builder publishes to an upload source. For a new package, install the module from the catalog after the source syncs.
+
+If any Module references the package through an upload source, the preview and publication also require `modules:upgrade`, `modules:catalog:read` and `modules:installed:read`. This applies even when the installation has a different name, is pending or has a pin. A fresh check can refuse an upload that passed preview if someone has since installed the package or changed your access.
+
+For example, installing `minecraft-java` as `minecraft-java-main` from source A makes a later upload of `minecraft-java` through source B an upgrade in that cluster. A version pin alone permits changed bytes at the same version. A digest pin rejects different content, but the upload still replaces the stored bundle. Keep the previous archive for recovery.
 
 ## Prepare source and bundle
 
-Only an **Upload ModuleSource** accepts a local archive; validate the bundle before it leaves authoring.
+Only an **Upload ModuleSource** accepts a local archive. Check which cluster you selected before publishing.
 
 <DocsSectionList
   items={[
-    { icon: "folder-archive", label: "Configure at least one source of type Upload", text: "An Upload ModuleSource stores bundles as labeled ConfigMaps in the operator namespace." },
-    { icon: "package", label: "Package metadata, template, assets, schema, and version", text: "Bundle as .tar.gz: module.yaml, template.yaml, README.md, icon.png." },
+    { icon: "folder-archive", label: "Configure an upload source", text: "The API stores the bundle in a labeled ConfigMap in the configured module namespace." },
+    { icon: "package", label: "Package the module files", text: "Include module.yaml, template.yaml, README.md, icon.png and any translations in the archive." },
     { icon: "check", label: "Validate identity, semver, capabilities, images", text: "Run gp-module validate --strict before uploading." },
   ]}
 />
 
 ### Validate before uploading
 
-Offline validation ensures the module is complete, signed correctly, and ready for publication:
+Run the offline validator before packaging. Check the bundle's origin separately. Passing validation does not prove who signed it.
 
 ```sh
 gp-module validate path/to/bundle --strict
 ```
 
-The validator checks:
-- `locales/<tag>.json` translations are checked against `locales/en.json`, and an uploaded archive may contain them; they count toward the 900 KiB bundle limit (v0.4.0)
-- icon is ≤512 KiB (gp-module validate warns above this; non-blocking unless run with --strict)
-- gp-module validate additionally warns if the total bundle exceeds 1 MiB (also non-blocking unless --strict)
-- the upload API itself hard-rejects any bundle over 900 KiB regardless of validator warnings — this is the limit that actually blocks an upload, so keep bundles well under it even though the CLI's own warning threshold is higher.
+The strict validator checks translations against `locales/en.json` and treats warnings as errors, including an icon over 512 KiB or a bundle over 1 MiB. The panel has a lower upload limit. Both the archive and its unpacked bundle files, including translations, must fit within 900 KiB.
 
 ### Create a Module resource
 
-After uploading and syncing, reference the exact digest in your Module manifest:
+After the source syncs, replace the example version and digest with the values for the reviewed package in the catalog. Use the bundle digest reported by the source. The compressed archive can have a different checksum.
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1
@@ -56,8 +60,8 @@ metadata:
   name: minecraft-java-main
 spec:
   name: minecraft-java
-  version: 1.20.4
-  digest: sha256:abcdef1234567890...
+  version: "1.2.0"
+  digest: "sha256:REPLACE_WITH_CATALOG_DIGEST"
   source:
     name: upload-source
 ```
@@ -76,13 +80,13 @@ Choose the upload source and archive, then verify catalog identity and provenanc
 
 ## Install, canary, and replace
 
-Install the exact version, test every declared capability, and publish a new version instead of mutating a released archive.
+Test the exact version and digest on the isolated cluster before publishing to production.
 
 <DocsSectionList
   items={[
     { icon: "lock", label: "Install the exact version", text: "Create a Module resource that explicitly pins the name, version, and digest. The operator verifies the digest before materializing a GameTemplate." },
     { icon: "check", label: "Test every declared capability", text: "Console connect, port mappings, environment variables, storage, and lifecycle probes. Document any failures and roll back if needed." },
-    { icon: "refresh-cw", label: "Publish a new version instead of mutating", text: "Increment version in module.yaml, revalidate offline, upload as separate .tar.gz, and create new Module with new digest. Canary the new version in parallel." },
+    { icon: "refresh-cw", label: "Preserve a rollback copy", text: "Save the previous archive, digest and installation settings before replacing the production upload." },
   ]}
 />
 
@@ -96,19 +100,18 @@ After installing the Module, verify each capability that the module advertises:
 - **Storage:** Are volume mounts readable and writable?
 - **Lifecycle probes:** Do startup, liveness, and readiness probes respond correctly?
 
-Document any failures; if critical capabilities fail, roll back to the previous release immediately.
+Record any failure and stop the rollout if a required capability fails.
 
 ### Version bumps and canary workflow
 
-Never mutate a released module archive. Instead, version-bump and canary in parallel:
+Uploading a new version under the same package name replaces the previous upload. A second Module name or upload source in production cannot isolate the trial.
 
-1. Increment `version` in `module.yaml`
-2. Run `gp-module validate path/to/bundle --strict` offline
-3. Upload the new `.tar.gz` as a separate bundle
-4. Create a new Module resource with the new digest
-5. Install the new Module on a test server and run through the capability test again
-6. Keep the previous stable Module installed on production servers until the new version proves stable
-7. Graduate the new version to production only after successful parallel testing
+1. Increase `version` in `module.yaml`, run `gp-module validate path/to/bundle --strict` and package the bundle.
+2. Upload it to the test cluster. Check the catalog version and digest after sync.
+3. Install the candidate there and check the template, image, commands and a test server.
+4. Before touching production, review every installation using the package. Keep the old archive and record each installation's pins. An unpinned installation can follow the replacement automatically.
+5. Publish the tested archive to production. Verify the synchronized digest and update the intended version and digest pins. Check the applied digest and template for each installation.
+6. If you need to roll back, restore the previous archive and its matching pins, then verify the applied digest again.
 
 <DocsQuickReference
   label="UPLOAD FLOW"

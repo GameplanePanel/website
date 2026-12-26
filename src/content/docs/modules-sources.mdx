@@ -92,7 +92,9 @@ Sources can represent OCI, Git, archive, upload, or registry-backed discovery wi
 
 A **ModuleSource** is a cluster-scoped CRD that points to one module store and declares credentials, refresh timing, and policy constraints. The operator reconciles each source on a configurable interval (default: 1 hour) and maintains a `Synced` condition reflecting the last pull. If a sync fails, the condition captures the error.
 
-The chart's `defaultModuleSource` picks one of two backends via `type`: OCI registry (pull pre-built, cosign-signed bundles — recommended for production) or Git repository (index the `GameplanePanel/module` repo directly for rapid iteration). A separate `uploadModuleSource` block (enabled by default) accepts modules uploaded through the dashboard, stored as ConfigMaps in the operator namespace.
+The chart's `defaultModuleSource` supports OCI bundles and a Git repository. A separate `uploadModuleSource` accepts dashboard uploads. Upload sources in one cluster read the same ConfigMaps. Review the [upload and canary procedure](../upload-a-module/) before replacing a package.
+
+In the v0.7 beta, only a primary panel administrator can link a new pull credential or change its recipient. Changing a referenced source's location, signing policy or selection of an installed package also requires module upgrade access. An editor can still adjust the refresh interval or add unrelated packages. When editing a signed OCI source through the API, include the `verify` object to retain verification. Omitting `requireTransparencyLog` inside that object preserves an existing requirement.
 
 Disable the default if you manage ModuleSource resources via GitOps, or create additional sources to index private registries or custom catalogs. The ModuleSource CRD also supports HTTP (tar.gz/zip archives) and local directory backends for specialized use cases.
 
@@ -149,6 +151,6 @@ The `gp-module` command covers:
 - `package` — enforce asset size limits (icon ≤ 512 KiB, bundle ≤ 1 MiB) and push to an OCI registry.
 - `i18n extract` and `i18n stamp` — generate the English reference `locales/en.json` and record reviewed translations (v0.4.0).
 
-The web Module Builder guides you through preset selection, container image pinning (with digest verification), port and storage configuration, and one-click installation into an upload source.
+The web Module Builder lets you choose a preset, pin the image and configure ports and storage. Download an archive or publish it to an upload source. For a new package, installation from the catalog is a separate operation. An existing installation can pick up changed content during reconciliation.
 
-Once packaged, you'll sign modules with Cosign using your cluster's key, push the signed OCI artifact to a registry, and create or update the corresponding ModuleSource to index it. The operator pulls the latest modules on the next sync interval; the dashboard renders them in the catalog and allows install/upgrade/rollback workflows.
+For a signed OCI release, follow [Test, Publish & Sign Modules](../test-publish-sign-modules/). Push the artifact to the registry and configure a matching OCI source and verification policy.

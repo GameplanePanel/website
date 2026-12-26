@@ -68,11 +68,11 @@ Configure external access, TLS, and dashboard routing.
 
 ## Authentication
 
-Configure local accounts and OIDC single sign-on. Local password-based accounts are always available; OIDC is optional.
+The local provider can be disabled. Keep a tested [recovery path](../sign-in-recovery/) before changing sign-in settings. For a new OIDC issuer or client in the v0.7 beta, add a provider with a new name and a distinct Secret reference, verify sign-in and then retire the old provider.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `api.oidc.enabled` | boolean | `false` | Enable OIDC identity provider integration for single sign-on. When disabled, only local password authentication is available. |
+| `api.oidc.enabled` | boolean | `false` | Enable the Helm-configured OIDC provider. The panel can also have providers configured at runtime. |
 | `api.oidc.issuer` | string | *(required if enabled)* | OIDC provider issuer URL (e.g., `https://accounts.google.com`, `https://keycloak.example.com/realms/gameplane`). Must be `https://`; an `http://` issuer fails the chart render. For a private CA, set `api.trustedCA.configMapName`. |
 | `api.oidc.clientID` | string | *(required if enabled)* | OAuth 2.0 Client ID issued by your OIDC provider. |
 | `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
@@ -90,11 +90,23 @@ The following OIDC fields enable install-time role mapping and customization of 
 | `api.oidc.roleMappings` | object | `{admin: [], operator: [], viewer: []}` | Older per-role form, still read as rules in the order admin, operator, viewer. Example: `admin: ["gameplane-admins", "ops-team"]`. Prefer `roleRules` for new installs. DB-managed overrides (set via dashboard) take precedence and survive Helm upgrades. |
 </DocsCallout>
 
+### Account and server invitations in the v0.7 beta
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `api.invitations.publicURL` | string | *(empty)* | Public HTTPS dashboard origin for one-hour, single-use setup links. Manual invitations stay pending when the origin is missing or local sign-in is disabled. |
+| `api.invitations.smtpSecretName` | string | *(empty)* | Name of a Secret in the release namespace. Supply `host` and `from`. Optional keys are `port`, `tls` and a `username`/`password` pair. Restart the API after rotation. |
+
+Keep SMTP credentials in the Secret. Email delivery requires a working setup link and TLS relay. See [invitation and renewal](../user-administration/#beta-invitations) for the delivery choices.
+
 ## API replicas and trusted proxies
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `api.replicas` | integer | `1` | Must be `1` in every mode. The chart rejects any other value, including with `db.driver: postgres`. SQLite is single-writer on a ReadWriteOnce volume, and the user-management lock and audit hash chain are per-process. Every API Deployment uses the `Recreate` strategy, so an upgrade stops the old API pod before its replacement starts. |
+| `api.replicas` | integer | `1` | Keep one replica for SQLite, standalone mode and ordinary PostgreSQL deployments. The v0.7 beta can run multiple writers with native PostgreSQL HA. |
+| `api.postgresHA.enabled` | boolean | `false` | For the beta, provision a shared PostgreSQL DSN in a Secret and one eligible worker per replica. Upgrade at one replica first. Wait for readiness before a second rollout with HA enabled and at least two replicas. See the [rollout procedure](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/install.md#api-rollout-and-postgresql-availability). |
+| `api.accessMaintenance` | boolean | `false` | For the [v0.7 beta cutover](../upgrades-migrations/#moving-to-the-v07-beta), drain the old API, fence other readers and writers, then set this to `true` to hold the Deployment at zero replicas. Clear `api.accessResetCheckpoint` during maintenance. |
+| `api.accessResetCheckpoint` | string | *(empty)* | After activation, supply the 64-character `policy` digest from `access-reset checkpoint` and turn maintenance off. Keep the full checkpoint private. Argo CD and offline renders with the API enabled require a digest or maintenance. Use `fresh` only for a verified empty database. |
 | `api.trustedProxies` | string | loopback + RFC 1918 + link-local + ULA ranges | Comma-separated CIDRs of trusted reverse proxies. The API reads `X-Forwarded-For` only when the TCP peer is inside one of these networks; any other peer is itself the client. Used for rate limiting and audit records. The default suits in-cluster ingress. If dashboard users connect from a private network and per-client limits matter for them, narrow it to the ranges your proxies run in (for example the pod CIDR). For direct exposure without an ingress, set it to `""`. |
 
 ## Remote destinations and Steam display names
@@ -146,12 +158,14 @@ Configure data persistence, audit logging, and telemetry.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `api.db.driver` | enum | `sqlite` | Database backend: `sqlite` (built-in, production-tested) or `postgres` (external server, experimental). The published api image is built without PostgreSQL, so `postgres` needs an image rebuilt with `-tags postgres`; the CI `api (postgres)` job and the PostgreSQL e2e buckets (including `postgres-availability`) exercise it but it stays experimental, and `api.replicas` must stay `1` with either driver. |
-| `api.db.dsn` | string | `file:/data/gameplane.db?_pragma=journal_mode(WAL)` | Database connection string. SQLite path (only when `driver: sqlite`). For PostgreSQL, use a connection string like `postgres://gameplane:***@postgres/gameplane?sslmode=require`. |
+| `api.db.driver` | enum | `sqlite` | SQLite uses the local volume. PostgreSQL is experimental. The v0.7 beta API image includes both drivers. Check the image's driver support before deploying an older release. |
+| `api.db.dsn` | string | `file:/data/gameplane.db?_pragma=journal_mode(WAL)` | Database connection string. Use a Secret for credentials. |
+| `api.db.existingSecret` | string | *(empty)* | Pre-provisioned Secret in the release namespace containing the complete DSN. It takes precedence over `api.db.dsn` and is required for native PostgreSQL HA. |
+| `api.db.secretKey` | string | `dsn` | Key containing the DSN in the selected Secret. |
 | `api.storage.size` | string | `2Gi` | Size of the SQLite PersistentVolumeClaim (only when `db.driver: sqlite`). Adjust based on audit log retention and historical data. |
 | `api.storage.storageClassName` | string | *(empty)* | Storage class for the SQLite PVC. When empty, uses the cluster's default storage class. |
 | `api.storage.existingClaim` | string | *(empty)* | **Available since v0.3.0** — Use an existing PersistentVolumeClaim instead of creating one. Leave empty to create a new PVC. When migrating, ensure the existing claim has the `helm.sh/resource-policy: keep` annotation. |
-| `api.audit.retentionDays` | integer | `0` | Audit event retention in days. `0` keeps all events indefinitely; set a positive number to prune older records daily. |
+| `api.audit.retentionDays` | integer | `0` | Zero keeps all events. A positive value enables daily pruning. In the v0.7 beta, a newer or unreadable timestamp stops deletion at that event ID. See [audit log integrity](../audit-observability-admin/#audit-log-and-chain-integrity). |
 | `api.audit.retentionKeepUndelivered` | boolean | `false` | *(v0.6.0 and later)* When `true`, retention never deletes an event the webhook has not delivered yet, however old. A long receiver outage grows the audit table instead of losing events; those events count as `retained`. No effect without `webhook.url` or the syslog bridge. |
 | `api.audit.webhook.url` | string | *(empty)* | Outbound webhook URL for audit events. Must be `https://`; an `http://` URL fails the chart render (for a private CA, set `api.trustedCA.configMapName`). The API POSTs each event as JSON, in order, and retries until the receiver accepts it, so an outage or an API restart delays events instead of losing them. Delivery never blocks a request. An event can arrive twice after a restart, so each carries its row `id` and `hash` (also sent as the `Idempotency-Key` header). Events removed by `retentionDays` before delivery count as `dropped`. Point it at a log aggregator, SIEM, or the bundled `audit-syslog-bridge`. |
 
@@ -191,6 +205,9 @@ Configure the upload limit for the Files tab and the optional SFTP endpoint. Thi
 | `sftp.enabled` | boolean | `false` | *(v0.5.0 and later)* Run the SFTP endpoint for game server files. Off by default. Every login and file operation is authorised by the API as the signed-in user. |
 | `sftp.serviceType` | enum | `ClusterIP` | *(v0.5.0 and later)* Service type for the SFTP endpoint: `ClusterIP`, `NodePort` or `LoadBalancer`. Use `LoadBalancer` or `NodePort` to accept SFTP from outside the cluster. |
 | `sftp.publicAddress` | string | `""` | *(v0.5.0 and later)* Address shown to users in the SFTP profile, as a host or `host:port`. Empty means unknown. |
+| `sftp.hostKeySecret` | string | `""` | Name of a pre-provisioned Secret with the `host_key` PEM. Supply it for a stable SSH fingerprint in offline renders. |
+| `sftp.useExistingLocalServiceToken` | boolean | `false` | In the v0.7 beta, set this to `true` for a local endpoint when a secret manager supplies `gameplane-sftp-service-token` in the release namespace. See [local enrollment and rotation](../sftp-access/#local-service-token-in-the-v07-beta). |
+| `sftp.serviceTokenSecret` | string | `""` | Use the `token` key of a Secret in the release namespace. For a local endpoint, leave `sftp.apiURL` empty. For a [remote endpoint](../sftp-access/#remote-clusters), set `sftp.apiURL` and use a token issued for that registration. |
 
 ## Theme marketplace
 
@@ -268,7 +285,8 @@ Safety backup taken before a restore overwrites a server's data.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `backups.preRestoreRecoveryPoint.enabled` | boolean | `true` | *(v0.6.0 and later)* Take a restic snapshot of the server's current data (tag `gameplane-pre-restore`) and start the restore only once it succeeded. Restic restores store the snapshot in the backup's repository. Upload restores use the server's own repository (`backupPolicy.repoRef`), else the namespace's backup destination, and run without one when there is neither. The repository credentials must allow writing. `false` restores straight over the data. |
+| `nativeRBAC.backupDestinationNames` | list | `[]` | In the v0.7 beta, when `nativeRBAC.gameSecretManagement=false`, allow the API to get only these pre-provisioned destination Secrets in each configured game namespace. Set the server's `spec.backupPolicy.repoRef.name` explicitly. See [native RBAC](https://github.com/GameplanePanel/Gameplane/blob/8530aa94a68f0652d863f3237dc45865102476aa/docs/native-rbac.md). |
+| `backups.preRestoreRecoveryPoint.enabled` | boolean | `true` | Take a safety snapshot before overwriting data. The v0.7 beta panel requires a writable destination approved for the target of a stored Restic restore. On v0.6.x and for a direct Kubernetes Restore, the snapshot goes to the source repository. Upload restores use a target or namespace repository if one exists. See [restore one server](../platform-disaster-recovery/#restore-one-server). |
 | `backups.preRestoreRecoveryPoint.keepDays` | integer | `7` | *(v0.6.0 and later)* Days a recovery point is kept before Gameplane forgets it, from `0` to `3650`. `0` keeps every recovery point until you remove it yourself. |
 
 ## DNS record managers
