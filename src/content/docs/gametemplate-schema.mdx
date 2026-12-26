@@ -219,6 +219,10 @@ Fleets with a positive `operator.wakeStartLimit` use this evidence to decide whe
 - `"pty"` — Attach to the container's stdin/stdout via pod-attach API. Requires the container started with `tty: true` and `stdin: true`.
 - `"none"` — Disable the Console tab.
 
+### Shutdown time
+
+`spec.terminationGracePeriodSeconds` — How long the game gets to save and exit after Kubernetes sends SIGTERM (1 to 600, Kubernetes default 30). It also covers node drains, where the stop sequence does not run. A GameServer can override it.
+
 ### Logs
 
 `spec.logPath` — File holding the game's primary log, as seen from inside the pod (e.g., `"/data/logs/latest.log"`). Must live under the shared data volume (`spec.storage.mountPath`) so the agent sidecar can tail it for the dashboard's Logs tab. Leave empty for games that only log to stdout; the Logs tab is then unavailable.

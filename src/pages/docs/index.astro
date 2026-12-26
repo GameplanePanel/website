@@ -1,123 +1,137 @@
 ---
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import Icon from "../../components/Icon.astro";
-import { docHref, getOrderedDocs, sidebarLabel } from "../../lib/docs-nav";
+import { docHref, getOrderedDocs, sidebarLabel, type DocEntry } from "../../lib/docs-nav";
 
 const docs = await getOrderedDocs();
 
-// Map docs to categories (16 desktop, 8 mobile) based on section + group
-const categoryMap: Record<string, { title: string; description: string; icon: string; groups: string[] }> = {
-  // START HERE & INSTALL
+type DocMatcher = (doc: DocEntry) => boolean;
+
+const inSection =
+  (section: DocEntry["data"]["section"]): DocMatcher =>
+  (doc) =>
+    doc.data.section === section;
+const inGroup =
+  (...groupIds: string[]): DocMatcher =>
+  (doc) =>
+    doc.data.group !== undefined && groupIds.includes(doc.data.group);
+const hasId =
+  (...docIds: string[]): DocMatcher =>
+  (doc) =>
+    docIds.includes(doc.id);
+
+const dashboardDocs = hasId("dashboard-tour", "create-a-server", "themes");
+const backupDocs = hasId(
+  "backups-recovery",
+  "backup-archives",
+  "backup-destinations",
+  "backup-repository-operations",
+);
+const authoringDocs = hasId(
+  "module-authoring",
+  "module-authoring-quickstart",
+  "gametemplate-schema",
+  "runtime-capabilities-actions",
+  "test-publish-sign-modules",
+);
+
+// Workflow cards. A doc can belong to more than one card.
+const categoryMap: Record<string, { title: string; description: string; icon: string; match: DocMatcher }> = {
   "install-deploy": {
     title: "Install & deploy",
     description: "Helm, prerequisites, ingress, TLS, bootstrap, and upgrades.",
     icon: "rocket",
-    groups: ["start-here:*"],
+    match: (doc) => inSection("start-here")(doc) && !dashboardDocs(doc),
   },
-  // START HERE & UI
   "dashboard-create": {
     title: "Dashboard & create",
     description: "Tour the UI and create a server from template to review.",
     icon: "layout-dashboard",
-    groups: ["start-here:dashboard-tour", "start-here:create-a-server"],
+    match: dashboardDocs,
   },
-  // OPERATE - Servers
   "server-operations": {
     title: "Server operations",
     description: "Fleet states, lifecycle, players, ownership, and safe actions.",
     icon: "server",
-    groups: ["operate:servers-config"],
+    match: inGroup("servers-config"),
   },
-  // OPERATE - Console
   "console-logs": {
     title: "Console & logs",
     description: "Events, RCON, live console, container logs, and failed starts.",
     icon: "terminal",
-    groups: ["operate:console-logs"],
+    match: inGroup("console-logs"),
   },
-  // OPERATE - Files
   "files-mods-worlds": {
     title: "Files, mods & worlds",
     description: "Browser editing, uploads, players, mods, modpacks, and safety.",
     icon: "folder",
-    groups: ["operate:files-backups:!backup-recovery,backup-destinations,backup-repository"],
+    match: (doc) => inGroup("files-backups")(doc) && !backupDocs(doc),
   },
-  // OPERATE - Backups
   "backups-recovery": {
     title: "Backups & recovery",
     description: "Snapshots, schedules, destinations, retention, and restores.",
     icon: "archive",
-    groups: ["operate:files-backups:backup-recovery,backup-destinations,backup-repository"],
+    match: backupDocs,
   },
-  // PLATFORM - Cluster
   "cluster-storage": {
     title: "Cluster & storage",
     description: "Nodes, capacity, placement, StorageClasses, PVCs, and scaling.",
     icon: "boxes",
-    groups: ["platform:cluster-storage"],
+    match: inGroup("cluster-storage"),
   },
-  // PLATFORM - Users
   "users-access": {
     title: "Users & access",
     description: "Local users, service accounts, roles, permissions, OIDC, and SSO.",
     icon: "users",
-    groups: ["platform:users-access"],
+    match: inGroup("users-access"),
   },
-  // PLATFORM - Audit
   "audit-observability": {
     title: "Audit & observability",
     description: "Integrity, metrics, system logs, notifications, and admin settings.",
     icon: "activity",
-    groups: ["platform:audit-observability"],
+    match: inGroup("audit-observability"),
   },
-  // DEVELOP - Modules
   "modules-sources": {
     title: "Modules & sources",
     description: "Catalog states, registries, signatures, OCI, authoring, and rollback.",
     icon: "package",
-    groups: ["develop:modules-sources:!module-authoring"],
+    match: (doc) => inGroup("modules-sources")(doc) && !authoringDocs(doc),
   },
-  // DEVELOP - API
   "api-gitops": {
     title: "API & GitOps",
     description: "CRDs, status conditions, kubectl, service accounts, and automation.",
     icon: "braces",
-    groups: ["develop:api-reference"],
+    match: inGroup("api-reference"),
   },
-  // REFERENCE - Upgrades & Help
   "upgrades-help": {
     title: "Upgrades & help",
     description: "Migrations, rollback gates, troubleshooting, FAQ, and community.",
     icon: "life-buoy",
-    groups: ["reference:upgrades", "reference:troubleshooting", "reference:faq", "reference:community"],
+    match: inGroup("upgrades", "troubleshooting", "faq", "community"),
   },
-  // PLATFORM/DEVELOP - Production Ops (virtual category)
   "production-operations": {
     title: "Production operations",
     description: "HA, TLS, databases, air-gap, upgrades, rotation, DR, and decommission.",
     icon: "shield",
-    groups: ["platform:cluster-storage", "platform:audit-observability"],
+    match: inGroup("cluster-storage", "audit-observability"),
   },
-  // DEVELOP - Developer Setup
   "developer-setup": {
     title: "Developer setup",
     description: "Repo map, web, API, operator, agent, migrations, tests, CI, and releases.",
     icon: "code",
-    groups: ["develop:local-development", "develop:testing-release", "develop:component-guides"],
+    match: inGroup("local-development", "testing-release", "component-guides"),
   },
-  // DEVELOP - Module Authoring
   "module-authoring": {
     title: "Module authoring",
     description: "GameTemplate schema, capabilities, actions, testing, publishing, and signing.",
     icon: "puzzle",
-    groups: ["develop:modules-sources:module-authoring"],
+    match: authoringDocs,
   },
-  // REFERENCE - Deep Reference
   "deep-reference": {
     title: "Deep reference",
     description: "REST, realtime, Helm values, CRDs, permissions, statuses, metrics, and events.",
     icon: "book-open",
-    groups: ["develop:api-reference", "reference:releases-roadmap"],
+    match: inGroup("api-reference", "releases-roadmap"),
   },
 };
 
@@ -141,7 +155,7 @@ const desktopCategories = [
   "deep-reference",
 ];
 
-// Mobile category order (8 cards) - curated subset
+// The 8 curated cards mobile shows first; the rest appear on demand.
 const mobileCategories = [
   "install-deploy",
   "server-operations",
@@ -153,84 +167,32 @@ const mobileCategories = [
   "deep-reference",
 ];
 
-// Helper to check if doc matches a category filter
-function docMatchesGroup(doc: (typeof docs)[0], groupFilter: string): boolean {
-  const [section, groupPart] = groupFilter.split(":");
-
-  if (doc.data.section !== section) return false;
-
-  if (groupPart === "*") return true;
-
-  if (!groupPart) return !doc.data.group;
-
-  // Handle exclusions (!) and specific ids
-  if (groupPart.includes(",")) {
-    const parts = groupPart.split(",");
-    const exclude = parts.filter((p) => p.startsWith("!")).map((p) => p.slice(1));
-    const include = parts.filter((p) => !p.startsWith("!"));
-
-    if (exclude.length > 0) {
-      return (
-        doc.data.group === section && !exclude.some((ex) => doc.id.includes(ex))
-      );
-    }
-
-    return include.some((id) => doc.id.includes(id));
-  }
-
-  if (groupPart.startsWith("!")) {
-    const excludeId = groupPart.slice(1);
-    return doc.data.group === section && !doc.id.includes(excludeId);
-  }
-
-  return doc.data.group === groupPart;
-}
-
-// Count docs in each category
-function countDocsInCategory(categoryId: string): number {
-  const category = categoryMap[categoryId];
-  if (!category) return 0;
-
-  const matched = new Set<string>();
-  for (const groupFilter of category.groups) {
-    docs.forEach((doc) => {
-      if (docMatchesGroup(doc, groupFilter)) {
-        matched.add(doc.id);
-      }
-    });
-  }
-
-  return matched.size;
-}
-
-// Create category cards with counts
 const createCategoryCard = (categoryId: string) => {
   const category = categoryMap[categoryId];
-  if (!category) return null;
-
-  const count = countDocsInCategory(categoryId);
-  const firstDoc = docs.find((doc) => {
-    for (const groupFilter of category.groups) {
-      if (docMatchesGroup(doc, groupFilter)) return true;
-    }
-    return false;
-  });
+  const matched = docs.filter(category.match);
+  // `docs` is in sidebar order, so the first match is the card's landing page.
+  const [first] = matched;
+  if (!first) {
+    throw new Error(`docs home: category "${categoryId}" matches no doc`);
+  }
 
   return {
     id: categoryId,
     title: category.title,
     description: category.description,
     icon: category.icon,
-    count,
-    href: firstDoc ? docHref(firstDoc) : "#",
+    count: matched.length,
+    href: docHref(first),
   };
 };
 
-const desktopCards = desktopCategories.map(createCategoryCard).filter((c) => c !== null);
-const mobileCards = mobileCategories.map(createCategoryCard).filter((c) => c !== null);
+const desktopCards = desktopCategories.map(createCategoryCard);
+const mobileCards = [
+  ...mobileCategories,
+  ...desktopCategories.filter((id) => !mobileCategories.includes(id)),
+].map((id) => ({ ...createCategoryCard(id), extra: !mobileCategories.includes(id) }));
 
-// Calculate total count for the pill
-const totalCount = desktopCards.reduce((sum, card) => sum + (card?.count || 0), 0);
+const totalCount = docs.length;
 const countLabel =
   totalCount >= 80 ? "80+ GUIDES + REFERENCES" : `${totalCount} GUIDES + REFERENCES`;
 
@@ -248,7 +210,6 @@ const searchIndex = docs.map((doc) => ({
   breadcrumb="Docs"
   heading="Build, operate, and extend Gameplane"
   lede="Task-focused guides for the complete lifecycle — from the first Helm install to fleet operations, recovery, platform administration, and GitOps."
-  activeId="overview"
 >
   <div class="flex flex-col gap-6">
     <label
@@ -267,128 +228,146 @@ const searchIndex = docs.map((doc) => ({
       </kbd>
     </label>
 
-    <div id="docs-search-results" class="hidden flex-col gap-2"></div>
+    <div id="docs-search-results" class="flex flex-col gap-2" hidden></div>
 
-    <div class="flex items-center justify-between gap-4">
-      <h2 class="font-primary text-[15px] font-semibold text-foreground">Browse by workflow</h2>
-      <span
-        class="font-primary text-[10px] font-semibold tracking-wide rounded-full bg-accent/10 px-3 py-1.5 border border-accent/50 text-accent"
-      >
-        {countLabel}
-      </span>
-    </div>
+    <div id="docs-browse" class="flex flex-col gap-6">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="font-primary text-[15px] font-semibold text-foreground">Browse by workflow</h2>
+        <span
+          class="font-primary text-[10px] font-semibold tracking-wide rounded-full bg-primary/8 px-3 py-1.5 border border-primary/30 text-accent-soft-foreground"
+        >
+          {countLabel}
+        </span>
+      </div>
 
-    <!-- Desktop: 16-column grid (4 per row) -->
-    <div id="docs-cards" class="hidden md:grid gap-3 grid-cols-2 lg:grid-cols-4">
-      {
-        desktopCards.map((card) => (
-          <a
-            class="group flex flex-col gap-2 rounded-m border border-border bg-card p-3 hover:border-muted-foreground min-h-28"
-            href={card.href}
-          >
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex h-6 w-6 items-center justify-center rounded-[7px] bg-accent/10">
-                <Icon name={card.icon} class="h-4 w-4 text-accent" />
-              </div>
-              <span class="font-primary text-[7.5px] font-semibold text-muted-foreground">
-                {card.count} {card.count === 1 ? "guide" : "guides"}
-              </span>
-            </div>
-            <span class="font-primary text-xs font-semibold text-foreground line-clamp-2">
-              {card.title}
-            </span>
-            <span class="text-[11px] leading-tight text-muted-foreground line-clamp-2">
-              {card.description}
-            </span>
-          </a>
-        ))
-      }
-    </div>
-
-    <!-- Mobile: 8-column grid (2 per row) + View all button -->
-    <div id="docs-cards-mobile" class="md:hidden flex flex-col gap-3">
-      <div class="grid grid-cols-2 gap-3">
+      <!-- Desktop: 16 cards, 4 per row on large screens -->
+      <div id="docs-cards" class="hidden md:grid gap-3 grid-cols-2 lg:grid-cols-4">
         {
-          mobileCards.map((card) => (
+          desktopCards.map((card) => (
             <a
-              class="group flex flex-col gap-2 rounded-m border border-border bg-card p-3 hover:border-muted-foreground min-h-24"
+              class="group flex flex-col gap-2 rounded-m border border-border bg-card p-3 hover:border-muted-foreground min-h-28"
               href={card.href}
             >
               <div class="flex items-center justify-between gap-2">
-                <Icon name={card.icon} class="h-4 w-4 text-accent" />
-                <Icon name="arrow-up-right" class="h-3 w-3 text-muted-foreground" />
+                <div class="flex h-6 w-6 items-center justify-center rounded-[7px] bg-primary/10">
+                  <Icon name={card.icon} class="h-4 w-4 text-primary" />
+                </div>
+                <span class="font-primary text-[7.5px] font-semibold text-muted-foreground">
+                  {card.count} {card.count === 1 ? "guide" : "guides"}
+                </span>
               </div>
-              <span class="font-primary text-xs font-semibold text-foreground line-clamp-1">
+              <span class="font-primary text-xs font-semibold text-foreground line-clamp-2">
                 {card.title}
               </span>
-              <span class="text-[10px] text-muted-foreground">
-                {card.count} {card.count === 1 ? "guide" : "guides"}
+              <span class="text-[11px] leading-tight text-muted-foreground line-clamp-2">
+                {card.description}
               </span>
             </a>
           ))
         }
       </div>
-      <a
-        href={import.meta.env.BASE_URL + "/docs/"}
-        class="flex items-center justify-center gap-2 rounded-m border border-border bg-card px-4 py-2.5 hover:border-muted-foreground font-primary text-sm font-medium text-foreground"
-      >
-        View all guides and references
-        <Icon name="arrow-right" class="h-3.5 w-3.5 text-accent" />
-      </a>
+
+      <!-- Mobile: 2 per row; 8 cards until "View all" is pressed -->
+      <div id="docs-cards-mobile" class="md:hidden flex flex-col gap-3">
+        <div id="docs-cards-mobile-grid" class="grid grid-cols-2 gap-3">
+          {
+            mobileCards.map((card) => (
+              <a
+                class="group flex flex-col gap-2 rounded-m border border-border bg-card p-3 hover:border-muted-foreground min-h-24"
+                href={card.href}
+                hidden={card.extra}
+                data-extra-card={card.extra ? "" : undefined}
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <Icon name={card.icon} class="h-4 w-4 text-primary" />
+                  <Icon name="arrow-up-right" class="h-3 w-3 text-muted-foreground" />
+                </div>
+                <span class="font-primary text-xs font-semibold text-foreground line-clamp-1">
+                  {card.title}
+                </span>
+                <span class="text-[10px] text-muted-foreground">
+                  {card.count} {card.count === 1 ? "guide" : "guides"}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+        <button
+          type="button"
+          id="docs-cards-show-all"
+          aria-controls="docs-cards-mobile-grid"
+          class="flex items-center justify-center gap-2 rounded-m border border-border bg-card px-4 py-2.5 hover:border-muted-foreground font-primary text-sm font-medium text-foreground"
+        >
+          View all guides and references
+          <Icon name="arrow-right" class="h-3.5 w-3.5 text-primary" />
+        </button>
+      </div>
     </div>
   </div>
 </DocsLayout>
 
 <script is:inline define:vars={{ searchIndex }}>
-  const input = document.getElementById("docs-search");
-  const results = document.getElementById("docs-search-results");
-  const cards = document.getElementById("docs-cards");
+  (() => {
+    const input = document.getElementById("docs-search");
+    const results = document.getElementById("docs-search-results");
+    const browse = document.getElementById("docs-browse");
+    if (!input || !results || !browse) return;
 
-  input?.addEventListener("input", () => {
-    const query = input.value.trim().toLowerCase();
-    if (!query) {
-      results.classList.add("hidden");
-      results.classList.remove("flex");
-      cards.classList.remove("hidden");
-      return;
-    }
-    const matches = searchIndex.filter(
-      (doc) =>
-        doc.title.toLowerCase().includes(query) ||
-        doc.label.toLowerCase().includes(query) ||
-        doc.description.toLowerCase().includes(query),
-    );
-    results.replaceChildren(
-      ...matches.map((doc) => {
-        const link = document.createElement("a");
-        link.href = doc.href;
-        link.className =
-          "flex flex-col gap-0.5 rounded-m border border-border bg-card px-4 py-3 hover:border-muted-foreground";
-        const title = document.createElement("span");
-        title.className = "font-primary text-sm font-semibold text-foreground";
-        title.textContent = doc.label;
-        const desc = document.createElement("span");
-        desc.className = "text-[13px] text-muted-foreground";
-        desc.textContent = doc.description;
-        link.append(title, desc);
-        return link;
-      }),
-    );
-    if (matches.length === 0) {
-      const empty = document.createElement("span");
-      empty.className = "text-[13px] text-muted-foreground";
-      empty.textContent = "No pages match your search.";
-      results.replaceChildren(empty);
-    }
-    results.classList.remove("hidden");
-    results.classList.add("flex");
-    cards.classList.add("hidden");
-  });
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      if (!query) {
+        results.hidden = true;
+        browse.hidden = false;
+        return;
+      }
+      const matches = searchIndex.filter(
+        (doc) =>
+          doc.title.toLowerCase().includes(query) ||
+          doc.label.toLowerCase().includes(query) ||
+          doc.description.toLowerCase().includes(query),
+      );
+      results.replaceChildren(
+        ...matches.map((doc) => {
+          const link = document.createElement("a");
+          link.href = doc.href;
+          link.className =
+            "flex flex-col gap-0.5 rounded-m border border-border bg-card px-4 py-3 hover:border-muted-foreground";
+          const title = document.createElement("span");
+          title.className = "font-primary text-sm font-semibold text-foreground";
+          title.textContent = doc.label;
+          const desc = document.createElement("span");
+          desc.className = "text-[13px] text-muted-foreground";
+          desc.textContent = doc.description;
+          link.append(title, desc);
+          return link;
+        }),
+      );
+      if (matches.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "text-[13px] text-muted-foreground";
+        empty.textContent = "No pages match your search.";
+        results.replaceChildren(empty);
+      }
+      results.hidden = false;
+      browse.hidden = true;
+    });
 
-  window.addEventListener("keydown", (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-      event.preventDefault();
-      input?.focus();
-    }
-  });
+    window.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        input.focus();
+      }
+    });
+
+    const showAll = document.getElementById("docs-cards-show-all");
+    showAll?.addEventListener("click", () => {
+      const extra = document.querySelectorAll("#docs-cards-mobile-grid [data-extra-card]");
+      for (const card of extra) {
+        card.removeAttribute("hidden");
+      }
+      // The button disappears, so hand focus to the first revealed card.
+      extra[0]?.focus();
+      showAll.hidden = true;
+    });
+  })();
 </script>

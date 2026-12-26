@@ -83,14 +83,14 @@ Both log sockets send text directly. Split the text on line breaks for display.
 
 ### Server-Sent Events (/events)
 
-Use `EventSource.onmessage`. Each unnamed message contains `kind`, `eventType` (`ADDED`, `MODIFIED` or `DELETED`) and the authorized `object`. For example, an authorized deletion looks like this in the beta.
+Use `EventSource.onmessage` to receive the `text/event-stream` response. Each message has one `data:` line containing `kind`, `eventType` (`ADDED`, `MODIFIED` or `DELETED`) and the authorized `object`. There is no `event:` line. For example, an authorized deletion looks like this in the beta.
 
 ```text
 data: {"kind":"servers","eventType":"DELETED","object":{"metadata":{"namespace":"gameplane-games","name":"survival","uid":"1f46716c-7163-4c82-8ab5-a92eb934a854"}}}
 
 ```
 
-Server, backup, schedule and restore deletions carry only identifiers. Treat messages as hints to refresh the relevant resources. After a disconnect, check the session and current access again. Do not wait for an `ERROR` event.
+Server, backup, schedule and restore deletions carry only identifiers. Treat messages as hints to refresh the relevant resources. After a disconnect, check the session and current access again. Do not wait for an `ERROR` event. Reconnect and read the lists again, since changes made while disconnected are never replayed.
 
 ## WebSocket close codes
 

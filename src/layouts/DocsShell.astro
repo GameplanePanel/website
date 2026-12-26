@@ -30,10 +30,64 @@ const {
 <BaseLayout title={`${title} — Gameplane docs`} description={description}>
   <div class="min-h-screen bg-background lg:flex">
     <aside
+      id="docs-sidebar"
       class="sticky top-0 hidden h-screen w-[280px] shrink-0 overflow-y-auto border-r border-border bg-sidebar lg:block"
     >
       <DocsSidebar activeId={activeId} />
     </aside>
+    {/* Inline and right after the sidebar, so its position is set before the first paint. */}
+    <script is:inline>
+      (() => {
+        const KEY = "docs-sidebar-scroll";
+        const sidebar = document.getElementById("docs-sidebar");
+        if (!sidebar) return;
+
+        // The sidebar is hidden on small screens, where there is nothing to restore or save.
+        const isShown = () => sidebar.clientHeight > 0;
+
+        const read = () => {
+          try {
+            return JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+          } catch {
+            return null; // Storage blocked or unreadable: start at the top.
+          }
+        };
+
+        const restore = () => {
+          const saved = read();
+          if (saved) sidebar.scrollTop = saved.scrollTop;
+
+          const active = sidebar.querySelector('[aria-current="page"]');
+          if (!active) return;
+          // Another group closing moves the links below it, so put the clicked link back where it was.
+          if (saved?.clicked?.path === location.pathname) {
+            sidebar.scrollTop += active.getBoundingClientRect().top - saved.clicked.top;
+          }
+          // Reached from elsewhere (search, a link in a page): bring the current page into view.
+          const { top, bottom } = active.getBoundingClientRect();
+          if (top < 0 || bottom > sidebar.clientHeight) {
+            sidebar.scrollTop += top - sidebar.clientHeight / 2;
+          }
+        };
+
+        let clicked;
+        sidebar.addEventListener("click", (event) => {
+          const link = event.target.closest("a");
+          if (link) clicked = { path: link.pathname, top: link.getBoundingClientRect().top };
+        });
+        window.addEventListener("pagehide", () => {
+          if (!isShown()) return;
+          try {
+            sessionStorage.setItem(KEY, JSON.stringify({ scrollTop: sidebar.scrollTop, clicked }));
+          } catch {
+            // Storage blocked: the next page starts at the top.
+          }
+          clicked = undefined;
+        });
+
+        if (isShown()) restore();
+      })();
+    </script>
 
     <div class="min-w-0 flex-1">
       <header class="hidden h-16 items-center justify-between border-b border-border px-8 lg:flex">

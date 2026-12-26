@@ -27,7 +27,7 @@ Production clusters require explicitly tested version tuples.
 | CPU architecture | amd64 or arm64 | Both | Every release image is a two-platform index. |
 | Network policy | A plugin that enforces NetworkPolicy | Optional | Needed for the isolation the chart renders. CI tests it with Cilium in the `network-isolation` and `monitoring` buckets. The other suites run on kindnet, which does not enforce NetworkPolicy. |
 | CSI volume snapshots | Optional | Not in the default suites | Only needed for the `volume-snapshot` backup strategy. |
-| Ingress controller | Optional | ingress-nginx | The chart's annotations and the upload and share-link Ingresses are written for ingress-nginx. Other controllers can route the dashboard, but the nginx-specific annotations (body size, timeouts, rate limits, access-log suppression for share links) have no effect. Set the equivalents yourself. See [Ingress and TLS access](../ingress-tls-access/). |
+| Ingress controller | Optional | ingress-nginx installs and starts; no traffic is sent through it | The chart's annotations and the upload and share-link Ingresses are written for ingress-nginx, which has had no releases or security fixes since March 2026. Traefik 3.8 with its ingress-nginx provider was checked by hand: see [Production install](../production-installation/#ingress-controller). Controllers that do not read these annotations can route the dashboard, but the annotations (body size, timeouts, rate limits, access-log suppression for share links) have no effect. Set the equivalents yourself. See [Ingress and TLS access](../ingress-tls-access/). |
 | Load balancer address pools | Optional | MetalLB or Cilium LB IPAM | CI tests MetalLB. |
 
 ## Database
@@ -35,7 +35,7 @@ Production clusters require explicitly tested version tuples.
 | Driver | Status | Tested in CI | API replicas |
 |---|---|---|---|
 | SQLite (default) | Production-tested | Every API and end-to-end suite | Exactly 1 |
-| PostgreSQL | Experimental | PostgreSQL 17: database tests, the auth, roles and RBAC end-to-end buckets, and the `postgres-availability`, `postgres-pitr` and `postgres-ha` buckets | 1, or 2 and more with `api.postgresHA.enabled` on a combined install |
+| PostgreSQL | Experimental | PostgreSQL 17: database tests, the auth, roles and RBAC end-to-end buckets, and the `postgres-availability`, `postgres-pitr`, `postgres-upgrade` and `postgres-ha` buckets | 1, or 2 and more with `api.postgresHA.enabled` on a combined install |
 
 The release API image contains both drivers. For the conditions that allow more than one API replica, see [Database configuration](../database-configuration/). A standalone panel always runs one API process.
 
@@ -59,8 +59,8 @@ CRDs are served as `gameplane.local/v1alpha1`. A field can still change between 
 | Path | Status |
 |---|---|
 | From the previous published release to the current one | Tested end to end on amd64 and arm64, with a populated SQLite database and a running server |
-| Skipping one or more releases | Not tested. Upgrade one release at a time. |
-| A PostgreSQL install from a previous release | Not tested as an upgrade. The PostgreSQL buckets run on the current chart only. |
+| Skipping one or more releases | Only one jump is tested: from v0.3.0 straight to the current build, on amd64 with SQLite. Upgrade one release at a time. |
+| A PostgreSQL install from a previous release | Tested end to end on amd64, from the previous published release with a populated database |
 | Downgrade or `helm rollback` across a schema change | Not supported. The API refuses a newer schema unless `--allow-newer-schema` is set (see the component compatibility table). |
 
 Details: [Upgrades and migrations](../upgrades-migrations/).
@@ -99,8 +99,10 @@ Baseline tool versions for building, extending, and testing Gameplane.
 
 Gameplane follows semantic versioning. Beta releases (`v0.x.0-betaY`) include significant features and are suitable for testing and non-critical deployments. Stable releases (`v1.0.0+`) are production-ready with long-term support.
 
-**Current release:** v0.6.3 (latest published, pre-v1)  
-**Unreleased:** changes since v0.6.3 are listed in the `[Unreleased]` section of [CHANGELOG.md](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md)
+**Current release:** v0.6.4 (latest published, pre-v1)  
+**Unreleased:** changes since v0.6.4 are listed in [changelog/unreleased](https://github.com/GameplanePanel/Gameplane/tree/master/changelog/unreleased)
+
+From the next release, each release has a `qualification-report.md` attached, with a short version in its notes, listing what CI tested (end-to-end tests, upgrades, image scans and signatures, Kubernetes versions) and what it did not.
 
 Deprecation notices for upcoming major or breaking changes appear in release notes and this reference page.
 

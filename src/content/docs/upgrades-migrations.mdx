@@ -42,6 +42,10 @@ Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this pa
   Do not combine a platform upgrade with unrelated server, storage, authentication, or network changes. Each change introduces risk vectors; combining them makes root-cause analysis impossible when something breaks.
 </DocsCallout>
 
+<DocsCallout icon="refresh-cw" title="Running game servers restart once">
+  Each release brings a new agent image, and the agent runs next to every game. Upgrade at a quiet time. Worlds are kept.
+</DocsCallout>
+
 ## Plan the change
 
 Read release notes and compatibility constraints. Export your current configuration. Verify you have recent, recoverable backups in place.
@@ -129,10 +133,10 @@ Upgrade a non-production or canary environment first. Watch the rollout, check m
 Once you have verified your values and backups, apply the upgrade to your cluster:
 
 ```bash
-# Upgrade to a specific version (e.g., 0.6.3)
+# Upgrade to a specific version (e.g., 0.6.4)
 helm upgrade gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
   --namespace gameplane-system \
-  --version 0.6.3 \
+  --version 0.6.4 \
   --values gameplane-values-backup.yaml \
   --wait
 
@@ -237,6 +241,13 @@ helm install gameplane charts/gameplane -n gameplane-system --create-namespace -
 <DocsCallout icon="info" title="Available since v0.3.0">
 The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are part of v0.3.0.
 </DocsCallout>
+
+## Upgrading to 0.6.4
+
+- **Game servers restart once.** The agent sidecar in every game pod changes, so running game servers restart once after the operator upgrade. Upgrade when players can be disconnected.
+- **Dotfiles are now visible.** Files such as `.env` show in the Files tab and over SFTP, and anyone with file access to the server can read, write, rename and delete them. Before upgrading, check that no server folder holds a dotfile its file users must not see. Gameplane's own `.gameplane` files stay hidden.
+- **The audit webhook skips events the receiver refuses.** An event answered with `400` or `413` is logged as an error and skipped instead of retried forever. Watch the `rejected` value of `gameplane_audit_webhook_events_total`, because a receiver that answers `400` to everything has every event skipped.
+- **Breaking (git module source only): the default git ref moves to the v0.6.4 module tag.** This only affects installs that set `defaultModuleSource.type: git`; the default `oci` source is unaffected. 15 modules change version, among them minecraft-java 2.16.2, palworld 1.5.1, valheim 2.4.2 and enshrouded 1.1.1. After `helm upgrade`, an installed Module of these games shows `Failed` with `VersionUnavailable` until you repin it to the new version. If you set `defaultModuleSource.git.ref` yourself, change it to `v0.6.4` in the same upgrade. Repin right after `helm upgrade`, or move to the `oci` source. The full list is in [CHANGELOG 0.6.4](https://github.com/GameplanePanel/Gameplane/blob/v0.6.4/CHANGELOG.md).
 
 ## Upgrading to 0.6.3
 

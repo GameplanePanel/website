@@ -207,11 +207,11 @@ Configure the upload limit for the Files tab and the optional SFTP endpoint. Thi
 | `sftp.publicAddress` | string | `""` | *(v0.5.0 and later)* Address shown to users in the SFTP profile, as a host or `host:port`. Empty means unknown. |
 | `sftp.hostKeySecret` | string | `""` | Name of a pre-provisioned Secret with the `host_key` PEM. Supply it for a stable SSH fingerprint in offline renders. |
 | `sftp.useExistingLocalServiceToken` | boolean | `false` | In the v0.7 beta, set this to `true` for a local endpoint when a secret manager supplies `gameplane-sftp-service-token` in the release namespace. See [local enrollment and rotation](../sftp-access/#local-service-token-in-the-v07-beta). |
-| `sftp.serviceTokenSecret` | string | `""` | For a [remote endpoint](../sftp-access/#remote-clusters), name the Secret containing the `token` issued for this registration. Requires `sftp.apiURL` for remote mode. |
+| `sftp.serviceTokenSecret` | string | `""` | Use the `token` key of a Secret in the release namespace. For a local endpoint, leave `sftp.apiURL` empty. For a [remote endpoint](../sftp-access/#remote-clusters), set `sftp.apiURL` and use a token issued for that registration. |
 
 ## Theme marketplace
 
-*(v0.6.0 and later)* The official theme source is seeded on first start, reconciled from these values on every start, and browsable by every signed-in user. The admin's enabled flag and refresh interval are kept.
+*(v0.6.0 and later)* The official theme source is seeded on first start, reconciled from these values on every start, and browsable by every signed-in user. The admin's enabled flag and refresh interval are kept. See [Theme sources](../theme-sources/).
 
 | Key | Type | Default | Description |
 |---|---|---|---|
@@ -315,7 +315,7 @@ The optional DNS layer publishes game server records to your DNS providers. It i
 
 ```yaml
 image:
-  tag: "0.6.3"
+  tag: "0.6.4"
 
 ingress:
   enabled: true

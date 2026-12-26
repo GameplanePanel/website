@@ -1,0 +1,153 @@
+---
+title: Theme sources
+description: Choose where the theme catalog gets its themes, add your own registry, git repository or archive, check signatures, and run without internet access.
+section: develop
+group: modules-sources
+order: 9
+icon: layers
+eyebrow: THEMES
+readTime: 8 MIN
+covers: ["Theme sources", "Official source", "Signatures", "Credentials", "Air-gapped installs"]
+---
+
+import DocsCallout from "../../components/docs/DocsCallout.astro";
+
+A **theme source** is a place the panel reads themes from. Users see the themes of every enabled source in the [theme catalog](../themes/#install-a-theme-from-the-catalog) and install them for their own account.
+
+You need the `themes:manage` permission, which admins have. To let someone else do it, add `themes:manage` to a [custom role](../users-auth-rbac/). Theme sources ship in v0.6.0 and later.
+
+## The official source
+
+Every install starts with a source called `official`. It lists the 33 themes from [GameplanePanel/themes](https://github.com/GameplanePanel/themes), and the panel checks that each one is signed by the Gameplane project.
+
+On the **Settings → Theme sources** page you can turn it off, refresh it, and change how often it refreshes. You cannot delete it. Its address, theme list and signing key come from Helm values, and the panel applies those values again at every start:
+
+| Value | Default | Purpose |
+|---|---|---|
+| `themes.officialSource.enabled` | `true` | Create the official source. |
+| `themes.officialSource.url` | `ghcr.io/gameplanepanel/gameplane-themes` | Registry to read from. |
+| `themes.officialSource.themes` | the 33 official names | Themes to list. If you set this, you keep your own list and new official themes do not appear by themselves. |
+| `themes.officialSource.verify.enabled` | `true` | Refuse themes that are not signed with the key below. |
+| `themes.officialSource.verify.cosignPublicKey` | the Gameplane signing key | Key that signatures are checked against. |
+
+## Add a source
+
+1. Open **Settings → Theme sources** and press **Add source**.
+2. Give it a name: lowercase letters, digits and dashes, at most 40 characters. You cannot rename it later.
+3. Choose the type and fill in its fields.
+4. Save. The panel reads the source at once, and **Status** shows **Synced** or the reason it failed.
+
+| Type | What to enter | Versions |
+|---|---|---|
+| **OCI registry** | Registry URL without `https://`, such as `ghcr.io/example/themes`, and the theme names. A registry cannot be searched, so only the names you list appear. | The highest version tag. Prereleases are used only when there is nothing else. |
+| **Git repository** | An `https://`, `ssh://` or `git@host:` address, and optionally a branch or tag and a folder inside the repository. | The `version` in each `theme.yaml`. |
+| **HTTP index** | An `https://` address of one `.tar.gz` or `.zip` archive that holds the theme folders. Despite the name, it is not a JSON index. | The `version` in each `theme.yaml`. |
+| **Local folder** | A path under the API's local theme folder. | The `version` in each `theme.yaml`. |
+
+In a git, archive or local source, every folder that holds a `theme.yaml` is one theme. The folder must have the same name as the theme, and a `theme.yaml` at the very top is not accepted. **Allow list** limits which of these folders are used, by exact name or with a pattern such as `aurora-*`. It has no effect on an OCI source, which already lists its themes by name.
+
+The refresh interval defaults to `1h` and cannot be shorter than `5m`.
+
+<DocsCallout icon="info" title="Local folders are off by default">
+  The API reads local themes only when it is started with `--themes-local-root` (or `GAMEPLANE_THEMES_LOCAL_ROOT`) and that folder exists in its container. The Helm chart has no value for this. Use an OCI, git or HTTP source on a Helm install.
+</DocsCallout>
+
+### Private sources
+
+Create a Secret in the API credentials namespace (normally `gameplane-system-credentials`), then enter its name in the source. The panel reads the Secret at each refresh. It never changes it or shows its contents.
+
+| Source type | Secret keys |
+|---|---|
+| OCI registry | `.dockerconfigjson`, as made by `kubectl create secret docker-registry` |
+| Git repository, HTTP index | `token`, or `username` and `password` |
+
+```sh
+# Private registry
+kubectl -n gameplane-system-credentials create secret docker-registry theme-registry \
+  --docker-server=ghcr.io --docker-username=my-user --docker-password="$REGISTRY_TOKEN"
+
+# Private git repository or archive
+kubectl -n gameplane-system-credentials create secret generic theme-git \
+  --from-literal=token="$GIT_TOKEN"
+```
+
+For a git repository or an HTTP index, also write the address of the source on the Secret. The panel sends the Secret only to that address, so nobody who manages theme sources can send it elsewhere. The value must be exactly the address you enter in the source. Releases after v0.6.4 refuse a Secret without it.
+
+```sh
+# Git repository
+kubectl -n gameplane-system-credentials annotate secret theme-git \
+  gameplane.local/git-source-url=https://git.example.com/org/themes.git
+
+# HTTP index: same Secret keys, another annotation
+kubectl -n gameplane-system-credentials annotate secret theme-archive \
+  gameplane.local/http-source-url=https://files.example.com/themes.tar.gz
+```
+
+When you change the address of a source, change the annotation too (add `--overwrite`). A registry Secret needs no annotation: it already names its registry.
+
+If your install sets `nativeRBAC.remoteClusters: false`, also add the Secret's name to `nativeRBAC.runtimeSecretNames`, so the API is allowed to read it.
+
+Do not put a user name or password in the address itself. It is refused.
+
+### Which addresses are allowed
+
+Sources can be on your private network. Link-local and cloud metadata addresses are refused, the same rule as for module sources. Plain HTTP works only for an OCI registry with **Allow plain HTTP** turned on.
+
+## Check signatures
+
+**Signature verification** is available for OCI sources:
+
+- **Public key:** paste the PEM public key that signed the themes.
+- **Keyless (issuer + identity):** for themes signed by a CI job, such as GitHub Actions, without a stored key.
+- **None:** nothing is checked. The catalog still shows these themes with the green shield, so the shield alone does not prove that a theme was signed.
+
+A theme whose check fails stays in the catalog as **Not verified**, and nobody can preview or install it. It is checked again at every refresh, so it recovers once the right signature is there. Changing the key or issuer checks every theme of that source again.
+
+The panel reads signatures without a login, so on a private registry the signatures must be publicly readable for the check to pass.
+
+## Turn off or delete a source
+
+| Action | Catalog | Themes users already installed |
+|---|---|---|
+| Turn off | Its themes are hidden. | Keep working. No updates until you turn it on again. |
+| Delete | Its themes are removed. | Keep working, marked **Source removed**. No more updates, even if you add a source with the same name again. |
+
+## Installs without internet access
+
+Either turn the official source off:
+
+```yaml
+themes:
+  officialSource:
+    enabled: false
+```
+
+or copy the themes to a registry inside your network and point the source there:
+
+```yaml
+themes:
+  officialSource:
+    url: registry.example.internal/gameplane-themes
+```
+
+Copy the signatures together with the themes, or the panel marks every theme **Not verified**. Set `themes.officialSource.verify.enabled: false` only if your mirror cannot hold signatures. See [Air-gapped installation](../air-gapped-installation/) for how to mirror artifacts.
+
+## When a source fails
+
+The **Status** column shows the last error. A failed refresh never empties the catalog: users keep seeing the last themes the panel read.
+
+| Message or symptom | What to do |
+|---|---|
+| `every theme failed` on an OCI source | Check the address, the theme names and the pull secret. |
+| `no semver version` | Push the theme with a tag such as `1.0.0`. `latest` is not enough. |
+| `put each theme in its own directory` | Move `theme.yaml` into a folder named after the theme. |
+| `credential Secret ... needs a token key` | The Secret exists but has the wrong keys. See [Private sources](#private-sources). |
+| `credential Secret ... is not allowed for this source` | The Secret does not name this source's address. Add the annotation from [Private sources](#private-sources). |
+| `unsupported archive format` | An HTTP source must return a `.tar.gz` or `.zip` file. |
+| A theme shows **Invalid** | Open it in the catalog to see which rules it breaks, and pass that list to its author. |
+
+## Related guides
+
+- [Themes](../themes/): what users do with the catalog.
+- [Create a theme](../create-a-theme/): package and publish your own.
+- [Helm values reference](../helm-values-reference/#theme-marketplace): every theme value.

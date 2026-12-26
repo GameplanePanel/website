@@ -65,7 +65,7 @@ The API server exposes custom application metrics via Prometheus:
 
 | Metric | Labels | Purpose |
 |---|---|---|
-| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes |
+| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` since v0.6.4: events the receiver refused with `400` or `413` and the API skipped; from the next release only once it accepted a later one) |
 | `gameplane_audit_s3_events_total` | `result` | Audit S3 mirror delivery outcomes |
 | `gameplane_notify_deliveries_total` | `kind`, `result` | Notification sink delivery outcomes |
 | `gameplane_api_ratelimit_buckets` | — | Rate-limiter buckets held in memory (from v0.6.0). |
@@ -146,7 +146,12 @@ Container pressure rules (**GameplaneCPUThrottled**, **GameplaneMemoryPressure**
 Rules use only the operator's own metrics (`controller_runtime_*`, `workqueue_*`, and `gameplane_*` gauges) with no install-specific job names or relabel assumptions. They are portable across Prometheus setups.
 </DocsCallout>
 
+**From the next release** the chart ships 19 more alerts, such as API down, stale backup schedules, failed restores, full disks and `GameplaneAuditDeliveryFailed`. If `prometheusRules.enabled` is already on, they can start firing after the upgrade; each one is explained in Gameplane's [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#alerts).
+
 ## Grafana dashboards
+
+**From the next release** the chart also ships Overview, API, Game Servers and Backups dashboards next to the operator and Workloads dashboards.
+
 
 A pre-built operator dashboard is bundled as a ConfigMap. Enable auto-import via Helm:
 

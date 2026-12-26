@@ -23,13 +23,13 @@ Use a compatible API, SFTP daemon, agent and remote gateway. A server appears wh
 - A cached listing can supply metadata for five seconds. A separate `stat` or `lstat` still checks permission against the live server UID. When the names or server IDs change during a directory refresh, reopen the folder.
 - Access is checked again within five seconds during a transfer. After two seconds idle, the daemon checks before returning buffered bytes. A new range request performs its own check.
 
-See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/sftp.md#permissions) for individual path requirements.
+See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/abc12a04887533fb427ec3d21ecd4d51972ab786/docs/sftp.md#permissions) for individual path requirements.
 
 ### Local service token in the v0.7 beta
 
-For GitOps or offline renders, set `sftp.useExistingLocalServiceToken=true`. Before the API or SFTP pods start, have your secret manager provide the `token` key in `gameplane-sftp-service-token` in the release namespace. Keep that Secret outside Helm values and Git. Leave `sftp.apiURL` empty. By default Helm generates the token, and an offline render can change it every time.
+For GitOps or offline renders, set `sftp.serviceTokenSecret` to the name of a Secret in the release namespace. Have your secret manager provide its `token` key before the API or SFTP pods start. Keep `sftp.apiURL` empty on the local cluster. If the Secret already uses the reserved name `gameplane-sftp-service-token`, leave `sftp.serviceTokenSecret` empty and set `sftp.useExistingLocalServiceToken=true` instead. Keep the value of the token outside Git and Helm values. With neither option set, Helm generates the token and an offline render can change it every time.
 
-Check the Secret before upgrading. Earlier builds could discard a revocation after 30 days. Rotate any token you cannot verify. In the beta a revoked token stays revoked after a restart. Keep the current Secret on rollback or generate a fresh one. See [how to generate and rotate the token](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/sftp.md#local-service-token).
+Check the Secret before upgrading. Earlier builds could discard a revocation after 30 days. Rotate any token you cannot verify. In the beta a revoked token stays revoked after a restart. Keep the current Secret on rollback or generate a fresh one. See [how to generate and rotate the token](https://github.com/GameplanePanel/Gameplane/blob/abc12a04887533fb427ec3d21ecd4d51972ab786/docs/sftp.md#local-service-token).
 
 ## Turn it on
 
@@ -73,7 +73,7 @@ Each user manages their own SFTP access under **Settings, SFTP**. SSO users do t
 
 **SSH keys.** Click **Add key** and paste one public key on one line, starting with `ssh-ed25519`, `ecdsa-sha2-` or `ssh-rsa`. Keys must be ed25519, ECDSA (nistp256, nistp384 or nistp521) or RSA with at least 3072 bits. You can keep up to 20 keys. A key cannot be added to two accounts. Removing a key closes any session that used it.
 
-**Generated password.** Click **Generate password**, choose a length from 20 to 40, and copy it. The password is shown once, because Gameplane stores only a hash. It does not expire.
+**Generated password.** Click **Generate password**, choose a length from 20 to 40, and copy it. The password is shown once, because Gameplane stores only a hash. It does not expire. In the beta, the dashboard checks the creation time and length against your current profile before showing the password. If it cannot confirm the new password, check your API version, refresh and generate another. The first request may already have replaced the old password.
 
 You have one password at a time. **Regenerate** replaces it, and the old one stops working at the next login. **Revoke** removes it and closes the sessions that used it.
 
@@ -100,11 +100,24 @@ If the connection drops during an upload, nothing is saved, and an existing file
 
 From v0.6.0, a plain `put` with the OpenSSH `sftp` command no longer fails with "write remote: Failure" on a fast link. The endpoint accepts the 64 parts that OpenSSH sends at once.
 
-## Owners and chown (next release)
+## Owners and chown
 
-`ls -l` shows the numeric owner and group. New files belong to the agent (UID 643143 in current images, 65532 in older ones) and the game's filesystem group. The operator and agent can adjust ownership when the server or file service starts. You normally do not need `chown` after an upload.
+Since v0.6.4, `ls -l` shows each entry's owner and group. New files and folders belong to the agent (UID 643143, shown as `gameplane`, or 65532 on older agents) and the game's filesystem group (`fsGroup`). Group write lets the game change, rename and delete uploaded files. You normally do not need `chown` after uploading.
 
-`chown` and `chgrp` require a pod outside Restricted admission and a game user configured by the template. The agent accepts only the game's IDs, the filesystem group and the agent's own IDs. The beta requires read and write access across the volume because an inode can have several names. Root is refused.
+Where ownership changes are available, the agent hands its entries to the game user when the server or its file service starts. After you change the game user, the next start moves the previous user's files to the new one. Under Restricted admission, starting file access while the game is stopped gives the filesystem group read and write access on volumes where Kubernetes applies `fsGroup`. This excludes `hostPath` volumes.
+
+`chown` and `chgrp` require a pod outside Restricted admission (`podSecurity.enforceRestricted=false`) and a template with `runAsUser`. In the beta, both actions require `files.read` and `files.write` across the volume because other hard links to the same inode may lie outside the selected directory. Through v0.6.x they require `servers:write`. OpenSSH changes one entry at a time. The agent accepts the game's user and group, the filesystem group and the agent's own IDs. Root and unrelated IDs receive "Permission denied". Restricted pods return "Bad message". Enabling the agent's `CHOWN` capability restarts game servers once after the operator upgrade.
+
+## What works like OpenSSH
+
+Since v0.6.4, the endpoint behaves like OpenSSH's `sftp-server`, so common clients and sync tools work without special settings:
+
+- `chmod` (up to `0777`), `put -p` and `get -p` (times) and truncate are applied.
+- `df` shows the free space of the server's volume, `cp` copies a file on the server, `cd ~` goes to `/`, and `fsync` is accepted.
+- `ln -s` makes a symbolic link, `ln` a hard link (same server only), and `readlink` shows a link's target. Links always resolve inside the server's folder, so they never reach another server or the node.
+- Append mode, writes in any order and overwriting in place work. The file is replaced atomically when the handle closes; if the connection drops, the old file stays.
+
+Setuid, setgid and sticky bits cannot be set, and `chmod` and `touch` on files owned by the game's user fail with "Permission denied", because the agent is not root. A request the server cannot accept answers "Bad message" or "file too large". Kernels older than 5.6 refuse any path that goes through a link. The full list of supported extensions is in Gameplane's [SFTP docs](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sftp.md#what-works-like-openssh).
 
 ## Listing cache on v0.6.x
 
@@ -127,7 +140,7 @@ On v0.6.x, the following permissions apply.
 - Reading needs `servers:read` on the server, or ownership or collaborator access.
 - Writing, renaming and deleting need `servers:write`, or ownership or collaborator access, the same as in the Files tab.
 - The root and the server folders are read-only. You create, rename and delete files inside a server, not the server folder itself.
-- The same permissions apply to ordinary dotfiles such as `.env`. Gameplane hides its own reserved files and temporary writes.
+- Since v0.6.4 the same permissions apply to ordinary dotfiles such as `.env`. Gameplane reserves names starting with `.gameplane` and temporary names for writes in progress. Those names stay hidden and inaccessible.
 - An SFTP session has no shell, no commands and no port forwarding. It only moves files.
 
 Any refused login (wrong password, revoked key, no access to the server in the username, or a disabled account) gets the same generic refusal, so a refusal does not reveal which servers exist.
@@ -183,6 +196,6 @@ Use the person's entry in **Users** to inspect and revoke credentials you manage
 
 **Files of a stopped server do not appear.** Wait a minute and retry. If it keeps failing, check that the `gameplane-files` pod in the games namespace is running.
 
-**The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which.
+**The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; since v0.6.4 its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
 
 Logs: `kubectl -n gameplane logs deploy/gameplane-sftp`. Audit entries for SFTP file changes show `source: sftp` in the audit log. For the threat model of optional components, see [Security](../security/).

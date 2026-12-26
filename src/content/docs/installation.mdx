@@ -43,7 +43,7 @@ Start with a supported Kubernetes and Helm version, ready nodes, DNS, and a defa
     {
       icon: "globe",
       label: "Ingress (optional)",
-      text: "An ingress controller (nginx-ingress by default) and cert-manager for TLS termination.",
+      text: "An ingress controller and cert-manager for TLS. ingress-nginx, which the chart is written for, was retired in March 2026: see the production install page for a maintained one.",
     },
   ]}
 />
@@ -195,7 +195,7 @@ Install a tagged release straight from the GitHub Container Registry (GHCR). Rep
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.3 \
+  --version 0.6.4 \
   --namespace gameplane-system --create-namespace \
   --values values.override.yaml
 ```
@@ -315,7 +315,7 @@ Create a simple test GameServer to verify the operator is reconciling correctly:
 <DocsQuickReference
   label="INSTALL CHECK"
   items={[
-    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.3 --namespace gameplane-system --create-namespace --values values.override.yaml",
+    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.4 --namespace gameplane-system --create-namespace --values values.override.yaml",
     "kubectl -n gameplane-system get pods && kubectl get crds | grep gameplane",
     "Log in, select the cluster, and create a test server to verify the operator reconciles",
   ]}
@@ -327,7 +327,7 @@ Every published image (tagged releases and `:edge`), the Helm chart, and officia
 
 ```bash
 cosign verify --key signing/cosign.pub \
-  ghcr.io/gameplanepanel/gameplane/operator:0.6.3
+  ghcr.io/gameplanepanel/gameplane/operator:0.6.4
 ```
 
 The key was rotated in December 2026, so verify v0.2.0-beta.8 through v0.5.0 with `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
@@ -340,7 +340,7 @@ The Helm chart defaults to pulling images from GitHub Container Registry (`ghcr.
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.3 \
+  --version 0.6.4 \
   --set image.registry=your-private-registry.com
 ```
 
@@ -379,5 +379,5 @@ kubectl -n gameplane-system get ingress gameplane
 After a successful install:
 
 - **[Create a server](../create-a-server/)** — deploy your first game server
-- **[Production installation](../production-installation/)** — HA, TLS, external auth, and monitoring for production clusters
+- **[Production install](../production-installation/)**: from an empty cluster to a checked, monitored and backed-up panel
 - **[Upgrades and migrations](../upgrades-migrations/)** — plan version upgrades and strategy

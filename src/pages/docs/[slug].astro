@@ -1,6 +1,7 @@
 ---
 import type { InferGetStaticPropsType } from "astro";
 import { render } from "astro:content";
+import DocsTable from "../../components/docs/DocsTable.astro";
 import DocsLayout from "../../layouts/DocsLayout.astro";
 import { getOrderedDocs, docHref, sidebarLabel } from "../../lib/docs-nav";
 
@@ -29,14 +30,13 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { doc, prev, next } = Astro.props;
 const { Content, headings } = await render(doc);
 
-// Compute read time if not provided (roughly 200 words per minute)
+// Frontmatter `readTime` wins; otherwise about 200 words per minute of the raw MDX body.
 const computeReadTime = (doc: Props["doc"]) => {
   if (doc.data.readTime) return doc.data.readTime;
 
-  // Get word count from frontmatter (would need to read raw file, so estimate from description)
-  const estimatedWords = doc.data.description.split(/\s+/).length + 300; // rough estimate
-  const minutes = Math.ceil(estimatedWords / 200);
-  return `${minutes} MIN`;
+  const words = (doc.body ?? "").split(/\s+/)
+    .filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
+  return `${Math.max(1, Math.ceil(words / 200))} MIN`;
 };
 
 const readTime = computeReadTime(doc);
@@ -58,6 +58,6 @@ const readTime = computeReadTime(doc);
   next={next ? { title: sidebarLabel(next), href: docHref(next) } : null}
 >
   <div class="docs-prose">
-    <Content />
+    <Content components={{ table: DocsTable }} />
   </div>
 </DocsLayout>

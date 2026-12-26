@@ -88,7 +88,7 @@ In **Admin Settings → DNS zones**, choose **Add zone**, enter the domain witho
 
 Gameplane stores the credentials as a Secret named `dns-<zone with dots as hyphens>` (for example `dns-example-com`) in the provider's DNS namespace, labelled `gameplane.io/dns-credentials=<provider>`. When you save, the hub runs a write test: it creates and deletes a temporary TXT record named `_gameplane-check.<zone>`. The zone then shows **Connected**, or the reason it is not.
 
-Credentials are write-only. The dashboard and the API only show whether they are set. From the next release, provider managers reuse a zone's credentials for one minute, so a credentials Secret edited in place is picked up within a minute; to apply it sooner, run a zone test (the Test button or `POST /dns/zones/{name}/test`). The Secret keys must be exactly these; a missing, empty or unknown key is refused.
+Credentials are write-only. The dashboard and the API only show whether they are set. Since v0.6.4, provider managers reuse a zone's credentials for one minute, so a credentials Secret edited in place is picked up within a minute; to apply it sooner, run a zone test (the Test button or `POST /dns/zones/{name}/test`). The Secret keys must be exactly these; a missing, empty or unknown key is refused.
 
 | Provider | Secret keys |
 |---|---|

@@ -90,6 +90,12 @@ api:
 - Set connection pool limits in your PostgreSQL configuration to prevent resource exhaustion.
 - Document the backup schedule and procedure for your PostgreSQL instance.
 
+### Bundled PostgreSQL database (next release, experimental)
+
+From the next release, `api.db.driver=postgres` with no connection of your own makes the chart create the panel database: a CloudNativePG `Cluster` named `gameplane-db` with 3 copies (`api.db.bundled.instances`; `1` for a single-node homelab), a verified TLS connection (`sslmode=verify-full`) and its own NetworkPolicy. Install CloudNativePG 1.30 or newer first; the chart never installs, upgrades or removes it, and the install stops with a clear message when it is missing. SQLite stays the default and existing installs are not touched.
+
+The bundled database is backed up every day (`api.db.bundled.backup.schedule`, default `17 3 * * *`) to its own volume `gameplane-db-backups`, and backups older than 7 days (`api.db.bundled.backup.keepDays`) are removed. **A lost cluster loses these backups too**: set `api.db.bundled.backup.s3.existingSecret` to also send each one to S3-compatible storage. The settings and the restore procedure are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#bundled-postgresql-database) and [panel recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#bundled-database-backup-and-restore).
+
 ## Migrate and operate
 
 Tie schema migrations to a pinned release and observe connectivity, locks, latency, growth, and failures.
