@@ -38,7 +38,7 @@ Confirm identity and current reconciliation state before opening an action or co
     {
       icon: "check",
       label: "Check active players before Start, Stop, Restart, or console actions",
-      text: "The agent reports live player count; 0 is safe, unknown (null) means the query failed and should be retried. Never stop mid-session without notice.",
+      text: "Check the live player count and retry a failed query. If the count is unavailable, confirm another way that everyone has left. Never stop mid-session without notice.",
     },
   ]}
 />
@@ -75,7 +75,9 @@ Save and communicate before changing world state, files, mods, versions, restore
   Before modifying save files, mods, or server config, ensure a backup is recent and any players are offline. Post a maintenance window notice or stop the server first.
 </DocsCallout>
 
-Check which [quick actions](../server-operations/#quick-actions-template-defined) are available on the selected server. In the v0.7 beta, each command needs its own reviewed permission. Plan a separate way to notify players if Broadcast is unavailable.
+In the v0.7 beta, each [game status readout](../runtime-capabilities-actions/#status-readouts-in-the-v07-beta) has its own permission. A Block hides the readout and clears its automatic pre-fill from quick actions. If the action stays authorized and unchanged, you keep any value you typed.
+
+Check which [quick actions](../server-operations/#quick-actions-template-defined) are available on the selected server. Each command in the beta needs its own reviewed permission. Plan a separate way to notify players if Broadcast is unavailable.
 
 <DocsQuickReference
   label="OPERATING LOOP"

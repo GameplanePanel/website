@@ -18,7 +18,7 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 Check the release notes and Kubernetes compatibility before selecting an image. Database changes can prevent a chart rollback.
 
 <DocsCallout icon="shield-alert" title="The v0.7 beta requires a fenced access cutover">
-Read the [operator procedure](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/upgrades/per-server-access.md) before changing the release. Keep the old API serving until the maintenance window. A normal rolling upgrade cannot perform this cutover.
+Read the [operator procedure](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md) before changing the release. Keep the old API serving until the maintenance window. A normal rolling upgrade cannot perform this cutover.
 </DocsCallout>
 
 ### Moving to the v0.7 beta
@@ -32,7 +32,7 @@ If an interrupted beta upgrade left an inactive database, activation checks the 
 
 Create a fresh version 2 checkpoint on the trusted installation after upgrading, even if an earlier beta also wrote version 2. Take matching SQL and workload backups with writers stopped. Keep the checkpoint independently. Run `access-reset verify-recovery` before reopening a restore.
 
-The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after password or login changes, credential revocations and pruning of scoped audit events. Never run an older API against an activated database.
+The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after password or login changes, credential revocations and pruning of scoped audit events. Never run an older API against an activated database.
 
 ### Routine release upgrades
 
@@ -190,7 +190,7 @@ If migrations fail or core workflows are broken, use the release-specific rollba
 
 ### Rollback if needed
 
-Use the following example only if the release notes permit rolling back against the current database. For the v0.7 access cutover, [restore under a fence](https://github.com/GameplanePanel/Gameplane/blob/0f48f889a0221cdf25f432ad1b615431e5b32199/docs/upgrades/per-server-access.md#restore-under-a-fence).
+Use the following example only if the release notes permit rolling back against the current database. For the v0.7 access cutover, [restore under a fence](https://github.com/GameplanePanel/Gameplane/blob/5a867c43989c6ed08a9a8dee228a39f9dd9108fe/docs/upgrades/per-server-access.md#restore-under-a-fence).
 
 ```bash
 # 1. Review the release notes for this version's rollback procedure

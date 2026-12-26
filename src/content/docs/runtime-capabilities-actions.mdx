@@ -76,7 +76,7 @@ Use strict templates and defensive parsers for user actions, live status, player
     {
       icon: "check",
       label: "Keep status queries read-only.",
-      text: "A spec.capabilities.status.metrics entry extracts a value from an RCON reply with a named regex group. The viewer needs metrics.view for that metric. Publishing a command as a metric cannot authorize a game action.",
+      text: "Give each spec.capabilities.status.metrics entry a unique ID and a read-only command. Capture the reading from the RCON reply with a named regex group.",
     },
     {
       icon: "check",
@@ -122,6 +122,16 @@ A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.me
 - **No reading or no valid match:** the parameter falls back to its `default`
 
 The user's own choice always wins. A reading that arrives later cannot override it. Status metrics need RCON.
+
+### Status readouts in the v0.7 beta
+
+Use exactly one regex group named `value`. Each readout needs `metrics.view` with `selector.field` set to its metric ID. Player counts also need `players.count`, including the reviewed Minecraft Java `list` count.
+
+For Palworld, keep the shipped `server-fps` extraction to show FPS alone. Every other extraction from `metrics` also needs `players.count` because the response includes player counts.
+
+The agent rejects known writes and protected player lists before automatic monitoring or on-demand polling. Review custom commands carefully. For example, Minecraft's `difficulty` reads the current setting and `difficulty hard` changes it.
+
+A Block on either required permission hides the label and value on [Overview](../server-overview/#check-game-state-and-quick-actions) and removes any automatic `currentFrom` pre-fill. The dialog keeps the user's own edits while the action remains authorized and its command and parameters stay the same.
 
 ## Mods and registries
 
