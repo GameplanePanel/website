@@ -26,13 +26,13 @@ Pin the game binary and compute resources, and plan storage growth deliberately.
 
 ### Version pinning
 
-When a GameTemplate declares multiple versions (e.g., Minecraft Java Edition offers 1.20.1, 1.21, latest snapshot), use `spec.version` to select one:
+When a GameTemplate declares multiple versions (for example, Minecraft Java Edition offers `latest-paper`, `26.3-paper` and `26.3-fabric`), use `spec.version` to select one:
 
 ```yaml
 spec:
   templateRef:
-    name: minecraft-java-edition
-  version: "1.21"  # Pin a specific version
+    name: minecraft-java
+  version: "26.3-paper"  # Pin a specific version
 ```
 
 Omitting `version` falls back to the template's default version (marked `default: true` in the template's version catalog, or the first entry if no default is specified). To override any template version with a custom image entirely, set `spec.image` instead:
@@ -124,7 +124,7 @@ spec:
   stopGracePeriodSeconds: 60
 ```
 
-The operator first runs the template's **lifecycle.stop** sequence (if defined) — typically save-world and kick-all-players RCON commands — and waits up to this many seconds for the game to reach not-ready (as measured by the readiness probe). Once the probe reports not-ready or the grace period expires, the pod is forcibly terminated.
+The operator first runs the template's **lifecycle.stop** sequence (if defined) — typically save-world and kick-all-players RCON commands — and waits up to this many seconds for the game to reach not-ready (as measured by the readiness probe). Once the probe reports not-ready or this time runs out, the operator scales the server down. Kubernetes then sends the game SIGTERM, and kills it only after the shutdown grace period (below).
 
 For games that save slowly (e.g., large modded Minecraft worlds with many dimensions), set this high enough (60–180 seconds is typical). Too low, and players lose unsaved progress; too high, and server suspension becomes sluggish.
 
@@ -150,8 +150,8 @@ spec:
       initialDelaySeconds: 10
       periodSeconds: 5
     liveness:
-      exec:
-        command: ["/bin/sh", "-c", "ping -c 1 localhost:25565"]
+      tcpSocket:
+        port: "game"
       initialDelaySeconds: 60
       periodSeconds: 30
 ```

@@ -30,7 +30,7 @@ The repository joins runtime components, shared libraries, optional services, pa
     {
       icon: "package",
       label: "Go workspace",
-      text: "go.work joins operator, API, agent, shared Go modules, MCP, and tests.",
+      text: "go.work joins operator, API, agent, sentinel, telemetry receiver, gp-module, shared Go modules, and tests.",
     },
     {
       icon: "layout-dashboard",
@@ -40,12 +40,14 @@ The repository joins runtime components, shared libraries, optional services, pa
     {
       icon: "arrow-right",
       label: "Game modules & website",
-      text: "modules and website are separately versioned gitlink repositories.",
+      text: "modules, website and the split components are separately versioned gitlink repositories.",
     },
   ]}
 />
 
-### Go modules in the workspace
+### Go modules
+
+Rows marked as submodules have their own repository and `go.mod` and are not in `go.work`.
 
 | Module | Purpose |
 |--------|---------|
@@ -60,23 +62,23 @@ The repository joins runtime components, shared libraries, optional services, pa
 | `bundlefetch/` | Shared fetch code (v0.6.0 and later): OCI client, cosign verifier core, and git, HTTP, local and OCI source fetchers, used by the operator's module sources and the API's theme sources. It does not import Kubernetes packages |
 | `i18n/` | Shared language packs (embedded in the binaries), an ICU MessageFormat subset, the pack validator and the `i18n-check` tool, used by the API, dashboard, operator and gp-module |
 | `gp-module/` | Module authoring CLI: scaffold, validate, preview, package |
-| `svcutil/` | Shared environment parsing and graceful shutdown helpers |
-| `tunnel/` | Relay client supervisor (frp, Tailscale, playit) |
-| `mcp-server/` | Read-only Model Context Protocol server for cluster debugging |
-| `sftp/` | Optional SFTP endpoint for game server files; every login and file operation goes through the Gameplane API |
+| `gameversion/` | Custom game version resolver: a typed version to image, loader env and mod volume key, used by the operator, API and gp-module |
+| `tunnel/` | Relay client supervisor (frp, Tailscale, playit) (submodule) |
+| `mcp-server/` | Read-only Model Context Protocol server for cluster debugging (submodule) |
+| `sftp/` | Optional SFTP endpoint for game server files; every login and file operation goes through the Gameplane API (submodule) |
 | `dns/` | Optional DNS hub and per-provider DNS record managers that publish server hostnames (submodule, `GameplanePanel/dns`) |
-| `audit-syslog-bridge/` | RFC 5424 HTTP-to-syslog forwarder for audit events |
+| `audit-syslog-bridge/` | RFC 5424 HTTP-to-syslog forwarder for audit events (submodule) |
 | `telemetry-receiver/` | Usage telemetry ingest service |
 | `sentinel/` | Wake-on-connect proxy for sleeping pods |
-| `capture-sidecar/` | AF_PACKET BPF packet capture sidecar |
+| `capture-sidecar/` | AF_PACKET BPF packet capture sidecar (submodule) |
 | `test/e2e/` | End-to-end test suite on Kind |
 
 ### Non-Go components
 
-- **`web/`** — React 19 + TypeScript + Vite dashboard with TanStack Router, Query, and Tailwind CSS. Routes are defined in `src/routes/` and compiled into the API's static file server.
+- **`web/`** — React 19 + TypeScript + Vite dashboard with TanStack Router, Query, and Tailwind CSS. Routes are defined in `src/routes/`; the built files are served by the web container (nginx), which proxies API requests.
 - **`charts/`** — Helm chart for production installations; includes Kubernetes manifests generated from operator CRDs.
 - **`deploy/kind/`** — Local Kind cluster scripts for development.
-- **`modules/`** — Submodule linking to `GameplanePanel/module` repository; contains 29 official game modules in v0.4.0: 16 shipped in v0.2.0-beta.8 and 14 were added in v0.3.0. Hell Let Loose was withdrawn in v0.4.0.
+- **`modules/`** — Submodule linking to `GameplanePanel/module` repository; contains 35 official game modules. Hell Let Loose was withdrawn in v0.4.0.
 - **`website/`** — Submodule linking to `GameplanePanel/website` repository; Astro-based marketing and documentation site.
 
 ## Runtime request path
@@ -121,7 +123,7 @@ Browser, API, Kubernetes, operator, workloads, and agent form distinct contracts
 - Controller-runtime reconcilers watching CRDs.
 - Converts desired state (CRD spec) into Kubernetes primitives: StatefulSets, Services, PVCs, Jobs.
 - Monitors pod readiness, resource usage, and backup progress.
-- Records status conditions and ready replicas back to CRD status.
+- Records phase, conditions and endpoints back to CRD status.
 
 **Agent (`agent/`):**
 - Sidecar container in every GameServer pod.
@@ -135,7 +137,7 @@ When adding a feature, clarity on who owns each piece prevents architectural dri
 
 - **Authentication, access control, audit:** Policy lives in `api/internal/rbac/` and `api/internal/auth/`; enforcement lives in middleware.
 - **Desired state (e.g., CPU, memory, replicas):** Lives in CRD spec (e.g., `GameServer.spec.resources`).
-- **Observed state and health checks:** Conditions on CRD status (e.g., `Ready`, `ContainerReady`) owned by the operator.
+- **Observed state and health checks:** Conditions on CRD status (e.g., `Ready`, `DNSPublished`) owned by the operator.
 - **Game-specific logic and protocol handlers:** Lives in the agent (e.g., RCON clients, console state).
 - **Shared security invariants (injection guards, SSRF checks):** Owned by libraries (`netguard`, `gameaction`) to avoid duplication.
 - **UI workflows:** Defined in the dashboard (`web/src/routes/` and components) with API client calls (`web/src/lib/api.ts`).

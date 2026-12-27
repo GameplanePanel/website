@@ -75,7 +75,7 @@ The API server exposes custom application metrics via Prometheus:
 
 | Metric | Labels | Purpose |
 |---|---|---|
-| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` since v0.6.4: events the receiver refused with `400` or `413` and the API skipped; from the next release only once it accepted a later one) |
+| `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` since v0.6.4: events the receiver refused with `400` or `413` and the API skipped; since v0.6.5 only once it accepted a later one) |
 | `gameplane_audit_s3_events_total` | `result` | Audit S3 mirror delivery outcomes |
 | `gameplane_notify_deliveries_total` | `kind`, `result` | Notification sink delivery outcomes |
 | `gameplane_api_ratelimit_buckets` | — | Rate-limiter buckets held in memory (from v0.6.0). |
@@ -152,14 +152,14 @@ Container pressure rules (**GameplaneCPUThrottled**, **GameplaneMemoryPressure**
 | **GameplaneBackupFailed** | A Backup in Failed phase (data-loss risk) | 15m | Inspect the Backup status and operator logs; recovery may be at risk |
 
 <DocsCallout icon="info" title="Alert rule portability">
-Rules use only the operator's own metrics (`controller_runtime_*`, `workqueue_*`, and `gameplane_*` gauges) with no install-specific job names or relabel assumptions. They are portable across Prometheus setups.
+The operator and fleet alerts use only the operator's own metrics (`controller_runtime_*`, `workqueue_*`, and `gameplane_*` gauges) with no install-specific job names or relabel assumptions. They are portable across Prometheus setups.
 </DocsCallout>
 
-**From the next release** the add-on ships 19 more alerts, such as API down, stale backup schedules, failed restores, full disks and `GameplaneAuditDeliveryFailed`. If you had alert rules on before, they can start firing after the upgrade; each one is explained in Gameplane's [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#alerts).
+The add-on includes the 19 alerts that v0.6.5 added, such as API down, stale backup schedules, failed restores, full disks and `GameplaneAuditDeliveryFailed`. If you upgrade from a version before v0.6.5 with alert rules on, they can start firing after the upgrade; each one is explained in Gameplane's [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#alerts).
 
 ## Grafana dashboards
 
-**From the next release** the add-on also ships Overview, API, Game Servers and Backups dashboards next to the operator and Workloads dashboards.
+The add-on also ships Overview, API, Game Servers and Backups dashboards (new in v0.6.5) next to the operator and Workloads dashboards.
 
 
 A pre-built operator dashboard is bundled as a ConfigMap. A Grafana sidecar imports it by its label:
@@ -193,5 +193,5 @@ For production environments, integrate your own observability stack:
 ## Next steps
 
 - [Production Observability](../production-observability/) — scaling metrics collection across a fleet
-- [Notification Sinks](../notification-sinks/) — route alerts to Slack, PagerDuty, or webhooks
-- [System Log Viewer](../system-log-viewer/) — audit logs and operator event streams
+- [Notification Sinks](../notification-sinks/) — send Gameplane events to Discord, Slack, ntfy, email or webhooks
+- [System Log Viewer](../system-log-viewer/) — API and operator logs in the dashboard

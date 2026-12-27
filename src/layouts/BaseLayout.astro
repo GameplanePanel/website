@@ -5,10 +5,18 @@ import { withBase } from "../lib/url";
 interface Props {
   title: string;
   description: string;
+  /** Root-relative path of the page this one repeats; defaults to the page itself. */
+  canonicalPath?: string;
+  /** schema.org objects for search engines, one JSON-LD script each. */
+  structuredData?: Record<string, unknown>[];
 }
 
-const { title, description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description, canonicalPath, structuredData = [] } = Astro.props;
+const canonical = new URL(canonicalPath ? withBase(canonicalPath) : Astro.url.pathname, Astro.site);
+// "<" is escaped so that no value can close the script element.
+const jsonLd = structuredData.map((data) =>
+  JSON.stringify({ "@context": "https://schema.org", ...data }).replaceAll("<", "\\u003c"),
+);
 ---
 
 <html lang="en">
@@ -16,11 +24,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
+    <link rel="icon" sizes="16x16 32x32 48x48" href={withBase("/favicon.ico")} />
+    <link rel="icon" type="image/png" sizes="192x192" href={withBase("/favicon-192.png")} />
     <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <link rel="apple-touch-icon" href={withBase("/apple-touch-icon.png")} />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gameplane" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -36,6 +48,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       name="twitter:image"
       content={new URL(withBase("/og-image.png"), Astro.site).href}
     />
+    {jsonLd.map((json) => <script is:inline type="application/ld+json" set:html={json} />)}
     <link rel="sitemap" href={withBase("/sitemap-index.xml")} />
   </head>
   <body>

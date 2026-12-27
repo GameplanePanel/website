@@ -22,42 +22,25 @@ Mutation and denied-access records connect actor, method, resource, status, and 
 
 ### Audit webhook delivery (v0.6.0 and later)
 
-The audit webhook delivers events in order from the audit table and retries until the receiver accepts each one. Since v0.6.4, an event the receiver answers with `400` or `413` is logged as an error, counted as `rejected` and skipped, so it no longer blocks later events; From the next release, such an event is skipped only once the receiver accepts a later one; until then `failed` grows and the `GameplaneAuditDeliveryFailed` alert fires, so a receiver that refuses everything no longer has every event skipped. A `301`, `302` or `303` redirect also counts as a failed try. The S3 sink then waits in the database until S3 accepts each event; its object names become `<HHMMSS>-<firstID>-<lastID>-<count>.ndjson`, and an event can appear twice, so drop repeats by `id` and `hash`. A receiver outage or an API restart therefore delays events instead of losing them. Each event carries its row `id` and `hash`, which are also sent as the `Idempotency-Key` header, so a receiver can drop the repeat that can follow a restart. Events that `api.audit.retentionDays` removes before delivery are counted as `dropped`. Through v0.6.4 the S3 sink and stdout stay best-effort; from the next release only stdout does. The webhook URL must be `https://` (see [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later)).
+The audit webhook delivers events in order from the audit table and retries until the receiver accepts each one. Since v0.6.4, an event the receiver answers with `400` or `413` is logged as an error, counted as `rejected` and skipped, so it no longer blocks later events. Since v0.6.5, such an event is skipped only once the receiver accepts a later one; until then `failed` grows and the `GameplaneAuditDeliveryFailed` alert fires, so a receiver that refuses everything no longer has every event skipped. A `301`, `302` or `303` redirect also counts as a failed try. S3 events then wait in the database until S3 accepts them; object names became `<HHMMSS>-<firstID>-<lastID>-<count>.ndjson`, and an event can appear twice, so drop repeats by `id` and `hash`. A receiver outage or an API restart therefore delays events instead of losing them. Each event carries its row `id` and `hash`, which are also sent as the `Idempotency-Key` header, so a receiver can drop the repeat that can follow a restart. Events that `api.audit.retentionDays` removes before delivery are counted as `dropped`. Through v0.6.4 the S3 sink and stdout were best-effort; since v0.6.5 only stdout is. The webhook URL must be `https://` (see [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later)).
 
 - **Re-check chain integrity before relying on an exported audit window.** The API offers an admin-only `GET /admin/audit/verify` endpoint that validates the entire audit chain (recomputing hashes from the database) and reports whether it is intact or, if not, the ID of the first row where the chain breaks.
 - **Filter by actor, HTTP method, and status class.** The Dashboard's Audit page (Admin Settings → Audit & Observability) lets you narrow by actor, HTTP method, and status class (2xx/4xx/5xx). Denied requests (4xx) show up under that same status filter alongside everything else.
 - **Read the reason of each row.** From v0.6.0 the Audit page shows each row's reason under its action, such as a security override's before and after values and its risky marker, with the full text in a tooltip. Changes made through the SFTP endpoint carry an SFTP chip.
-- **Export CSV with the incident timezone and scope recorded.** Each export includes a header with the cluster name, namespace, resource UID, time range queried, and the authenticated actor who performed the export. This is essential for incident root-cause analysis.
+- **Export CSV and record the incident timezone and scope yourself.** The export has one row per event: `id`, `ts`, `actor`, `method`, `path`, `target`, `status`, `ip` and `reason`. It does not record the cluster, the time range or who exported it.
 
 ## Metrics, system logs, and telemetry
 
 Use fleet metrics for symptom detection, Kubernetes events for control-plane causes, and API/operator logs for service diagnostics.
 
 - **Keep API and operator streams separate when following live logs.** Both services emit structured logs; keep them in separate streams to avoid losing context when debugging a single component's behavior.
-- **Use structured-level filters and download raw evidence for correlation.** The Dashboard Logs page (Admin Settings → Observability) supports filtering by level; download the full log window as JSON for offline analysis across multiple components.
-- **Document telemetry settings and privacy expectations for operators.** Usage telemetry is on by default for new installs, after a first-login notice; admins can turn each tier off in Admin Settings > Telemetry, and `api.telemetry.enabled=false` turns it off at install time. Reports go to the project's receiver at telemetry.gameplane.net unless `api.telemetry.endpoint` names another. The basic tier sends only the Gameplane version and the GameServer and GameTemplate counts. The extended tier adds environment, per-module server counts and feature flags, and never sends names, namespaces, hostnames, addresses or player data. The full field list is on [platform settings, telemetry, and build info](../platform-settings-telemetry/). Audit telemetry settings in Platform Settings so all cluster operators are aware of what is being transmitted.
+- **Download raw evidence for correlation.** The **System logs** page tails the API or operator Pod. **Download** saves the selected tail as a `.log` file for offline analysis.
+- **Tell your operators about usage telemetry.** It is on by default for new installs, after a first-login notice. What is sent and how to turn it off is in [Platform settings and telemetry](../platform-settings-telemetry/).
 
 ## Notifications and platform settings
 
-Configure event sinks, instance identity, external URL, update channel, and build information as shared operational contracts.
-
-### Notification sinks
-
-Multiple sink kinds support event routing:
-
-- **Webhook**: POST each event as JSON to a URL (e.g., a custom integration endpoint)
-- **ntfy.sh**: POST to a public or self-hosted ntfy topic with optional authentication
-- **Slack**: Send formatted messages to a Slack channel via a Slack App webhook
-- **SMTP**: Email alerts to a list of operator addresses
-
-Each sink is tested independently via the Dashboard form before saving. The API delivers events asynchronously; test delivery in the Admin Settings → Notifications panel to confirm SMTP/Slack/webhook connectivity before relying on critical alerts.
-
-### Platform settings
-
-- **Instance identity**: Display name, description, and (if public) a logo shown on the login page and in share links
-- **External URL**: The canonical URL used in share links, email notifications, and API documentation. Must be reachable by external players and notified clients.
-- **Update channel**: A read-only label (`stable` or `edge`) showing whether this install tracks tagged releases or rolling `:edge` images, derived from the Helm chart's `image.tag`/`updates.channel`; Gameplane is always upgraded via Helm, not through this setting.
-- **Build information**: Version, commit hash, and build timestamp for support and diagnostics — used by the MCP server and API documentation endpoints
+- **Notifications:** Gameplane sends events to Discord, Slack, ntfy, email or a webhook. Test each sink before you rely on it. See [Notification sinks](../notification-sinks/).
+- **Instance settings:** name, external URL, default language, update channel and version are described in [Platform settings and telemetry](../platform-settings-telemetry/).
 
 <DocsQuickReference
   label="INCIDENT EVIDENCE"

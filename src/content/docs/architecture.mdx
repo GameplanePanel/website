@@ -40,6 +40,7 @@ flowchart TB
     sats["audit-syslog-bridge,<br/>telemetry-receiver [optional]"]
     mcp["mcp-server [optional]<br/>read-only, stdio via kubectl exec"]
     dns["DNS hub + managers [optional]<br/>publish server DNS records"]
+    sftp["SFTP endpoint [optional]<br/>files through the API"]
   end
   kube[("Kubernetes API<br/>Gameplane CRDs")]
   subgraph games["gameplane-games namespace"]
@@ -55,6 +56,7 @@ flowchart TB
   operator -- "watch and reconcile" --> kube
   operator --> sts
   operator --> extras
+  sftp -- "HTTP, as the signed-in user" --> api
   operator --> jobs
   sts --> pod
   pod -- "status.agent heartbeat" --> kube
@@ -128,6 +130,6 @@ The hub reaches each manager over HTTPS with mutual TLS (TLS 1.3, port 8443), us
 
 ## Optional components
 
-Beyond the core operator, API, and agent, Gameplane ships optional services for specialized tasks. Optional components (mcp-server, telemetry-receiver, audit-syslog-bridge) are covered in [Extension services](../extension-services/). For a full catalog of all CRDs and their fields, see the [CRD catalog](../crd-catalog/).
+Beyond the core operator, API, and agent, Gameplane ships optional services for specialized tasks. Optional components (mcp-server, telemetry-receiver, audit-syslog-bridge) are covered in [Extension services](../extension-services/), and the SFTP endpoint in [SFTP access](../sftp-access/). For a full catalog of all CRDs and their fields, see the [CRD catalog](../crd-catalog/).
 
 The full component reference — data-flow walkthroughs, CRD relationships, and security boundaries — lives in the [architecture doc on GitHub](https://github.com/GameplanePanel/Gameplane/blob/master/docs/architecture.md).

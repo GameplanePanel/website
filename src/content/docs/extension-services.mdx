@@ -15,7 +15,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane ships three optional deployable services plus one shared Go library, all opt-in and off by default. Each is independently deployable, testable, and packaged with its own Helm toggle.
+Gameplane ships three optional deployable services, all opt-in and off by default, plus two shared Go safety libraries. Each is independently deployable, testable, and packaged with its own Helm toggle.
 
 <DocsCallout icon="shield-alert" title="Opt-in safety boundaries">
 Optional services remain opt-in and require independent least-privilege RBAC, bounded I/O, health, metrics, and secret-safe logs.
@@ -76,7 +76,7 @@ Raw reports are never stored. Daily aggregates are kept for 24 months and per-in
 
 ### mcp-server
 
-A strictly **read-only** [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for AI assistants. It speaks JSON-RPC 2.0 over stdio (no network port) and lets an AI read cluster state — the 7 Gameplane CRDs, Pods, Events, and pod logs — and get a suggested fix as plain text (YAML and/or `kubectl` commands) for a human operator to review and run.
+A strictly **read-only** [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for AI assistants. It speaks JSON-RPC 2.0 over stdio (no network port) and lets an AI read cluster state — seven Gameplane CRDs, Pods, Events, and pod logs — and get a suggested fix as plain text (YAML and/or `kubectl` commands) for a human operator to review and run.
 
 **Read-only enforcement (three layers):**
 1. **Package boundary** — every MCP tool handler lives in `package main` with only read-shaped methods (List/Get/Watch); mutation methods (`Create`/`Update`/`Delete`/`Patch`/`Apply`) are unexported fields on the Kubernetes client.
@@ -109,12 +109,12 @@ Put cross-component invariants in small modules only when multiple callers requi
     {
       icon: "shield",
       label: "netguard",
-      text: "SSRF dial-guard protecting outbound dials from the operator and agent. Blocks cluster-internal and cloud-metadata targets at connect time, enforced late enough that DNS rebinding can't slip past.",
+      text: "SSRF dial-guard protecting outbound dials from the operator, API and agent. Blocks cluster-internal and cloud-metadata targets at connect time, enforced late enough that DNS rebinding can't slip past.",
     },
     {
       icon: "code",
       label: "gameaction",
-      text: "Validates and renders module-declared commands. Enforces param-validation boundaries (hasControl rejects CR/LF and control bytes) so a param value can't chain a second console command.",
+      text: "Validates and renders module-declared commands. Enforces param-validation boundaries (control bytes and shell or RCON metacharacters are rejected) so a param value can't chain a second console command.",
     },
     {
       icon: "check",
@@ -126,20 +126,20 @@ Put cross-component invariants in small modules only when multiple callers requi
 
 ### netguard
 
-`netguard` is **not deployed**; it's a Go package linked into the operator and the agent. It implements the SSRF egress dial-guard both use to keep outbound connections away from cluster-internal and cloud-metadata targets:
+`netguard` is **not deployed**; it's a Go package linked into the operator, the API and the agent. It implements the SSRF egress dial-guard they use to keep outbound connections away from cluster-internal and cloud-metadata targets:
 
 - **Operator** (`ModuleSource` `git`/`http` fetches and OCI registry dials) — intentionally more permissive; self-hosted registries legitimately live on private/loopback addresses.
 - **API** (OIDC discovery, key fetches and code exchange) also dials through the guard as of v0.4.0.
 - **Agent** (`capabilities.mods.install` downloads) — stricter; mod-download URLs are less trusted.
 
-Both dial through a `net.Dialer.Control` hook that blocks the destination at connect time, enforced late enough that DNS rebinding can't slip past a name-based allowlist. See [Security](../security/) for the full threat model.
+They dial through a `net.Dialer.Control` hook that blocks the destination at connect time, enforced late enough that DNS rebinding can't slip past a name-based allowlist. See [Security](../security/) for the full threat model.
 
 ### gameaction
 
 `gameaction` is a shared Go module that resolves parameters and validates console inputs against schemas, protecting both the agent (RCON commands) and the API (pod-attach stdin). It enforces the ONLY defense against console injection:
 
-- `Param.hasControl` rejects CR/LF and control bytes in string params, so a param value can't chain a second console command.
-- **Both the agent and the API must call `Resolve` before rendering.** The API validating first does not excuse the agent from validating — the agent's token-authed endpoint is its own trust boundary. Every transport validates.
+- `CheckText`, which `Resolve` runs on every string param, rejects control bytes (CR and LF included) and the characters ``; & | $ ` \ " '``, so a param value can't chain a second console command.
+- **Both the agent and the API must call `Resolve` before rendering.** The API validating first does not excuse the agent from validating — the agent's mTLS endpoint is its own trust boundary. Every transport validates.
 
 ## Ship an extension
 

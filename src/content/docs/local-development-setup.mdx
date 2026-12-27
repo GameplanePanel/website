@@ -19,31 +19,11 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 Desired state belongs in CRD spec; observed state and conditions belong to controllers.
 </DocsCallout>
 
-## Workspace map
+## Clone the workspace
 
-The workspace joins runtime components, shared libraries, optional services, packaging, e2e infrastructure, and submodules.
+[Repository components](../repository-components/) maps the folders of the repository and what each one is.
 
-<DocsSectionList
-  items={[
-    {
-      icon: "package",
-      label: "Go modules",
-      text: "go.work joins operator, API, agent, shared Go modules, MCP, and tests.",
-    },
-    {
-      icon: "layout-dashboard",
-      label: "Web dashboard",
-      text: "web is React; charts and deploy own packaging and local orchestration.",
-    },
-    {
-      icon: "github",
-      label: "Submodules",
-      text: "modules and website are separately versioned gitlink repositories.",
-    },
-  ]}
-/>
-
-After cloning, run `git submodule update --init modules`. The split components (`mcp-server/`, `audit-syslog-bridge/`, `tunnel/` and `capture-sidecar/`) are initialised separately with `hack/submodules.sh init`. `make images` and `make dev-up` also initialise them on demand.
+After cloning, run `git submodule update --init modules`. The split components (`mcp-server/`, `audit-syslog-bridge/`, `tunnel/`, `capture-sidecar/`, `sftp/` and `dns/`) are initialised separately with `hack/submodules.sh init`. `make images` and `make dev-up` also initialise them on demand.
 
 ## Cluster development loop
 

@@ -1,5 +1,6 @@
 ---
 title: "Install with Helm"
+seoTitle: Install the game server panel with Helm
 description: "Prepare a Kubernetes cluster, choose secure chart values, deploy Gameplane, bootstrap access, and verify the control plane before hosting servers."
 section: "start-here"
 order: 2
@@ -68,7 +69,7 @@ Reserve capacity for the control plane:
 
 - **Operator**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
 - **API**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
-- **Web dashboard**: typically 10–20m CPU / 32 MiB memory when idle
+- **Web dashboard**: 10m CPU / 16 MiB memory request; 200m / 128 MiB limit
 
 Game server pods request/limit independently via GameTemplate configuration.
 
@@ -167,7 +168,7 @@ Full field lists and the data-handling statement are in the [telemetry section o
 
 ### Module sources and catalog
 
-By default, Gameplane ships with the official catalog of 29 game modules in v0.4.0. Hell Let Loose was withdrawn in v0.4.0; 16 modules shipped in v0.2.0-beta.8 and 14 were added in v0.3.0:
+By default, Gameplane ships with the official catalog: 35 modules (34 games plus Minecraft Proxy):
 
 ```yaml
 defaultModuleSource:
@@ -195,7 +196,7 @@ Install a tagged release straight from the GitHub Container Registry (GHCR). Rep
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.4 \
+  --version 0.6.5 \
   --namespace gameplane-system --create-namespace \
   --values values.override.yaml
 ```
@@ -291,12 +292,12 @@ gameservers.gameplane.local
 gametemplates.gameplane.local
 modules.gameplane.local
 modulesources.gameplane.local
+networkcaptures.gameplane.local
 restores.gameplane.local
+backupexports.gameplane.local
+dnsrecordsets.gameplane.local
+dnszones.gameplane.local
 ```
-
-<DocsCallout icon="info" title="Available since v0.3.0">
-  NetworkCapture (packet capture for protocol debugging) is the 9th CRD, available since v0.3.0.
-</DocsCallout>
 
 ### Step 4: Access the dashboard
 
@@ -314,7 +315,7 @@ Create a simple test GameServer to verify the operator is reconciling correctly:
 <DocsQuickReference
   label="INSTALL CHECK"
   items={[
-    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.4 --namespace gameplane-system --create-namespace --values values.override.yaml",
+    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.5 --namespace gameplane-system --create-namespace --values values.override.yaml",
     "kubectl -n gameplane-system get pods && kubectl get crds | grep gameplane",
     "Log in, select the cluster, and create a test server to verify the operator reconciles",
   ]}
@@ -326,7 +327,7 @@ Every published image (tagged releases and `:edge`), the Helm chart, and officia
 
 ```bash
 cosign verify --key signing/cosign.pub \
-  ghcr.io/gameplanepanel/gameplane/operator:0.6.4
+  ghcr.io/gameplanepanel/gameplane/operator:0.6.5
 ```
 
 The key was rotated in December 2026, so verify v0.2.0-beta.8 through v0.5.0 with `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
@@ -339,7 +340,7 @@ The Helm chart defaults to pulling images from GitHub Container Registry (`ghcr.
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.4 \
+  --version 0.6.5 \
   --set image.registry=your-private-registry.com
 ```
 
@@ -355,7 +356,7 @@ kubectl -n gameplane-system logs deploy/gameplane-api
 
 Common issues:
 
-- **SQLite database locked**: SQLite is single-writer on a ReadWriteOnce volume, so running multiple API replicas is not supported. Keep `api.replicas: 1`; the chart rejects any other value. PostgreSQL is experimental and does not make extra replicas safe either: the user-management lock and audit hash chain remain per-process.
+- **SQLite database locked**: SQLite is single-writer on a ReadWriteOnce volume, so keep `api.replicas: 1`. The chart accepts more replicas only with `api.postgresHA.enabled` on PostgreSQL (experimental). See [API rollout and PostgreSQL availability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#api-rollout-and-postgresql-availability).
 - **Missing default StorageClass**: The API needs a PVC for the SQLite database. Verify with `kubectl get sc`.
 
 ### Ingress / TLS not working

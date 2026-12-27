@@ -68,9 +68,9 @@ From v0.4.0 the GameServer status also carries `status.conditionArgs`: per condi
 | **Pending** | Waiting to start (server may be quiescing) |
 | **Running** | Snapshot or restic pull in progress |
 | **Succeeded** | Backup is complete and durable |
-| **Failed** | Backup failed; see condition reason |
+| **Failed** | Backup failed; see `status.message` |
 
-Completed backups are immutable. A failed backup can be manually retried via `kubectl delete backup <name>` (re-creates immediately).
+Completed backups are immutable. A failed Backup is not run again: create a new one, or wait for the next scheduled run. `status.message` says why it failed.
 
 Backup conditions separate copy success from consistency (v0.4.0). `Consistency=False` with reason `LiveMultiVolumeCopy` means an all-data copy was taken while the server ran. `CaptureReady` describes preparation and authorization, or a pending drain. `SnapshotCleaned` reports CSI snapshot reclamation.
 
@@ -79,6 +79,8 @@ Backup conditions separate copy success from consistency (v0.4.0). `Consistency=
 | Phase | Meaning |
 |-------|---------|
 | **Pending** | Waiting to acquire the source backup |
+| **Receiving** | Upload restores only: the archive is being uploaded and checked |
+| **AwaitingConfirmation** | Upload restores only: waiting for you to confirm |
 | **Suspending** | Target server being gracefully stopped |
 | **Running** | Data volume restore in progress |
 | **Resuming** | Target server coming back online |
@@ -117,11 +119,11 @@ A remote Cluster's phase reflects the last Kubernetes API health check. It does 
 
 | Phase | Meaning |
 |-------|---------|
-| **Unknown** | Not yet checked, or check timed out |
+| **Unknown** | Not yet checked |
 | **Healthy** | Last API connectivity check succeeded |
 | **Unhealthy** | Last check failed (unreachable, misconfigured, etc.) |
 
-The operator periodically runs health checks (configurable interval); see `status.lastCheckTime` for the check timestamp.
+The operator runs a health check every 2 minutes; see `status.lastCheckTime` for the check timestamp.
 
 ---
 

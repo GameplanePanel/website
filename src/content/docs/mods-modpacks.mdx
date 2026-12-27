@@ -1,5 +1,6 @@
 ---
 title: "Mods & Modpacks"
+seoTitle: Install game server mods and modpacks
 description: "Install compatible content from registries, approved URLs, uploads, or IDs while keeping every change reproducible."
 section: operate
 group: files-backups
@@ -91,6 +92,19 @@ The Modpacks tab installs, pins and removes modpacks from Modrinth, CurseForge a
 Some CurseForge files are blocked from automatic download. The Modpacks tab lists them with links. Download each file, then upload it to the `downloads/` path on the server.
 
 Servers that already run an unpinned Modrinth pack are pinned to their installed version at the next quiet moment, when no players are online. This takes one restart.
+
+### Install, change and remove a modpack
+
+These steps are for Minecraft, where the server pins one pack. Open the server's **Modpacks** tab. It shows only when the loader is Fabric, Forge, NeoForge or Quilt.
+
+1. Pick a registry, then search or browse.
+2. Select **Install…** on the pack, pick a version and select **Continue**.
+3. Leave **Back up first** ticked, then select **Install and restart**.
+
+The **Active modpack** card shows **Backing up**, **Applying**, then **Applied**. If the backup fails, the pack is not changed. **Back up first** is available only when the server has a backup destination and you may create backups. When the change also switches the game version, the server restarts on the new version right away, before the backup finishes.
+
+- **Change the version:** select **Change version** on the card, pick a version, select **Continue**, then **Change version and restart** (**Downgrade and restart** for an older version). Going back to an older version can break the world.
+- **Remove:** select **Remove** on the card, then **Remove modpack**. Every file in the current mods folder is deleted, including mods added by hand. The world is kept.
 
 ### Reinstalling a pack after a version change (v0.6.0 and later)
 

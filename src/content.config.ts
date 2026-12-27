@@ -7,6 +7,10 @@ const docs = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
+    /** Browser and search result title, when the page title alone is too vague there. */
+    seoTitle: z.string().optional(),
+    /** Root-relative path of the page search engines should list instead of this one. */
+    canonicalPath: z.string().optional(),
     section: z.enum([
       "start-here",
       "core-concepts",

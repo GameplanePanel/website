@@ -18,7 +18,7 @@ You need the `themes:manage` permission, which admins have. To let someone else 
 
 ## The official source
 
-Every install starts with a source called `official`. It lists the 33 themes from [GameplanePanel/themes](https://github.com/GameplanePanel/themes), and the panel checks that each one is signed by the Gameplane project.
+Every install starts with a source called `official`. It lists the 40 themes from [GameplanePanel/themes](https://github.com/GameplanePanel/themes), and the panel checks that each one is signed by the Gameplane project.
 
 On the **Settings → Theme sources** page you can turn it off, refresh it, and change how often it refreshes. You cannot delete it. Its address, theme list and signing key come from Helm values, and the panel applies those values again at every start:
 
@@ -26,7 +26,7 @@ On the **Settings → Theme sources** page you can turn it off, refresh it, and 
 |---|---|---|
 | `themes.officialSource.enabled` | `true` | Create the official source. |
 | `themes.officialSource.url` | `ghcr.io/gameplanepanel/gameplane-themes` | Registry to read from. |
-| `themes.officialSource.themes` | the 33 official names | Themes to list. If you set this, you keep your own list and new official themes do not appear by themselves. |
+| `themes.officialSource.themes` | the 40 official names | Themes to list. If you set this, you keep your own list and new official themes do not appear by themselves. |
 | `themes.officialSource.verify.enabled` | `true` | Refuse themes that are not signed with the key below. |
 | `themes.officialSource.verify.cosignPublicKey` | the Gameplane signing key | Key that signatures are checked against. |
 
@@ -71,7 +71,7 @@ kubectl -n gameplane-system-credentials create secret generic theme-git \
   --from-literal=token="$GIT_TOKEN"
 ```
 
-For a git repository or an HTTP index, also write the address of the source on the Secret. The panel sends the Secret only to that address, so nobody who manages theme sources can send it elsewhere. The value must be exactly the address you enter in the source. Releases after v0.6.4 refuse a Secret without it.
+For a git repository or an HTTP index, also write the address of the source on the Secret. The panel sends the Secret only to that address, so nobody who manages theme sources can send it elsewhere. The value must be exactly the address you enter in the source. v0.6.5 and later refuse a Secret without it.
 
 ```sh
 # Git repository

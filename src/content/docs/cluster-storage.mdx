@@ -38,7 +38,7 @@ Confirm supported Kubernetes versions, ready nodes, allocatable capacity, requir
 **Kubernetes and Helm versions:** Gameplane requires Kubernetes 1.30+ and Helm 3.13+. Check your cluster's version:
 
 ```bash
-kubectl version --short
+kubectl version
 helm version --short
 ```
 
@@ -53,10 +53,10 @@ Match access modes, reclaim policy, expansion, topology, and backup strategy to 
 <DocsCallout icon="milestone" title="Available since v0.3.0">
   An install-time Helm default (`operator.gameDataStorage.storageClassName`) is available since v0.3.0.
 </DocsCallout>
-- **Confirm `allowVolumeExpansion` before increasing a server PVC.** Game worlds grow; if you plan to increase PVC size later, ensure the StorageClass allows expansion. Check with `kubectl get storageclass -o wide` — the `ALLOWVOLUMEEXPANSION` column should be `true`. You can edit a GameServer's `spec.storage.size` to trigger a resize (the Kubernetes CSI driver and underlying storage backend must support it).
+- **Confirm `allowVolumeExpansion` before increasing a server PVC.** Game worlds grow; if you plan to increase PVC size later, ensure the StorageClass allows expansion. Check with `kubectl get storageclass -o wide` — the `ALLOWVOLUMEEXPANSION` column should be `true`. Gameplane sets the claim size from `spec.storage.size` only when it creates the claim. To grow an existing world, edit the size on the `<server>-data` PVC itself (the CSI driver and storage backend must support expansion).
 - **Understand whether deletion retains or removes the underlying volume.** StorageClass `reclaimPolicy` is `Delete` (volume deleted on PVC deletion) or `Retain` (volume kept for manual recovery). For production game servers, consider `Retain` to preserve world data even if a GameServer CRD is deleted. Consult your storage provider's documentation on reclaim semantics.
 
-**Backup and storage lifecycle:** Backups are created on-demand or via schedule; they are stored in a backup destination (S3, Azure Blob, local restic repository, etc.), not on the PVC. Restoration creates a new GameServer with a new PVC and restores world data from the backup; the original PVC remains untouched until explicitly deleted.
+**Backup and storage lifecycle:** Backups are created on-demand or via schedule; they are stored in a backup destination (S3, Azure Blob, SFTP, etc.), not on the PVC. A restic restore overwrites the data of an existing server. A CSI volume-snapshot restore creates a new GameServer with a new PVC and leaves the original untouched.
 
 ### OpenEBS thin-pool capacity (v0.4.2)
 

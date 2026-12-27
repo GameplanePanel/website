@@ -1,5 +1,6 @@
 ---
 title: "Homelab install"
+seoTitle: Host game servers at home on k3s
 description: "Install Gameplane on one k3s node at home, create a game server, set up a backup, and keep the panel running."
 section: "start-here"
 order: 3
@@ -70,13 +71,13 @@ ingress:
 
 ```sh
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.4 \
+  --version 0.6.5 \
   --namespace gameplane-system \
   -f values.yaml
 kubectl -n gameplane-system rollout status deployment/gameplane-api
 ```
 
-`0.6.4` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
+`0.6.5` is the latest published release. Then create the first administrator. The password needs at least 12 characters.
 
 ```sh
 printf '%s' "$ADMIN_PASSWORD" | kubectl -n gameplane-system exec -i deploy/gameplane-api -- \
@@ -96,7 +97,7 @@ kubectl -n gameplane-system port-forward svc/gameplane-web 8080:80
 1. Open **Modules** and install a game. The default source pulls the official modules, so the machine needs internet access.
 2. Open **Servers**, choose **Create server**, and pick the game.
 3. Choose how players reach it. The default, `ClusterIP`, is reachable only inside the cluster, so pick one of these:
-   - **NodePort**: the game gets a high port on the machine. The server's Overview shows the address and port to give to players.
+   - **NodePort**: the game gets a high port on the machine. The server's Overview shows the address and port to give to players. Before v0.6.5, a node without an external IP showed no address there until you set a hostname.
    - **LoadBalancer**: with k3s's built-in service load balancer the game answers on the machine's own address and its normal port. CI does not cover this combination. See [Server networking and tunnels](../server-networking-tunnels/).
    - **A tunnel** (frp, Tailscale or playit) when you cannot open a port on your router. See [Server networking and tunnels](../server-networking-tunnels/).
 4. Start the server. The first start downloads the game's files and can take several minutes.

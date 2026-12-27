@@ -28,7 +28,7 @@ Configure container images, registry access, and fundamental cluster behavior.
 | `image.pullPolicy` | enum | `IfNotPresent` | Kubernetes image pull behavior: `IfNotPresent`, `Always`, or `Never`. Use `Always` for `:edge` tags; use `IfNotPresent` for production release tags. Images selected by a source checkout's `edge` fallback always pull on start. |
 | `image.pullSecrets` | list | `[]` | Array of image pull Secret names if your registry requires authentication. Example: `[{name: myregistry}]` |
 | `image.digests` | object | `{}` | *(v0.6.0 and later)* Optional `sha256:` digest per first-party image, keyed by image name (`operator`, `api`, `web`, `agent`, `sentinel`, `sftp`, `mcp-server`, `capture-sidecar`, `audit-syslog-bridge`, `telemetry-receiver`, `tunnel-frp`, `tunnel-tailscale`, `tunnel-playit`, `dns-hub`, `dns-manager`). A listed image is pulled as `{registry}/{name}@{digest}` instead of by tag, so a moved tag cannot change what runs. Each release publishes an `image-digests.yaml` to pass with `-f`. A full image override such as `operator.agentImage` wins over its entry. |
-| `gamesNamespace` | string | `gameplane-games` | Kubernetes namespace where the operator creates GameServer pods. Does not need to exist at install time — the operator creates it. |
+| `gamesNamespace` | string | `gameplane-games` | Kubernetes namespace where the operator creates GameServer pods. Does not need to exist at install time: the chart creates it, and `helm uninstall` keeps it. |
 
 ## Operator configuration
 
@@ -76,7 +76,7 @@ Configure local accounts and OIDC single sign-on. Local password-based accounts 
 | `api.oidc.issuer` | string | *(required if enabled)* | OIDC provider issuer URL (e.g., `https://accounts.google.com`, `https://keycloak.example.com/realms/gameplane`). Must be `https://`; an `http://` issuer fails the chart render. For a private CA, set `api.trustedCA.configMapName`. |
 | `api.oidc.clientID` | string | *(required if enabled)* | OAuth 2.0 Client ID issued by your OIDC provider. |
 | `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
-| `api.oidc.redirectURL` | string | *(empty)* | Explicit OAuth redirect URL. When empty, derived from `ingress.host` (e.g., `https://gameplane.local/auth/oidc/callback`). Override only if your ingress URL differs from the redirect URL your OIDC provider expects. |
+| `api.oidc.redirectURL` | string | *(empty)* | Explicit OAuth redirect URL. The chart passes it to the API unchanged and does not derive it from `ingress.host`, so set it when `api.oidc.enabled` is on, for example `https://gameplane.example.com/auth/oidc/callback`. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 The following OIDC fields enable install-time role mapping and customization of the login UI. They are available since v0.3.0.
@@ -85,7 +85,7 @@ The following OIDC fields enable install-time role mapping and customization of 
 |---|---|---|---|
 | `api.oidc.displayName` | string | `"Single sign-on"` | Label for the OIDC login button shown on the login screen (before authentication). |
 | `api.oidc.groupsClaim` | string | *(empty — defaults to "groups")* | OIDC claim name containing group or role memberships. Examples: `groups`, `roles`, `membership`, `department`. When empty, the `groups` claim is read. This only chooses which claim is read; it does not turn group-based role mapping on or off (`roleRules` or `roleMappings` does). Mapping is active whenever `roleRules` has a rule, at least one `roleMappings` list is non-empty, or an admin has set an override in the dashboard. With neither, new OIDC users get `viewer` and existing users' roles are never re-evaluated. |
-| `api.oidc.defaultRole` | string | *(empty — defaults to "viewer")* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
+| `api.oidc.defaultRole` | string | *(empty)* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer when the provider has rules; since v0.6.5, new users are refused when it has none), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
 | `api.oidc.roleRules` | list | `[]` | *(v0.5.0 and later.)* Ordered group → role rules; the first rule whose group the user is in decides the role, and any built-in or custom role can be named. Example: `[{group: "sys-admin", role: "admin"}, {group: "gameplane login only", role: "login-only"}]`. Group names are matched exactly and may contain spaces. Cannot be combined with `roleMappings`: the chart fails to render. A dashboard override replaces the whole list and survives Helm upgrades. |
 | `api.oidc.roleMappings` | object | `{admin: [], operator: [], viewer: []}` | Older per-role form, still read as rules in the order admin, operator, viewer. Example: `admin: ["gameplane-admins", "ops-team"]`. Prefer `roleRules` for new installs. DB-managed overrides (set via dashboard) take precedence and survive Helm upgrades. |
 </DocsCallout>
@@ -174,6 +174,7 @@ Configure persistent volumes and local module sources.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `defaultModuleSource.oci.verify.enabled` | boolean | `true` | *(v0.6.0 and later)* Cosign verification for official module bundles, on by default. The operator refuses a bundle not signed by the key in `cosignPublicKey`. The chart default was `false` through v0.5.0. Set `false` only for a registry that holds unsigned bundles, such as a local development registry or a mirror copied without its signatures. A mirror that re-signs with its own key replaces `cosignPublicKey`. |
+| `operator.localModules.enabled` | boolean | `false` | Mount a directory of module bundles into the operator for `local`-type ModuleSources. |
 | `operator.localModules.existingClaim` | string | *(empty)* | PersistentVolumeClaim for local module bundles (homebrew/homelab pattern: drop module directories on disk and they appear in the catalog). Provide exactly one of `existingClaim` or `hostPath`. |
 | `operator.localModules.hostPath` | string | *(empty)* | Host path for local module bundles (node-local storage). Use only on single-node clusters; requires `nodeSelector` to pin the operator to that node. |
 
@@ -193,9 +194,24 @@ Configure the upload limit for the Files tab and SFTP.
 |---|---|---|---|
 | `themes.officialSource.enabled` | boolean | `true` | Seed the official theme source. Set `false` on air-gapped installs that do not mirror it. The source can also be disabled later in **Settings → Theme sources**. |
 | `themes.officialSource.url` | string | `ghcr.io/gameplanepanel/gameplane-themes` | Registry the official theme source reads from. |
-| `themes.officialSource.themes` | list | the 33 official theme names | Theme names the official source indexes, one per theme folder. Add a new official theme here after its release. |
+| `themes.officialSource.themes` | list | the 40 official theme names | Theme names the official source indexes, one per theme folder. Add a new official theme here after its release. |
 | `themes.officialSource.verify.enabled` | boolean | `true` | Keyed cosign verification for official themes. The API refuses an official theme not signed by the key below. Set `false` only for a mirror that holds unsigned copies. |
 | `themes.officialSource.verify.cosignPublicKey` | string (PEM) | the official Gameplane signing public key | Public key used to verify official themes. Keep it byte-identical to `signing/cosign.pub`, as the module key is. |
+
+## Bundled PostgreSQL (since v0.6.5)
+
+With `api.db.driver: postgres`, no `api.db.existingSecret` and no PostgreSQL `api.db.dsn`, the chart creates the panel database itself. It is experimental and needs CloudNativePG 1.30 or newer installed first. The database is kept on uninstall. See [Database](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#database).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `api.db.bundled.instances` | integer | `3` | Copies of the database. `1` fits a single machine and relies on backups. |
+| `api.db.bundled.postgresVersion` | string | `""` | PostgreSQL major version. Empty keeps the version of an existing database and gives a new one the chart's default (18). |
+| `api.db.bundled.storage.size` | string | `4Gi` | Volume size of each copy. The class is `storage.storageClassName`. |
+| `api.db.bundled.operatorNamespace` | string | `cnpg-system` | Namespace CloudNativePG runs in. |
+| `api.db.bundled.backup.enabled` | boolean | `true` | A daily dump of the database on its own volume in this cluster. |
+| `api.db.bundled.backup.schedule` | string | `17 3 * * *` | Cron schedule of the dump. |
+| `api.db.bundled.backup.keepDays` | integer | `7` | Older dumps are removed. |
+| `api.db.bundled.backup.s3.existingSecret` | string | `""` | Secret with restic and S3 settings, to also send each dump off the cluster. |
 
 ## Cluster operations
 
@@ -220,6 +236,9 @@ Configure default-deny policies for game pods and backups.
 | `networkPolicies.apiServerCIDRs` | list | `[]` (falls back to RFC 1918 + link-local) | CIDRs holding the kube-apiserver endpoints the agent sidecar reaches for its status heartbeat, on TCP 443 and 6443. Set it to narrow that egress to your API endpoints, or when they sit outside those ranges. |
 | `networkPolicies.probeIngress.enabled` | boolean | `true` | Creates a per-server `<server>-probes` NetworkPolicy that admits `networkPolicies.kubeletCIDRs` only to that server's probe ports. `false` restores the older chart-wide `allow-kubelet-probes` rule. |
 | `networkPolicies.probePorts` | list | `[]` | Extra ports kubelets may reach on every game pod, for example `[{protocol: TCP, port: 25565}]`. With `probeIngress` disabled and this list empty, the kubelet CIDRs can reach any game-pod port, so list the probe ports there. |
+| `networkPolicies.ciliumPolicies` | enum | `auto` | *(since v0.6.5)* `auto` adds CiliumNetworkPolicies for the Kubernetes API server when the cluster has that resource type. `always` or `never` decide it yourself; set `always` for offline renders on Cilium. |
+| `networkPolicies.gameIngress.peerSelectors` | list | `[]` | *(since v0.6.5)* Gateways or proxies that run as Pods in the cluster and forward players, selected by namespace and Pod labels. |
+| `networkPolicies.backupEgress.peerSelectors` | list | `[]` | *(since v0.6.5)* Restic repositories that run as Pods in the cluster, selected by namespace and Pod labels. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 These network capture values are available since v0.3.0.
@@ -242,7 +261,7 @@ Safety backup taken before a restore overwrites a server's data.
 
 ## Add-on charts
 
-These are settings of the [add-on charts](../addons/), not of the main chart. Put them in the values file of that add-on. `helm show values oci://ghcr.io/gameplanepanel/charts/<chart> --version <version>` prints every setting. In v0.6.4 and earlier they belong to the main chart, under the prefixes listed in [Upgrading to the split charts](../split-charts/).
+These are settings of the [add-on charts](../addons/), not of the main chart. Put them in the values file of that add-on. `helm show values oci://ghcr.io/gameplanepanel/charts/<chart> --version <version>` prints every setting. In v0.6.5 and earlier they belong to the main chart, under the prefixes listed in [Upgrading to the split charts](../split-charts/).
 
 ### gameplane-dns
 
@@ -306,11 +325,25 @@ To run a receiver for other installs, see [Run a telemetry provider on Kubernete
 | `serviceMonitors.enabled`, `rules.enabled`, `dashboards.enabled` | boolean | `true` | Prometheus Operator monitors, alert rules and Grafana dashboards. |
 | `serviceMonitors.scrapeNamespaceSelector` | object | `{}` | Where your Prometheus runs. Required while the main chart's network policies are on. |
 
+## Other settings
+
+Settings the tables above do not cover. The comments in `values.yaml` describe each one.
+
+| Key | Default | Description |
+|---|---|---|
+| `operator.gameNamespaces` | `[]` | Extra managed game namespaces. They must exist already. |
+| `operator.tenantQuotas`, `operator.gameWorkloadPolicy` | `{}`, `null` | Per-namespace quotas and dedicated game workers. See [hardened multi-tenant hosting](../hardened-multi-tenant/). |
+| `podSecurity.enforceRestricted`, `podSecurity.version` | `true`, `v1.34` | Restricted Pod Security for game Pods. |
+| `backups.maxUploadSize`, `backups.maxConcurrentExports`, `backups.exportTTL` | `20Gi`, `3`, `1h` | Limits for archive downloads and upload restores. |
+| `gateway.*` | off | Agent gateway for [multi-cluster](../multi-cluster/). |
+| `operator.enabled`, `api.enabled`, `api.standalone` | `true`, `true`, `false` | Split installs. See [standalone panel](../standalone-panel/). |
+| `argoCD.enabled`, `nativeRBAC.*` | `false`, full dashboard | Argo CD rendering and narrower Kubernetes grants. |
+
 ## Example: minimal production install
 
 ```yaml
 image:
-  tag: "0.6.4"
+  tag: "0.6.5"
 
 ingress:
   enabled: true

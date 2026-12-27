@@ -1,5 +1,6 @@
 ---
 title: Standalone panel
+seoTitle: Run the panel with Docker Compose
 description: Run the Gameplane dashboard and API on a host without Kubernetes, register remote game clusters, and manage their credentials, access and recovery.
 section: platform
 group: cluster-storage
@@ -198,7 +199,7 @@ Open the user in the **Users** tab. Under **Cluster & namespace grants**, select
 
 Inventory, module and template permissions need an **All namespaces** grant on that target; a grant limited to one namespace does not authorize them. Through v0.6.1, adding a grant ends that user's sessions, so they must sign in again; from v0.6.2 it applies on their next request without signing them out. Remote grants cannot include central administration permissions or the built-in admin wildcard, so use a custom workload role rather than the built-in admin role. Wait for the registration to connect before adding a target grant, because registration metadata can appear before its client loads.
 
-On **Modules**, select the remote cluster before installing a module or opening **Manage sources**. Under **Admin settings → Backup destinations**, select the workload cluster before adding a repository. Credentials stay in that cluster's game namespace, and creating a destination also requires `destinations:manage` on the target namespace.
+On **Modules**, select the remote cluster before installing a module or opening **Manage sources**. To add a repository, open **Clusters**, then the workload cluster, then **Configuration**. Credentials stay in that cluster's game namespace, and creating a destination also requires `destinations:manage` on the target namespace.
 
 <DocsCallout icon="shield-alert" title="Upgrading from v0.3.0: remote catalog access is per cluster">
   In combined and standalone installations, module and template access on a remote cluster requires a cluster-wide grant on that cluster. A grant on `local` keeps local access but no longer authorizes a remote catalog. Before upgrading, grant `modules:read`, `modules:manage`, `templates:read` and/or `templates:write` on each remote cluster those users need, selecting **All namespaces**.

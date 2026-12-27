@@ -20,6 +20,10 @@ interface Heading {
 
 interface Props {
   title: string;
+  /** Replaces title in the browser tab and in search results. */
+  seoTitle?: string;
+  /** Page search engines should list instead of this one. */
+  canonicalPath?: string;
   description: string;
   /** Breadcrumb leaf; defaults to title. */
   breadcrumb?: string;
@@ -40,6 +44,8 @@ interface Props {
 
 const {
   title,
+  seoTitle,
+  canonicalPath,
   description,
   breadcrumb = title,
   activeId = "",
@@ -67,7 +73,14 @@ const breadcrumbs = [
 ];
 ---
 
-<DocsShell title={title} description={description} activeId={activeId} breadcrumbs={breadcrumbs}>
+<DocsShell
+  title={title}
+  seoTitle={seoTitle}
+  canonicalPath={canonicalPath}
+  description={description}
+  activeId={activeId}
+  breadcrumbs={breadcrumbs}
+>
   <div class="flex w-full gap-8 p-5 lg:p-8">
     {/* Main article column */}
     <main class="flex min-w-0 flex-1 flex-col gap-6">

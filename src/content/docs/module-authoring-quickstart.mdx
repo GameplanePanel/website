@@ -28,7 +28,7 @@ Every module lives on disk as a directory under `modules/<name>/`:
 modules/<name>/
 ├── module.yaml      # Module metadata (name, display name, game, version, categories)
 ├── template.yaml    # GameTemplate spec (pod config, ports, volumes, env)
-├── README.md        # Rendered in the catalog detail drawer
+├── README.md        # Documentation, shipped in the bundle
 ├── icon.png         # Optional (256×256 recommended)
 └── locales/         # Optional translations, one <tag>.json per language (v0.4.0)
 ```
@@ -162,21 +162,20 @@ This builds a versioned OCI artifact containing your `module.yaml`, `template.ya
 
 ### 3. Wait for synchronization
 
-After the push, a `ModuleSource` pointing to your registry syncs the artifact into the cluster as a `Module` resource. Check that the Module and its generated GameTemplate appear:
+After the push, a `ModuleSource` pointing at your registry lists the module in the catalog on its next sync. Install it from the **Modules** page, or create a `Module` resource. Then check that the Module and its generated GameTemplate appear:
 
 ```sh
 kubectl get modules,gametemplates
 ```
 
-A ready Module should show:
+A ready Module shows the phase `Ready`:
 
 ```
-NAME                                        STATUS
-module.gameplane.local/minecraft-java-1.0.0 Installed
-
-NAME                                              READINESS
-gametemplate.gameplane.local/minecraft-java-1.20 Ready
+NAME                                     SOURCE   MODULE           VERSION   PHASE   AGE
+module.gameplane.local/minecraft-java    local    minecraft-java   1.0.0     Ready   1m
 ```
+
+The GameTemplate has the same name as the Module.
 
 ### 4. Install a test server
 
@@ -189,7 +188,7 @@ metadata:
   name: test-server
 spec:
   templateRef:
-    name: minecraft-java-1.20
+    name: minecraft-java
 ```
 
 ### 5. Prove readiness
@@ -200,11 +199,11 @@ Verify the server pod starts, the console is reachable, files can be uploaded/do
 # Watch the pod come up
 kubectl get pods -w
 
-# Verify console access (via WebSocket or RCON)
+# Reach the game port
 kubectl port-forward svc/test-server 25565:25565 &
 
 # Check agent heartbeat and file API
-kubectl logs deploy/test-server -c gameserver-agent
+kubectl logs statefulset/test-server -c agent
 ```
 
 Once these checks pass, your module is ready for distribution and wider testing.

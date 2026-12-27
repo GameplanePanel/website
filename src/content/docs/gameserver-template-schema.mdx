@@ -23,8 +23,12 @@ The GameServer spec has two layers: **identity** (which template and version to 
 |---|---|---|---|
 | `spec.templateRef.name` | string | required | Template name this server instantiates. Immutable; delete and recreate to switch templates. |
 | `spec.version` | string | template default | Selects a GameTemplate.spec.versions[].id, pinning that version's image and env. Empty selects the template's default version. |
+| `spec.customVersion` | object | (none) | A typed game version and loader (`version`, `loader`), run through the template's `spec.customVersion` rule. Never set together with `spec.version`. |
 | `spec.image` | string | template Image | Overrides GameTemplate.Spec.Image. Useful for pinning a specific build or running a fork. |
 | `spec.config` | map[string]string | {} | Validated values from the template's configSchema. Each key maps to a ConfigField.Name. |
+| `spec.templateRollout` | object | Automatic | When changes to the GameTemplate are adopted: `policy` is `Automatic` or `OnRequest` (with `requestedRevision`). |
+| `spec.modpack` | object | (none) | The modpack this server runs (`provider`, `project`, `version`). |
+| `spec.security` | object | (none) | Per-server override of the template's `runAsUser`, `runAsGroup`, `fsGroup` and `volumeOwnershipCheck`. Applies at the next start. |
 
 ## Configuration and resources
 
@@ -33,7 +37,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 | `spec.resources` | object | template defaults | CPU and memory requests and limits (Kubernetes ResourceRequirements). Requests may be lower than limits (Burstable QoS); the dashboard offers this from Resources and Create Server (v0.4.0). |
 | `spec.storage` | object | template defaults | PVC class, size, volume mount path, and additional data volumes. |
 | `spec.env` | []EnvVar | (template env) | Appended to (and overrides) the template's env vars. |
-| `spec.probes` | object | template probes | Overrides the template's readiness/liveness/startup probes. |
+| `spec.probes` | object | template probes | Overrides the template's readiness/liveness/startup probes. Adding, changing or removing an `exec` probe needs the admin role (since v0.6.5). |
 
 ## Networking
 
@@ -41,11 +45,13 @@ The GameServer spec has two layers: **identity** (which template and version to 
 |---|---|---|---|
 | `spec.networking.expose` | string | "ClusterIP" | Service type: ClusterIP, NodePort, LoadBalancer, or Hostport. |
 | `spec.networking.hostname` | string | — | Optional DNS name advertised via ingress / external-dns annotations. |
-| `spec.networking.serviceAnnotations` | map[string]string | {} | Merged into the Service's annotations (for LoadBalancer config, external-dns hooks, etc.). |
+| `spec.networking.serviceAnnotations` | map[string]string | {} | Merged into the Service's annotations (for LoadBalancer config, external-dns hooks, etc.). Since v0.6.5, only an admin, or a user with every permission (`*`) on the namespace, can change it. |
 | `spec.networking.portOverrides` | []PortOverride | (none) | Pins a specific NodePort or overrides the Service port for a named template port. |
 | `spec.networking.sourceRanges` | []string | (allow all) | IP allow-list (CIDRs) for the fronting Service (LoadBalancer only). |
 | `spec.networking.addressPool` | string | — | Load-balancer address pool to request this server's external address from (LoadBalancer only). |
 | `spec.networking.address` | string | — | One specific external address to request (LoadBalancer only). Overrides addressPool if both set. |
+| `spec.networking.loadBalancerClass` | string | — | Load-balancer implementation for the Service (LoadBalancer only). Changing it replaces the Service. |
+| `spec.networking.dns` | object | (none) | DNS publication: `publish` (default true) and `publicMappings`. Changing public mappings needs the admin role (since v0.6.5). See [DNS records](../dns-records/). |
 | `spec.networking.tunnel` | object | disabled | Relay-based connectivity (frp, Tailscale, or playit) for installs with no public IP. |
 
 ## Lifecycle and placement
@@ -97,7 +103,12 @@ A GameTemplate defines the reusable container image, ports, console protocol, an
 | `spec.configFiles` | []ConfigFile | Files the operator renders from resolved config values and places under storage.mountPath before the game starts. |
 | `spec.agent` | object | Tunes the sidecar deployed alongside the game: image override, resource limits. |
 | `spec.capabilities` | object | Game-specific console commands (player moderation, backup quiesce, lifecycle stop, custom actions, live metrics, mod management). |
-| `spec.security` | object | Pod/container security: runAsUser, runAsGroup, fsGroup. For games whose image refuses root or expects a specific uid. |
+| `spec.security` | object | Pod/container security: runAsUser, runAsGroup, fsGroup, volumeOwnershipCheck, and `risky` notes. For games whose image refuses root or expects a specific uid. |
+| `spec.srv` | []GameTemplateSRV | DNS SRV records to publish for each server. See [GameTemplate schema](../gametemplate-schema/#dns-srv-records-v060-and-later). |
+| `spec.customVersion` | object | Rule that lets a server run a typed game version: pattern, loaders and image ranges. |
+| `spec.requiredNodeArchitecture` | string | Worker architecture every version of the game needs. |
+| `spec.terminationGracePeriodSeconds` | int | Seconds the game gets after SIGTERM before it is killed (1–600). |
+| `spec.sentinelIsolation` | bool | Restricts the wake sentinel to its server's advertised ports at once (templates with advertised ports get this by default). |
 
 ## Status and conditions
 
@@ -116,6 +127,10 @@ The operator populates `status` fields after reconciliation:
 | `status.lastBackupTime` | timestamp | Completion time of the most recent successful backup. |
 | `status.idle` | object | Observed idle auto-sleep state: empty since when, asleep flag, sleep/wake times, reason. |
 | `status.capture` | object | Capture system state: ready flag, active capture name, last capture time, sidecar restart count. **(v0.3.0)** |
+| `status.templateRevision` | object | SHA256 of the installed (`desired`), admitted (`effective`) and running template content. |
+| `status.security` | object | Desired and last-applied security settings, and whether a change is pending. |
+| `status.modpack` | object | Progress of the current modpack change. |
+| `status.dns` | object | Published DNS records, and why any are missing. |
 
 <DocsCallout icon="info" title="Verification best practice">
 Use `status.observedGeneration` and `status.conditions` to confirm the operator has applied the latest spec generation. A condition's `status`, `reason`, and `message` fields explain blockers (e.g., image pull failure, insufficient resources, invalid config).
@@ -135,6 +150,8 @@ Each entry in `configSchema` declares a single user-tunable field surfaced in th
 | `enum` | []string | Valid values when type is "enum". |
 | `required` | bool | When true, blocks wizard submission if unset. |
 | `target` | string | "env" (default) sets an env var; "file" makes the value available to configFiles templates. |
+| `envName` | string | Exports the field under another environment variable name. |
+| `applyOnRestart` | bool | Stages edits for the next container start instead of rolling the Pod. |
 | `autoFromMemoryLimit` | object | Derives the value from the game container's memory limit (e.g., floor(limit × percent / 100)). |
 | `min` / `max` | int64 | Inclusive bounds for int-typed fields. |
 | `minLength` / `maxLength` | int32 | Inclusive bounds for string and password fields. |
@@ -169,10 +186,10 @@ When `spec.networking.tunnel.enabled` is true, connectivity routes through a rel
 
 | FIELD | TYPE | REQUIRED | DESCRIPTION |
 |---|---|---|---|
-| `enabled` | bool | true | Enables the tunnel for this server. |
+| `enabled` | bool | no | Enables the tunnel for this server (default false). |
 | `provider` | string | yes | Relay backend: "frp" (static public address), "tailscale" (private tailnet), or "playit" (dynamic public address). |
 | `credentialsSecretRef` | object | yes (if enabled) | Secret in the GameServer's namespace with provider-specific credentials. |
-| `frp` | object | yes (if provider is "frp") | frp config: serverAddr, serverPort, remotePorts. |
+| `frp` | object | yes (if provider is "frp") | frp config: serverAddr, serverPort, remotePorts, and `caCertificate` to check the frp server's identity (since v0.6.5). |
 | `tailscale` | object | no | Tailscale config: MagicDNS hostname, ACL tags. |
 | `playit` | object | no | Playit config: optional tunnel name. |
 
@@ -193,11 +210,12 @@ When `spec.idle.enabled` is true, the operator scales the server down once it re
 
 ## Capture configuration
 
-When `spec.capture.enabled` is true, the operator injects a packet-capture ephemeral container into the pod:
+When `spec.capture.enabled` is true, the operator injects a packet-capture ephemeral container into the pod. Restricted workloads never get the container and need `nodeDiagnostic` instead:
 
 | FIELD | TYPE | DEFAULT | DESCRIPTION |
 |---|---|---|---|
 | `enabled` | bool | false | Opts into packet-capture capability for this server. |
+| `nodeDiagnostic` | bool | false | Permits the separately deployed node capture worker for this server. |
 | `retentionSeconds` | int | cluster default | Per-server override of the cluster-wide retention window (60–604800 seconds). |
 
 ---
@@ -214,12 +232,11 @@ spec:
   templateRef:
     name: minecraft-java
   
-  version: "1.21.4-paper"
+  version: "26.3-paper"
   config:
-    eula: "true"
-    difficulty: "3"
-    pvp: "true"
-    max-players: "20"
+    DIFFICULTY: "hard"
+    PVP: "true"
+    MAX_PLAYERS: "20"
   
   resources:
     requests:

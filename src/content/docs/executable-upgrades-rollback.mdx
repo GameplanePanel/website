@@ -35,7 +35,7 @@ Define the supported source/target path and capture the complete current environ
 
 Capture the entire current state before starting the upgrade:
 
-- **Kubernetes version:** `kubectl version --short`
+- **Kubernetes version:** `kubectl version`
 - **Helm chart version:** `helm list -n gameplane-system`
 - **Database version:** Query the migration ledger directly: `sqlite3 <db-path> "SELECT version, applied_at FROM schema_migrations ORDER BY version;"` (or the equivalent `psql` query when running with `--db-driver=postgres`)
 - **CRD versions:** `kubectl get crd -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.names.kind}{"\n"}{end}'`
@@ -49,12 +49,12 @@ Follow release-specific CRD, migration, chart, and workload ordering through can
 <DocsSectionList
   items={[
     { icon: "check", label: "Canary first", text: "Diff manifests and run a non-production canary first." },
-    { icon: "check", label: "Observe migration", text: "Observe migration jobs, rollouts, leaders, conditions, events, and logs." },
+    { icon: "check", label: "Observe migration", text: "Observe migrations, rollouts, leaders, conditions, events, and logs." },
     { icon: "check", label: "No cross-domain changes", text: "Do not combine unrelated server, storage, auth, or network changes." },
   ]}
 />
 
-Verify the manifest diff reflects only the version change you intend. Run a non-production canary cluster through the same sequence: `helm upgrade --install` the target chart version, wait for the pre-upgrade CRD hook to complete (check the Job logs in `gameplane-system`), then observe all migration Jobs, operator rollout, API rollout, and game server reconciliations. Check `kubectl get events -n gameplane-system` and operator logs (`kubectl logs -l app=gameplane-operator -n gameplane-system -f`).
+Verify the manifest diff reflects only the version change you intend. Run a non-production canary cluster through the same sequence: `helm upgrade --install` the target chart version, wait for the pre-upgrade CRD hook to complete (check the Job logs in `gameplane-system`), then observe the hook Jobs, operator rollout, API rollout (database migrations run when the API starts), and game server reconciliations. Check `kubectl get events -n gameplane-system` and operator logs (`kubectl logs -l app.kubernetes.io/name=gameplane-operator -n gameplane-system -f`).
 
 ## Validate or recover
 
@@ -89,7 +89,7 @@ Roll back only if validation fails and the release-specific downgrade window per
 Every release's CHANGELOG includes an "Upgrade Notes" section that documents:
 
 - **CRD order:** Which CRDs must be applied first (if any are dropped or renamed, the order matters for downgrade safety).
-- **Migration jobs:** Sequencing for any database schema or data transformations (e.g., backfilling a new column before a `NOT NULL` constraint is added).
+- **Migrations:** Sequencing for any database schema or data transformations (e.g., backfilling a new column before a `NOT NULL` constraint is added).
 - **Operator behavior:** Whether the operator has breaking changes (e.g., new required fields, behavior changes on certain CRD values).
 - **Chart-only changes:** Helm value renames or restructures that require manifest diffing.
 

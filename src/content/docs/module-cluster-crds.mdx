@@ -22,7 +22,7 @@ Module materializes a GameTemplate from a signed or pinned module bundle sourced
 
 | Field | Type | Required | Purpose |
 |---|---|---|---|
-| `spec.source` | LocalObjectReference | yes | Reference to a ModuleSource by name (namespaced within `gameplane-system`) |
+| `spec.source` | LocalObjectReference | yes | Reference to a ModuleSource by name (ModuleSource is cluster-scoped) |
 | `spec.name` | string | yes | Logical module name within the source (must match `modulesource.status.modules[].name`) |
 | `spec.version` | string | no | Specific semver to install; omit to track `modulesource.status.modules[].latestVersion` |
 | `spec.digest` | string | no | OCI manifest digest (`sha256:…`), git commit (`git:<sha>`), or content hash to pin exact bundle content and detect drift |
@@ -63,7 +63,7 @@ ModuleSource indexes a module catalog (OCI registry, git repo, HTTP archive, or 
 | `status.modules` | array | read-only | Cached catalog: each module includes `name`, `displayName`, `summary`, `game`, `categories`, `icon`, `reference`, `versions`, `latestVersion`, `digest` |
 
 <DocsCallout icon="info" title="OCI signature verification">
-  Module signature verification (cosign keyed and keyless) is available since v0.2.0-beta.8. Set `spec.verify.key` or `spec.verify.keyless` to enforce signing on pull. Keyless verification requires connectivity to the Fulcio OIDC endpoint; keyed verification works offline.
+  Module signature verification (cosign keyed and keyless) is available since v0.2.0-beta.8. Set `spec.verify.key` or `spec.verify.keyless` to enforce signing on pull. Keyless verification needs access to the Sigstore trust root; keyed verification works offline unless `spec.verify.requireTransparencyLog` is set.
 </DocsCallout>
 
 A module bundle can also ship translations as `locales/<tag>.json` files next to `module.yaml` (v0.4.0). The OCI layer type is `application/vnd.gameplane.module.locale.v1+json`, and the same files are accepted from every other source. The operator validates them on install and reports problems in the GameTemplate `LocalesValid` condition. A translation problem never fails the install. Each file is read up to 900 KiB, and a bundle's files together up to 4 MiB. See [Module Authoring](../module-authoring/).
@@ -81,6 +81,7 @@ Registrations can be maintained through the API without re-creating them (v0.4.0
 | `spec.kubeconfigSecret.key` | string | no | Secret data key where kubeconfig lives; defaults to `kubeconfig` |
 | `spec.agentGateway.url` | string | no | **(v0.3.0)** HTTPS origin of the cluster's agent gateway, with no userinfo, path, query or fragment (for example `https://remote-1-gateway.internal:8443`) |
 | `spec.agentGateway.tlsSecretRef.name` | string | yes, if `agentGateway` is set | **(v0.3.0)** Secret in the central API namespace holding `ca.crt`, `tls.crt` and `tls.key`, labeled `gameplane.local/agent-gateway-credentials: "true"`; values are never returned by the API |
+| `spec.controlPlaneNamespace` | string | no | Namespace of that cluster's operator control plane, where the API reads its security settings; defaults to `gameplane` |
 | `status.phase` | enum | read-only | Unknown / Healthy / Unhealthy — reflects latest connectivity check |
 | `status.lastCheckTime` | time | read-only | When health was last assessed |
 | `status.message` | string | read-only | Details about the current phase (error reason if Unhealthy) |
@@ -88,7 +89,7 @@ Registrations can be maintained through the API without re-creating them (v0.4.0
 | `status.conditions` | array | read-only | Tracks cluster health and other observed state |
 
 <DocsCallout icon="shield-alert" title="Kubeconfig Secret handling">
-  Secrets are referenced, never embedded in the CRD. The Secret must be created in the operator namespace (typically `gameplane-system`) and labeled `gameplane.local/cluster-kubeconfig: "true"`. The kubeconfig's embedded credentials (client cert, token, or service account) are kept at rest inside the Secret data. The operator reads this Secret only when health-checking the cluster; the remote kubeconfig is never synced to GameServer pods. Status fields including `phase` are controller-owned and read-only, and reflect the spec only once `status.observedGeneration` matches `metadata.generation`.
+  Secrets are referenced, never embedded in the CRD. The Secret must be created in the operator namespace (typically `gameplane-system`) and labeled `gameplane.local/cluster-kubeconfig: "true"`. The kubeconfig's embedded credentials (client cert, token, or service account) are kept at rest inside the Secret data. The operator reads this Secret to health-check the cluster, and the API reads it to reach the cluster; the remote kubeconfig is never synced to GameServer pods. Status fields including `phase` are controller-owned and read-only, and reflect the spec only once `status.observedGeneration` matches `metadata.generation`.
 </DocsCallout>
 
 ## Quick reference
@@ -105,7 +106,7 @@ Registrations can be maintained through the API without re-creating them (v0.4.0
 
 - **[Module Authoring](../module-authoring/)** — write a game module and publish it.
 - **[Test, Publish & Sign Modules](../test-publish-sign-modules/)** — build, sign with cosign, and push bundles.
-- **[CRD Catalog](../crd-catalog/)** — overview of all 9 Gameplane CRDs.
+- **[CRD Catalog](../crd-catalog/)** — overview of all 12 Gameplane CRDs.
 - **[Status, Phases & Conditions](../status-phases-conditions/)** — how to interpret phase and condition values.
 - **[Multi-cluster Topology](../multi-cluster/)** — register and manage remote clusters.
 - **[Remote Agent Gateway](../remote-agent-gateway/)** — install the gateway and fill in `spec.agentGateway`.

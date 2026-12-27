@@ -46,7 +46,7 @@ Choose a provider and give it a stable, memorable name, then store the credentia
 
 ### Create a Secret
 
-The **Add sink** form in **Admin Settings → Notifications** accepts credential material directly (webhook URL, ntfy topic + token, or SMTP server details) and creates a Kubernetes Secret named `gameplane-notify-<sink>` in the control-plane namespace automatically. The Secret is labeled:
+The **Add sink** form in **Admin Settings → Notifications** accepts credential material directly (webhook URL, ntfy topic + token, or SMTP server details) and creates a Kubernetes Secret named `gameplane-notify-<sink>` in the API credentials namespace (`gameplane-system-credentials` by default) automatically. The Secret is labeled:
 
 - `gameplane.local/notification-sink: "true"` — allows the API to read and configure it
 - `gameplane.local/managed-by: gameplane-api` — marks it for deletion if removed from the dashboard
@@ -54,10 +54,10 @@ The **Add sink** form in **Admin Settings → Notifications** accepts credential
 Alternatively, pre-create a Secret with `kubectl`:
 
 ```bash
-kubectl -n gameplane-system create secret generic team-alerts \
+kubectl -n gameplane-system-credentials create secret generic team-alerts \
   --from-literal=url='https://discord.com/api/webhooks/…'
 
-kubectl -n gameplane-system label secret team-alerts \
+kubectl -n gameplane-system-credentials label secret team-alerts \
   gameplane.local/notification-sink=true
 ```
 
