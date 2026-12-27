@@ -1,5 +1,6 @@
 ---
 title: Multi-cluster topology and limits
+seoTitle: Multi-cluster game server hosting
 description: Make cluster boundaries explicit and operate independent environments without implying unsupported scheduling or automatic failover.
 section: platform
 group: cluster-storage
@@ -52,7 +53,7 @@ The same server pages and permissions apply to local and remote servers. Every o
 - No cross-cluster scheduling, automatic failover, shared storage, or live game migration; move worlds with backup and restore (see [Promote and migrate](#promote-and-migrate)).
 - No second user database: accounts, roles, the module catalog, audit and installation settings stay centrally managed.
 - Node-join tokens, kubeconfig issuance and installation storage configuration are local-cluster operations and are unavailable while viewing a remote cluster.
-- Registration is an administrator step. In a combined installation, the dashboard's **Clusters** page lists and selects existing registrations, and you enroll a cluster through the `Cluster` resource and its credential Secrets. In a standalone panel, a user with `cluster:manage` selects **Register cluster** on the **Clusters** page (or calls `POST /clusters`); the registration and its credentials are stored in the panel's database. Registration grants no workload access.
+- Registration is an administrator step. A user with `cluster:manage` selects **Register cluster** on the **Clusters** page (or calls `POST /clusters`). A combined installation stores the registration as a `Cluster` resource and its credential Secrets, which you can also apply yourself. A standalone panel stores the registration and its credentials in the panel's database. Registration grants no workload access.
 - A gateway outage does not stop games or their local operator, and the `Cluster` health status reports Kubernetes connectivity only, not gateway health.
 
 ### Match component versions

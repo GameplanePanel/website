@@ -45,20 +45,20 @@ Handlers stay close to Kubernetes resources while enforcing session, CSRF, permi
 
 ### Authentication and authorization
 
-The API supports two authentication flows: **local password** (argon2id hashing) and **OIDC** (via `coreos/go-oidc/v3`). Sessions are stored in the database with CSRF tokens and configurable expiry. A password reset ends every session of that account (v0.4.0). Every API request runs through the `Session` middleware, which validates the session cookie and populates the request context.
+The API supports two authentication flows: **local password** (argon2id hashing) and **OIDC** (via `coreos/go-oidc/v3`). Sessions are stored in the database with CSRF tokens and expire after 12 hours. A password reset ends every session of that account (v0.4.0). Every protected API request runs through the session middleware (`sessions.Authenticate`), which validates the session cookie and populates the request context.
 
 Authorization is role-based with three built-in roles (admin, operator, viewer) plus custom roles. The RBAC middleware (`internal/rbac/`) checks the user's permission against a rule table (method + path → permission), and falls back to per-GameServer owner/collaborator checks for fine-grained access. Since v0.4.0 (breaking), a holder of `users:manage`, `roles:manage`, `config:manage` or `cluster:manage` without `*` cannot grant `*` or another admin-level permission, edit or reset an administrator, or edit auth providers. `/admin/config/auth` and `/admin/auth` need `*`.
 
-**Permission discovery:** The `GET /roles` endpoint lists all permissions and role assignments (read by the dashboard settings UI).
+**Permission discovery:** `GET /roles` lists the roles and their permissions, and `GET /roles/permissions` lists the permission catalog (both read by the dashboard settings UI).
 
 ### Cluster and namespace scope
 
 Every request has a logical cluster and namespace. The API resolves these via:
 
 - **Cluster:** extracted from `?cluster={name}` query param (defaults to `local` — the install cluster), validated against the Cluster CRD registry. Module and template catalog access follows the selected cluster: it needs a cluster-wide grant on that cluster or the wildcard cluster, so a grant on `local` no longer authorizes a remote catalog (v0.4.0, breaking). Collection reads under `/fleet/*` (v0.3.0) instead combine every authorized scope, with optional cluster and namespace filters; each item carries an explicit `{cluster, namespace, name, uid}` target, and unavailable or truncated scopes are reported rather than silently dropped.
-- **Namespace:** extracted from the URL path (`/servers/{name}` → namespace from server lookup) or defaulted to the user's home namespace
+- **Namespace:** taken from the `?namespace={name}` query param (defaults to `gameplane-games`)
 
-Scope middleware (`internal/scope/`) extracts both before the handler runs. If a user tries to access a namespace they lack permission for, the handler returns `403 Forbidden` with a safe message (no namespace-existence leakage).
+The RBAC middleware resolves both with `internal/scope/` before the handler runs. If a user tries to access a namespace they lack permission for, the handler returns `403 Forbidden` with a safe message (no namespace-existence leakage).
 
 ### Safe error messages
 
@@ -68,14 +68,14 @@ Clients that list `application/problem+json` in `Accept` get an RFC 9457 body wi
 
 ### Audit logging
 
-Every non-read request (POST, PATCH, DELETE) is logged to the audit table with:
+Every non-read request (POST, PUT, PATCH, DELETE) is logged to the audit table with:
 
-- User ID and IP address
-- Method, path, and request body (redacted for secrets)
+- User name and IP address
+- Method, path, and target (request bodies are not stored)
 - Response status
 - Timestamp and hash-chain integrity ID
 
-The audit log is queryable via `GET /admin/audit` with filters (user, date, status). Hash-chain integrity allows offline detection of tampering.
+The audit log is paged with `GET /admin/audit` (`limit`, `before`); `GET /admin/audit/export` filters by date, actor, method and status. `GET /admin/audit/verify` walks the hash chain and reports the first broken link.
 
 ## Realtime and proxy paths
 
@@ -108,10 +108,11 @@ The `GET /events` endpoint is an authenticated SSE stream that emits Kubernetes 
 ```
 GET /events?cluster=local HTTP/1.1
 Accept: text/event-stream
-Authorization: Bearer <session-cookie>
+Cookie: gameplane_session=<session>
 
-data: {"type":"GameServer","name":"my-server","action":"ADDED","timestamp":"2025-09-27T01:00:00Z"}
-data: {"type":"GameServer","name":"my-server","action":"MODIFIED","status":"Running"}
+data: {"kind":"servers","eventType":"ADDED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"GameServer",...}}
+
+data: {"kind":"servers","eventType":"MODIFIED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"GameServer",...}}
 ```
 
 The stream multiplexes events across all servers the user has permission to see (role + collaborator fallback). Reconnects are automatic on the client side (browser EventSource API); the API accepts unlimited concurrent SSE clients.
@@ -124,14 +125,12 @@ Console (RCON/PTY execution) and pod logs are bidirectional WebSocket streams (`
 
 1. Validates session and permission (same middleware as REST)
 2. Dials the in-pod agent over mTLS
-3. Proxies client ↔ agent frames with heartbeat/keepalive
+3. Proxies client ↔ agent frames
 4. Closes the connection when either end disconnects
 
-**Agent proxy:** Commands sent over the WebSocket are executed in the game pod via the agent sidecar. RCON goes to the game's remote console port; PTY goes to a shell session inside the pod.
+**Agent proxy:** Commands sent over the WebSocket are executed in the game pod via the agent sidecar. RCON goes to the game's remote console port; PTY attaches to the game container's stdin/stdout through the Kubernetes pod-attach API, not through the agent.
 
 **Pod logs:** `GET /ws/servers/{name}/logs/pod` streams live output from Kubernetes pod logs (stdout/stderr of the game container). Failure modes differ from agent logs (pod logs are captured by kubelet; agent logs come from the sidecar — if the agent crashes or the pod is evicted, pod logs may be incomplete or unavailable).
-
-**Heartbeat:** WebSocket connections are protected against idle timeouts with keepalive frames; the connection closes when either endpoint disconnects.
 
 ### File proxy and artifact downloads
 
@@ -210,51 +209,25 @@ func (h *handlers) serversEdit(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-### Step 3: Mount the route
+### Step 3: Add the rule and mount the route
 
-Edit `api/internal/rbac/rbac.go` and add a `rule` entry to the `rules` table:
-
-```go
-{method: "PATCH", path: "/servers/{name}", permission: "servers:my-new-action"}
-```
-
-Then mount the plain chi route in `api/cmd/main.go`:
+Check `api/internal/rbac/rbac.go`: the `rules` table maps a method and path (by first segment, prefix or suffix) to a permission, and the first match wins. A verb route needs its own entry above the general `servers` rows:
 
 ```go
-r.Route("/servers/{name}", func(r chi.Router) {
-  r.Get("/", h.serversView)
-  r.Patch("/", h.serversEdit)
-  r.Delete("/", h.serversDelete)
-})
+{method: "POST", segment: "servers", suffix: ":my-new-action", perm: "servers:my-new-action"},
 ```
 
-The global `rbac.Middleware` (applied once in main.go) validates permission against the rules table. If the user lacks permission, the middleware returns `403 Forbidden`.
+Then register the chi route in the handler's `Mount…` function in `api/internal/handlers/` (`api/cmd/main.go` calls those inside the protected group):
+
+```go
+r.Post("/servers/{name}:my-new-action", handler)
+```
+
+The global RBAC middleware (applied once in `main.go`) validates permission against the rules table. If the user lacks permission, the middleware returns `403 Forbidden`.
 
 ### Step 4: Test the route
 
-Add an envtest (integration test) in `api/internal/handlers/<name>_envtest_test.go`:
-
-```go
-func TestGameServerEdit_NotFound(t *testing.T) {
-  ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-  defer cancel()
-  
-  // Create a test user, cluster, namespace
-  h := &harness{}
-  h.setUp(ctx, t)
-  defer h.tearDown()
-  
-  // Call the API
-  req := httptest.NewRequest("PATCH", "/servers/nonexistent", bytes.NewBufferString(`{"memory": 1024}`))
-  req.Header.Set("Content-Type", "application/json")
-  w := httptest.NewRecorder()
-  
-  h.handler.ServeHTTP(w, req)
-  
-  // Assert response
-  assert.Equal(t, http.StatusNotFound, w.Code)
-}
-```
+Add an envtest (integration test) in `api/internal/handlers/<name>_envtest_test.go`, following the existing tests in that folder.
 
 Run the test via `make test-integration`.
 

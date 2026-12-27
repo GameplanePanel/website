@@ -1,5 +1,6 @@
 ---
 title: Backups and recovery
+seoTitle: Game server backups and restore
 description: Create recoverable snapshots, schedule retention-aware backups, and restore into a new or existing server with a verification plan.
 section: operate
 group: files-backups
@@ -45,7 +46,7 @@ Use per-server or global views to start snapshots, filter phases, and inspect de
 **Backup phases:**
 - **Pending** — backup job scheduled, awaiting resources
 - **Running** — restic or volume snapshot in progress
-- **Succeeded** — snapshot completed and verified
+- **Succeeded** — snapshot completed
 - **Failed** — snapshot did not complete; check logs for errors
 
 The sequence below shows how a backup request moves from the dashboard to a Succeeded phase.
@@ -113,10 +114,10 @@ Gameplane supports two backup strategies:
 
 **Restic-snapshot** (default):
 - Runs `restic backup` directly against the server's data volumes. By default only `<server>-data` is captured (`volumePolicy: primary-only`). Opt in with `volumePolicy: all-data` (primary data, classified `data` extra volumes and active loader or mod volumes) and/or `powerPolicy: stop-copy-restart` (copies a stopped, drained server). Both are set on Backup, BackupSchedule or the GameServer's inline backup policy. (v0.4.0)
-- Stores snapshots in a restic repository (S3, GCS, SFTP, or local backend)
+- Stores snapshots in a restic repository (S3, B2, Azure, SFTP or REST)
 - Supports both per-server and global snapshot browsing
 - Requires explicit restic repository credentials in a Secret
-- Can restore into an existing server or a new one
+- Restores into an existing server (to keep the original, create another server first and pick that)
 - Backup and restore jobs run as the game server's own user and group (v0.6.0 and later). A file that only its owner may read, such as a Minecraft `level.dat`, no longer fails the backup. Servers that run as root or with the image's default user keep the standard job user 65532.
 
 **Volume-snapshot** (CSI):
@@ -140,13 +141,13 @@ Retention rules apply after the backup completes. Restic supports overlapping po
 - **keep-last N** — always keep the N most recent backups
 - **keep-hourly N** — keep N hourly backups
 - **keep-daily N** — keep N daily backups
-- **keep-weekly N** — keep N weekly backups (Monday)
-- **keep-monthly N** — keep N monthly backups (1st day)
-- **keep-yearly N** — keep N yearly backups (1st day)
+- **keep-weekly N** — keep the newest backup of each of the last N ISO weeks that have one
+- **keep-monthly N** — keep the newest backup of each of the last N months that have one
+- **keep-yearly N** — keep the newest backup of each of the last N years that have one
 
 Leave all empty to keep everything (not recommended in production). A schedule with no retention policy trims nothing, so backups with retention disabled are kept. When a policy is set, the operator deletes `Backup` resources that fall outside every bucket. Deleting a restic `Backup` also runs `restic forget --prune` for its snapshot, so repository storage is reclaimed; see [Backup Repository Operations](../backup-repository-operations/). (v0.4.0)
 
-From the next release, finished backup and restore jobs are deleted after ten minutes, so read a job's logs before then. A failed backup keeps the reason its worker stopped, such as `restic exited 12` for a wrong repository password, in its status message.
+Since v0.6.5, finished backup and restore jobs are deleted after ten minutes, so read a job's logs before then. A failed backup keeps the reason its worker stopped, such as `restic exited 12` for a wrong repository password, in its status message.
 
 ## Restore safely
 
@@ -165,12 +166,13 @@ Restore into a new server for verification, or overwrite only after stopping wri
 
 1. **Verify the source backup** exists and has `status.phase=Succeeded` with a valid `snapshotID`.
 2. **Choose a target server:**
-   - For restic-snapshot backups: specify an existing GameServer (will be suspended and overwritten) or a new one.
+   - For restic-snapshot backups: specify an existing GameServer (it is suspended and overwritten). To restore elsewhere, create a server first and target it.
    - For volume-snapshot backups: the target must not exist; the operator creates a new GameServer with the snapshot data. Its `<server>-data` claim name must also be free (v0.6.0 and later). If a PVC already uses that name, the Restore reports the claim name and UID and leaves that claim untouched. A successful restore records the bound PVC's UID, volume and source snapshot in its `Completed` condition.
    - For all-data restic captures (v0.4.0): the saved volume layout is checked against an existing target before the target is stopped. Same-server recovery needs the original claim UIDs. A mismatch fails visibly without suspending the target or writing any data. New captures also record the game image and any installed build ID (v0.6.0 and later). The Restore reports `status.recoveryPlan.runtimeCompatibility`: `Verified` needs matching image and build evidence, and a known mismatch stops the copy before it writes. `Unknown` means the evidence is incomplete, as with older backups or a blank clone. Unknown restores can still copy files, but the installer may change the build at the next boot.
 3. **Check available storage** on the target node or cluster to ensure the restore can complete.
 4. **Start the restore** and monitor the Restore resource's phase:
    - **Pending** — validating source backup and target server
+   - **Receiving**, then **AwaitingConfirmation** — upload restores only
    - **Suspending** — pausing writes on the target (restic-snapshot only)
    - **Running** — copying data into the server
    - **Resuming** — resuming game and auto-save (restic-snapshot only)
@@ -213,12 +215,12 @@ flowchart TD
 
 - **Always test on a new server first.** Create a temporary server and restore the backup there before overwriting a production server.
 - **Verify checksums** if your storage backend provides them (some restic backends support this).
-- **Stop automatic writes** before overwriting an existing server. Suspending the server via the Backups page does this; waiting for quiesce ensures the last auto-save is flushed.
+- **You do not need to stop the server first.** A restore into an existing server suspends it before it writes.
 - **Document restore time estimates** for disaster recovery runbooks. Restic restore speed depends on storage latency and network bandwidth; volume snapshots are typically faster.
 - **Test restores regularly.** A backup is only valid once you've successfully restored from it in a test environment.
 
 ## Next steps
 
 - [Download and upload backups](../backup-archives/) — Take a backup out as a .tar.gz or .zip file, or restore a server from an uploaded archive
-- [Backup Destinations](../backup-destinations/) — Configure S3, GCS, SFTP, and local restic repositories
+- [Backup Destinations](../backup-destinations/) — Configure S3, B2, Azure, SFTP and REST restic repositories
 - [Backup Repository Operations](../backup-repository-operations/) — Manage repository maintenance, integrity checks, and cleanup

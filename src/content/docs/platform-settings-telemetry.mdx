@@ -15,7 +15,7 @@ import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 <DocsCallout icon="info" title="External URL changes affect OIDC and integrations">
-  Changing the canonical external URL updates OIDC redirect URIs, bookmark links, and API webhooks. Coordinate with dependent systems and your identity provider before saving changes.
+  Changing the canonical external URL changes the OIDC redirect URL of providers added in the dashboard. Coordinate with dependent systems and your identity provider before saving changes.
 </DocsCallout>
 
 ## General instance settings
@@ -37,10 +37,12 @@ Keep instance name, canonical external URL, and default namespace stable and env
     {
       icon: "check",
       label: "Verify RBAC, quota, storage, and network policy in the default namespace",
-      text: "The default namespace holds the control plane and game server resources. Ensure it has correct access policies, resource limits, and networking configuration before production.",
+      text: "The default namespace is for game server resources; the control plane runs in its own namespace. Ensure it has correct access policies, resource limits, and networking configuration before production.",
     },
   ]}
 />
+
+Settings also has a default language for the instance. It applies when a user has not chosen one and none of their browser's languages are available, and to notification sinks set to the instance default.
 
 ## Telemetry and privacy
 

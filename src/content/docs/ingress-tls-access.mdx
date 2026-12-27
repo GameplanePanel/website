@@ -58,7 +58,7 @@ ingress:
 **Game Exposure**: Each GameServer's `spec.networking.expose` field controls how the game is exposed:
 - **`ClusterIP`** (default): Reachable only from within the cluster.
 - **`NodePort`**: Exposed on a high port on every node. Players connect to `node-ip:node-port`.
-- **`LoadBalancer`**: Request an external load balancer (cloud, MetalLB, Cilium). Requires `operator.addressManager` configured.
+- **`LoadBalancer`**: Request an external load balancer (cloud, MetalLB, Cilium, k3s). Set `operator.addressManager` only if servers ask for a pool or an address.
 - **`Hostport`**: Advertise a specific host port via the pod's HostPort field. Suitable for single-node clusters (k3s/kind).
 
 ```yaml
@@ -78,7 +78,7 @@ spec:
 **Address Manager**: Configure the load-balancer integration (`operator.addressManager` in values.yaml):
 - **`metallb`**: Operator requests addresses via Service annotations (`metallb.io/address-pool` and `metallb.io/loadBalancerIPs`). MetalLB IPAddressPool CRs live in `metallb-system` (or `metalLBNamespace` override).
 - **`cilium`**: Operator sets Service label `gameplane.local/lb-pool` (mirror it in your `CiliumLoadBalancerIPPool`'s `spec.serviceSelector`).
-- **`none`**: No external load balancer; LoadBalancer services stay in `Pending` state.
+- **`none`** (default): The operator adds no pool or address hints to the Service. The cluster's own load balancer still serves it.
 
 ## Configure TLS and proxy trust
 
@@ -129,7 +129,7 @@ Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Oth
 
 ### HTTPS between the controller and the dashboard
 
-After v0.6.4 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
+After v0.6.5 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
 
 - **ingress-nginx** and controllers that read its annotations: nothing to do.
 - **Traefik's own provider:** create a `ServersTransport` (`rootCAs` needs Traefik 3.4 or newer) and name it on the Service. Do this before you upgrade, or Traefik answers every request with an error:
@@ -171,6 +171,8 @@ kubectl -n cert-manager logs -l app=cert-manager
 Look for warnings about renewal windows or failed issuance.
 
 **OIDC Callback URLs**: Every OIDC provider (Okta, Keycloak, Azure AD) requires an exact callback URL. Mismatches cause `invalid_request` or redirect loop errors:
+
+The provider configured by Helm uses `/auth/oidc/callback`. Providers added in the dashboard use `/auth/oidc/<provider>/callback`:
 
 ```
 Correct:  https://gameplane.your-domain.test/auth/oidc/<provider>/callback

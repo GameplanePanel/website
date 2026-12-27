@@ -81,7 +81,7 @@ const categoryMap: Record<string, { title: string; description: string; icon: st
   },
   "users-access": {
     title: "Users & access",
-    description: "Local users, service accounts, roles, permissions, OIDC, and SSO.",
+    description: "Local users, roles, permissions, OIDC, and SSO.",
     icon: "users",
     match: inGroup("users-access"),
   },
@@ -99,7 +99,7 @@ const categoryMap: Record<string, { title: string; description: string; icon: st
   },
   "api-gitops": {
     title: "API & GitOps",
-    description: "CRDs, status conditions, kubectl, service accounts, and automation.",
+    description: "CRDs, status conditions, kubectl, and automation.",
     icon: "braces",
     match: inGroup("api-reference"),
   },
@@ -206,6 +206,7 @@ const searchIndex = docs.map((doc) => ({
 
 <DocsLayout
   title="Documentation"
+  seoTitle="Install and run game servers on Kubernetes"
   description="Everything you need to deploy, operate, extend, and contribute to Gameplane."
   breadcrumb="Docs"
   heading="Build, operate, and extend Gameplane"

@@ -27,8 +27,8 @@ Document supported repository type, endpoint, TLS, permissions, immutability, li
   items={[
     {
       icon: "check",
-      label: "Publish limitations for S3-compatible and filesystem/PVC backends.",
-      text: "Restic supports S3-compatible (AWS S3, MinIO, Backblaze B2, etc.), REST-based, SFTP, local filesystem, and cloud-native backends. Document which your cluster uses, any bandwidth or transaction limits, and cost implications."
+      label: "Publish limitations for the backends you use.",
+      text: "Restic supports S3-compatible (AWS S3, MinIO, Backblaze B2, etc.), REST-based, SFTP and Azure backends. A `local:` path does not work, because backup Jobs mount no repository volume. Document which your cluster uses, any bandwidth or transaction limits, and cost implications."
     },
     {
       icon: "check",
@@ -38,23 +38,14 @@ Document supported repository type, endpoint, TLS, permissions, immutability, li
     {
       icon: "check",
       label: "Keep credentials and encryption material in labelled Secrets.",
-      text: "Store the restic repository URI and password in a Kubernetes Secret with keys `repo` and `password`. Use labels (`app.kubernetes.io/component: backup-repo`, `backup-repo-name: <name>`) and annotations to track which backup schedules use which secrets."
+      text: "Store the restic repository URI and password in a Kubernetes Secret with keys `repo` and `password`. Label the Secret `gameplane.local/backup-destination=true` so the dashboard lists it."
     },
   ]}
 />
 
-### Repository URI formats
+### Repository address and keys
 
-Restic repository URIs follow the pattern `<backend>:<backend-specific-config>`. Common examples:
-
-- **S3-compatible:** `s3:s3.amazonaws.com/bucket-name` (AWS S3), `s3:minio-host:9000/bucket-name` (MinIO), `s3:s3.backblazeb2.com/bucket-name` (B2)
-- **REST:** `rest:https://restic-server.example.com:8000/` (requires a `restic rest-server` instance)
-- **SFTP:** `sftp:user@sftp.example.com:22/path/to/repo`
-- **Filesystem:** `local:/mnt/backup-pvc` (for local filesystem or PVC-mounted backends)
-
-Restic also supports cloud-native backends (Azure Blob, Google Cloud Storage, Swift) via environment variables; see the [Restic documentation](https://restic.readthedocs.io/en/latest/030_preparing_a_new_repo.html) for backend-specific setup.
-
-Gameplane's Backup/BackupSchedule Secret exposes only two keys to the restic Job: `repo` (the repository URI) and `password` (the restic repository's encryption password, mapped to `RESTIC_PASSWORD`) — this is unrelated to any backend access key. The operator does not inject backend-specific credentials (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, Azure/GCS/Swift env vars) into the Job, so backends that require them need another route (e.g., node/pod identity such as IRSA) since Gameplane passes no extra environment variables to the restic container.
+See [Backup destinations](../backup-destinations/) for the address format of each backend and the keys its Secret needs. The [Restic documentation](https://restic.readthedocs.io/en/latest/030_preparing_a_new_repo.html) has more on the formats.
 
 ## Operate the repository
 
@@ -96,10 +87,10 @@ spec:
     spec:
       template:
         spec:
-          serviceAccountName: backup-job
           containers:
           - name: restic-check
             image: restic/restic:0.19.1
+            # Add the provider keys your backend needs, such as AWS_ACCESS_KEY_ID.
             env:
             - name: RESTIC_REPOSITORY
               valueFrom:
@@ -154,14 +145,7 @@ flowchart TD
 
 ### Credentials and certificate rotation
 
-Restic repository credentials (S3 access keys, SFTP passwords, API tokens) and TLS certificates should be rotated regularly (e.g., quarterly or per compliance policy). To rotate:
-
-1. **Create a new Secret** with updated credentials.
-2. **Update the Backup/BackupSchedule** to reference the new Secret's name in `spec.repoRef`.
-3. **Test a backup** with the new credentials to verify access works.
-4. **Delete the old Secret** only after confirming all dependent backups are using the new one.
-
-During rotation, the repository itself remains accessible to existing backups; the rotation is a Kubernetes Secret update, not a repository migration.
+Rotate repository credentials and TLS certificates regularly. Follow the steps in [Backup destinations](../backup-destinations/#rotate-credentials-safely). Rotation only changes the Kubernetes Secret; it does not move the repository.
 
 ## Prove restoreability
 

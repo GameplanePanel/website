@@ -74,7 +74,7 @@ Some games (e.g., Minecraft Java) have an "online mode" that validates player id
 
 ### Automatic heap sizing
 
-Most templates that manage JVM heap (Minecraft Java, Forge servers) expose a `maxHeap` or similar field with `autoFromMemoryLimit` enabled. This computes the value at pod-start time as a percentage of the container's memory limit.
+Most templates that manage JVM heap (Minecraft Java, Forge servers) expose a heap field with `autoFromMemoryLimit` enabled (`MAX_MEMORY` in Minecraft Java). This computes the value at pod-start time as a percentage of the container's memory limit.
 
 **Prefer automatic sizing.** When you allocate 2048 MiB to the container and the template uses a 75% factor, the heap sizes to ~1536 MiB, leaving ~512 MiB for non-heap memory (Direct ByteBuffers, off-heap caches, native code). This headroom prevents Out-of-Memory kills when the heap stays under its limit but total memory exceeds the pod's allocation.
 
@@ -86,7 +86,7 @@ Review the YAML in `GameServer.spec.config` to confirm your value is correctly a
 
 ### Credentials and secrets
 
-Some games require API keys, database credentials, or authentication tokens (e.g., external mod registry access). Template ConfigFields of type `password` are stored in a per-server Secret and injected as environment variables via `SecretKeyRef`; they never appear inline in the GameServer spec or in `configFiles` templates.
+Some games require API keys, database credentials, or authentication tokens (e.g., external mod registry access). Values of template ConfigFields of type `password` are set in `GameServer.spec.config`, and the API redacts them in its responses. The operator copies them into a per-server Secret and injects them through `SecretKeyRef`, so they never appear inline in the Pod spec. A field with `target: file` is rendered into its config file, which is stored in the `<server>-files` Secret.
 
 Never pass secrets via plain ConfigFields of type `string`. Always use the `password` type.
 

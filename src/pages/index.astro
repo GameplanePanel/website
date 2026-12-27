@@ -48,8 +48,8 @@ const features = [
   {
     icon: "puzzle",
     title: "Game module system",
-    body: "Versioned templates distributed as OCI bundles. Thirty games ship out of the box, bring your own game via the open template format.",
-    shortBody: "Thirty games out of the box — open template format for more.",
+    body: "Versioned templates distributed as OCI bundles. Thirty-four games ship out of the box, bring your own game via the open template format.",
+    shortBody: "Thirty-four games out of the box — open template format for more.",
   },
   {
     icon: "shield-check",
@@ -64,11 +64,29 @@ const features = [
     shortBody: "Exportable audit trail, Prometheus + Grafana included.",
   },
 ];
+
+const siteUrl = new URL(withBase("/"), Astro.site).href;
+const structuredData = [
+  { "@type": "WebSite", name: "Gameplane", url: siteUrl },
+  {
+    "@type": "SoftwareApplication",
+    name: "Gameplane",
+    url: siteUrl,
+    description: "Open-source, self-hosted game server control panel for Kubernetes.",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Kubernetes",
+    softwareVersion: chartVersion,
+    license: "https://www.gnu.org/licenses/agpl-3.0.html",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+    sameAs: [GITHUB_URL],
+  },
+];
 ---
 
 <MarketingLayout
-  title="Gameplane — Kubernetes-native game server hosting"
+  title="Gameplane — open-source Kubernetes game server panel"
   description="Gameplane is an open-source, self-hosted game server control panel built on Kubernetes CRDs and an operator. Scale from a k3s homelab to a production cluster."
+  structuredData={structuredData}
 >
   <!-- Hero -->
   <section class="flex flex-col items-center px-6 pb-14 pt-12 md:px-20 md:pb-24 md:pt-24">

@@ -1,5 +1,6 @@
 ---
 title: Security
+seoTitle: "Security: RBAC, mTLS and network policies"
 description: Auth, RBAC, mTLS, network policies, and module verification protect against cluster-internal and external threats.
 section: core-concepts
 order: 3
@@ -33,7 +34,7 @@ flowchart LR
 
 ## Authentication
 
-Local accounts with argon2id hashing, or OIDC (Keycloak, Google, GitHub) with JWT validation.
+Local accounts with argon2id hashing, or OIDC (Keycloak, Google or another OpenID Connect provider) with JWT validation.
 
 ## Authorization
 
@@ -49,7 +50,7 @@ The transfer, collaborator-edit and wipe patches are conditional on the server's
 
 ## Between Gameplane's parts
 
-After v0.6.4 every connection between two parts of an install is mTLS. One certificate authority per install gives each part its own certificate, and every receiver checks during the TLS handshake which part is calling. A stolen certificate opens only what its part may call: the one of `monitoring` opens metrics and nothing else, and the ones of `web` and `sftp` reach the API, which still wants a user's session or password. The certificate of the agent, the capture sidecar or the tunnel opens nothing. Certificates renew by themselves, and [the authority can be replaced](../credential-rotation/#certificates-between-gameplanes-parts) while the panel runs.
+After v0.6.5 every connection between two parts of an install is mTLS. One certificate authority per install gives each part its own certificate, and every receiver checks during the TLS handshake which part is calling. A stolen certificate opens only what its part may call: the one of `monitoring` opens metrics and nothing else, and the ones of `web` and `sftp` reach the API, which still wants a user's session or password. The certificate of the agent, the capture sidecar or the tunnel opens nothing. Certificates renew by themselves, and [the authority can be replaced](../credential-rotation/#certificates-between-gameplanes-parts) while the panel runs.
 
 Only health check ports have no TLS. They answer a fixed word and nothing about the install. [Component communication](../component-communication/) lists every connection.
 
@@ -203,7 +204,7 @@ The SBOM and the provenance statement are stored in the image index, under the d
 ## Live sessions and transfers (v0.6.0 and later)
 
 - **Dashboard streams.** Streams for the console, logs, live events and file transfers are re-checked the same way as SFTP sessions. Logout, session expiry, a password reset, a changed role or a removed server grant closes them within about 5 seconds.
-- **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `sftp.idleTimeout`. See [SFTP access](../sftp-access/).
+- **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `idleTimeout`. See [SFTP access](../sftp-access/).
 - **Upload free space.** Uploads are capped by `files.maxUploadSize` and by the volume's free space.
   - Every upload must leave a 64 MiB headroom floor (`streamHeadroomBytes`) free beyond what other in-flight uploads have reserved.
   - A known-length upload reserves its whole size, plus the resume offset, before it writes.

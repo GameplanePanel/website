@@ -12,6 +12,9 @@ interface BreadcrumbItem {
 
 interface Props {
   title: string;
+  /** Replaces title in the browser tab and in search results. */
+  seoTitle?: string;
+  canonicalPath?: string;
   description: string;
   activeId?: string;
   breadcrumbs?: BreadcrumbItem[];
@@ -20,14 +23,38 @@ interface Props {
 
 const {
   title,
+  seoTitle = title,
+  canonicalPath,
   description,
   activeId = "",
   breadcrumbs = [{ label: "Docs", href: withBase("/docs/") }],
   home = false,
 } = Astro.props;
+
+// Section crumbs have no page of their own, so only linked crumbs and the page itself are listed.
+const crumbs = breadcrumbs.filter((item, index) => item.href ?? index === breadcrumbs.length - 1);
+const structuredData =
+  crumbs.length > 1
+    ? [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: crumbs.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.label,
+            item: new URL(item.href ?? Astro.url.pathname, Astro.site).href,
+          })),
+        },
+      ]
+    : [];
 ---
 
-<BaseLayout title={`${title} — Gameplane docs`} description={description}>
+<BaseLayout
+  title={`${seoTitle} — Gameplane docs`}
+  description={description}
+  canonicalPath={canonicalPath}
+  structuredData={structuredData}
+>
   <div class="min-h-screen bg-background lg:flex">
     <aside
       id="docs-sidebar"

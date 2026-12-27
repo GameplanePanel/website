@@ -18,7 +18,7 @@ A backup destination is a restic-compatible repository where Gameplane stores en
 
 <DocsSectionList
   items={[
-    { icon: "hard-drive", label: "Supported Repository", text: "Any restic-compatible backend: S3, Azure, B2, SFTP, REST, or local NAS." },
+    { icon: "hard-drive", label: "Supported Repository", text: "A restic repository over S3, Azure, B2, SFTP or REST." },
     { icon: "lock", label: "Credentials as Secret", text: "Repository URL, password, and optional keys stored in a Kubernetes Secret." },
     { icon: "shield-check", label: "Permission & Access Control", text: "Service accounts can only reference Secrets in the namespace where backups run." },
   ]}
@@ -39,15 +39,10 @@ Restic works with a wide variety of backends. Choose one that suits your infrast
 - **S3-compatible** (AWS S3, MinIO, DigitalOcean Spaces, Backblaze B2): highly available, widely supported
 - **SFTP**: any SSH server with file access (NAS, dedicated backup host)
 - **REST**: if your repository provides a REST HTTP interface
-- **Local**: NFS, SMB, or other network-mounted storage (for on-premises clusters)
-- **Cloud-native**: Azure Blob Storage, Google Cloud Storage, etc.
+- **NAS or on-premises**: serve it over SFTP or a REST server. A `local:` path does not work, because backup jobs mount no repository volume
+- **Cloud-native**: Azure Blob Storage
 
-**Restic repository initialization:** If the repository is new, initialize it with restic:
-
-```bash
-restic init --repo s3:s3.amazonaws.com/my-backup-bucket
-# Restic will prompt for a password and create a repository structure
-```
+**Restic repository initialization:** Gameplane initializes a missing repository on the first backup, with the password from the Secret. You do not need to run `restic init` yourself.
 
 ### Create the required labelled Secret and keys
 
@@ -75,7 +70,7 @@ stringData:
 **Key fields:**
 
 - `repo`: the restic backend URL (e.g., `s3:...`, `sftp:user@host:/path`, `rest:http://...`)
-- `password`: the password set during repository initialization
+- `password`: the repository password (for an existing repository, the one it was initialized with)
 - Provider keys: the keys your backend needs, listed below
 
 ### Secret keys by backend
@@ -119,14 +114,14 @@ Use a stable destination name and reference the Secret rather than exposing the 
 
 ### From the Dashboard
 
-1. Open **Settings** → **Backup destinations**
+1. Open **Backups** → **Destinations** (or a cluster's **Configuration** tab)
 2. Click **Add destination**
 3. Enter a stable **name** (e.g., `aws-production`, `nfs-secondary`) — this is how backups and schedules refer to the destination
 4. Enter the **repository URL** (the restic backend, e.g., `s3:...`, `sftp://...`)
 5. Enter the **password** (the restic repository password)
 6. Click **Save**
 
-The dashboard validates the credentials and creates a Kubernetes Secret with the label `gameplane.local/backup-destination=true`, storing the URL as `repo` and password as `password` in the Secret keys. For S3, B2, Azure and SFTP destinations, also enter the keys listed under [Secret keys by backend](#secret-keys-by-backend).
+The dashboard checks the input and creates a Kubernetes Secret with the label `gameplane.local/backup-destination=true`, storing the URL as `repo` and password as `password` in the Secret keys. For S3, B2, Azure and SFTP destinations, also enter the keys listed under [Secret keys by backend](#secret-keys-by-backend).
 
 ### Via kubectl
 
@@ -149,8 +144,8 @@ For an S3, B2, Azure or SFTP destination, add its keys from [Secret keys by back
 
 Once the destination is added, you can reference it by name when:
 
-- Creating a manual backup: **Server** → **Backups** → **Create backup** → select the destination
-- Setting up a scheduled backup: **Server** → **Backups** → **Schedules** → create schedule with the destination
+- Creating a manual backup: **Backups** → **Back up now** → pick the server and the destination
+- Setting up a scheduled backup: the server's **Backups** tab → **New schedule** → pick the destination
 
 Using the same destination name across all backups ensures your retention and restore workflows are predictable.
 
@@ -163,7 +158,7 @@ Create a small backup and disposable restore, then rotate credentials only after
 Before scheduling production backups:
 
 1. Select a test server (or create a small one)
-2. Navigate to **Backups** → **Create backup**
+2. Navigate to **Backups** → **Back up now**
 3. Select the destination and choose a small dataset or enable quiesce (so the backup is quick and non-disruptive)
 4. Start the backup and monitor its progress
 5. Once it completes, verify the **snapshot ID** was captured (visible in the backup details)
@@ -179,7 +174,7 @@ After a successful backup, test a restore to confirm data integrity:
 
 1. Navigate to the **Backups** section of the test server
 2. Click the snapshot and select **Restore**
-3. Either restore to the same server (suspends the server for the restore duration) or create a new server from the backup
+3. Pick the target server. Gameplane suspends it for the restore. To leave the original untouched, create a second test server and pick that
 4. Verify the restored files match the original (check game world data, plugins, config files, etc.)
 5. Delete the test restore once verified
 
@@ -193,7 +188,7 @@ When you need to rotate repository credentials or keys:
 2. **Test it** with a small manual backup and restore (same validation as above)
 3. **Update active schedules** to use the new destination
 4. **Wait for in-flight backups** to the old destination to complete
-5. **Delete or archive** the old Secret only after all schedules have migrated
+5. **Delete or archive** the old Secret only after all schedules have migrated and you no longer need to restore any Backup that names it
 6. **Verify no schedules** reference the old destination by checking the dashboard or running:
 
 ```bash

@@ -28,11 +28,11 @@ Confirm identity and current reconciliation state before opening an action or co
     {
       icon: "check",
       label: "Check server, cluster, namespace, template, version, loader, and uptime",
-      text: "Verify the server is pinned to the expected game template version. Template version changes are immutable after creation.",
+      text: "Verify the server is pinned to the expected game version. The template cannot be changed after creation; the version can, under Settings → Version.",
     },
     {
       icon: "check",
-      label: "Distinguish Pending, Starting, Running, Stopping, Stopped, Suspended, and Failed phases",
+      label: "Distinguish Pending, Starting, Running, Stopping, Suspended, and Failed phases",
       text: "The phase reflects the desired state of the reconciliation loop. Starting and Stopping are transient; check active events to see what the operator is waiting for.",
     },
     {
@@ -52,7 +52,7 @@ Use resource cards and the displayed endpoint to validate both workload health a
     {
       icon: "check",
       label: "Compare CPU, memory, and disk use with configured capacity",
-      text: "Resource requests and limits are set in General Server Settings. The dashboard shows live usage from the kubelet. If usage is creeping close to the limit, the pod is at risk of an OOM kill.",
+      text: "Resource requests and limits are set under Settings → Resources. The dashboard shows live usage from the kubelet. If usage is creeping close to the limit, the pod is at risk of an OOM kill.",
     },
     {
       icon: "check",

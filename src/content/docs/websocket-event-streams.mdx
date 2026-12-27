@@ -48,15 +48,11 @@ Sessions, origin rules, namespace, and cluster scope match the REST API; see [RE
 
 ## Reconnection strategy
 
-The dashboard and SDK should implement bounded exponential backoff with a jitter on reconnect:
+The dashboard reconnects with exponential backoff and no jitter. Clients of your own should back off too:
 
-1. **Initial backoff:** 1 second
-2. **Growth:** Multiply by 1.5 on each failure, cap at 30 seconds
-3. **Jitter:** Add ±20% random variance to prevent thundering herd
-4. **User feedback:** Show "Disconnected" or stale timestamps once backoff exceeds 5 seconds; do not retry silently forever
-
-Example timeline:
-- Disconnect at T+0 → retry at T+1s, T+2.5s, T+3.75s, T+5.6s (show "Disconnected"), T+8.4s, …, T+30s cap
+1. **Dashboard delays:** 1, 2, 4, 8 and 16 seconds, then every 30 seconds
+2. **Commands:** input typed while the socket is down is dropped, not replayed
+3. **Your client:** consider adding random jitter, and show "Disconnected" or stale timestamps instead of retrying silently
 
 ## Frame format
 
@@ -102,7 +98,9 @@ Standard RFC 6455 close codes apply:
 | 1000 | Normal closure | Yes, with backoff |
 | 1001 | Going away (server restart) | Yes, with backoff |
 | 1002 | Protocol error (invalid frame) | No; log and alert |
-| 1008 | Policy violation (permission revoked, token expired) | No; refresh session and re-authenticate |
-| 1011 | Server error | Yes, with backoff |
+| 1008 | Policy violation (too many queued console commands) | Yes, with backoff |
+| 1011 | Server error (for example, the log file is unavailable) | Yes, with backoff |
+| 1013 | Try again later (pod or pod logs unavailable) | Yes, with backoff |
+| 1014 | The API could not reach the agent | Yes, with backoff |
 
-Close code 1008 indicates the session or permission changed; clients must re-authenticate before reconnecting.
+A revoked permission or an expired session closes open streams. The reconnect then fails until you sign in again.

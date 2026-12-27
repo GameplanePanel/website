@@ -63,7 +63,7 @@ Adapters normalize RCON, PTY, log files, moderation, status, and graceful stop a
   items={[
     { icon: "activity", label: "RCON Protocols", text: "Source (Valve/Minecraft), Telnet (7DtD), WebSocket (Rust), BattlEye (DayZ/Arma), Satisfactory, Palworld, NuclearOption, REST (generic HTTP/JSON), CLI (container stdin/PTY)." },
     { icon: "history", label: "Authoritative Logs", text: "Separate authoritative game logs from container stdout. Log streaming supports live-tail or full backlog replay." },
-    { icon: "shield", label: "Console Mode & Secrets", text: "Model console mode and credentials without hard-coding secrets. Each game declares its RCON protocol in the module's capabilities. A console with no password sets spec.rcon.authentication to false (v0.4.0), and the operator then mounts no password for the agent." },
+    { icon: "shield", label: "Console Mode & Secrets", text: "Model console mode and credentials without hard-coding secrets. Each game declares its RCON protocol in the template's spec.rcon.protocol. A console with no password sets spec.rcon.authentication to false (v0.4.0), and the operator then mounts no password for the agent." },
     { icon: "lock", label: "Capability Gates", text: "Hide unsupported status, players, actions, and mods. Every game-specific handler reads its config from the module's declared capabilities; new games require no agent code changes." },
   ]}
 />
@@ -75,7 +75,7 @@ All game-facing operations follow strict contracts:
 - **RCON replies:** Bounded at 10–16394 bytes (packet header + 4096-character max Minecraft chunk at worst-case UTF-8 length). Over-limit or under-size packets rejected as malformed.
 - **Players query:** Returns `{ online, max, players[], asOf, capabilities }`. When unknown (RCON disabled or unrecognized format), `online`/`max` are `-1`, never `0`.
 - **Moderation (kick/ban/unban):** Template-driven; a single `commander` renders each action from the module's declared capabilities. Returns `{ ok, raw? }` or `501 Not Implemented` if unsupported.
-- **Quiesce/unquiesce:** Response is `{ quiesced: true/false, reason? }`. Unsupported games degrade gracefully with `quiesced: false` and a reason (e.g., "game does not support save sequences").
+- **Quiesce/unquiesce:** Response is `{ quiesced: true/false, reason? }`. Unsupported games degrade gracefully with `quiesced: false` and a reason (e.g., "game does not support quiesce").
 
 ## Extend safely
 
@@ -88,8 +88,9 @@ Update OpenAPI, handlers, API proxy, safety libraries, and protocol tests as one
    - Handle connection lifecycle (dial, auth, command dispatch, response parsing)
    - Include unit tests for edge cases (malformed packets, timeouts, connection drops)
 
-2. **Update the module schema** (`docs/gametemplate-schema.md`):
-   - Add the new protocol name to `spec.capabilities.console.protocol` enum
+2. **Update the module schema** (`operator/api/v1alpha1/gametemplate_types.go`, then `make generate manifests`):
+   - Add the new protocol name to the `spec.rcon.protocol` enum
+   - Add the transport to the protocol switch in `agent/cmd/main.go`
    - Document default ports and expected configuration
 
 3. **Update the API proxy** (`api/internal/handlers/`):

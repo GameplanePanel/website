@@ -81,7 +81,7 @@ Use strict templates and defensive parsers for user actions, live status, player
     {
       icon: "check",
       label: "Model kick, ban, whitelist, and other controls independently.",
-      text: "spec.capabilities.players declares kick, ban, unban, banList, whitelist, and list commands and parsing rules separately, so each is optional. Only declare the actions your game supports.",
+      text: "spec.capabilities.players declares kick, ban, unban, banList, whitelist, and list commands and parsing rules separately, plus an optional `query` (A2S) for the player count, so each is optional. Only declare the actions your game supports.",
     },
   ]}
 />
@@ -129,7 +129,7 @@ Declare directories, install methods, IDs, compatibility, providers, restart beh
 Mods live in one of three ways:
 
 - **Single shared directory** (`spec.capabilities.mods.path`): all versions/loaders share one mods folder, e.g. "mods" or "plugins". Set `extensions` to filter by file type (e.g. `[".jar"]`).
-- **Per-loader volumes** (`spec.capabilities.mods.loaders`): each loader ID (e.g. "paper", "fabric") gets its own PVC mounted at its path. Picked by `spec.versions[].loader`. Supports per-loader `extensions` and extract behavior.
+- **Per-loader volumes** (`spec.capabilities.mods.loaders`): each version and loader (e.g. "paper", "fabric") gets its own PVC mounted at the loader's path. Picked by `spec.versions[].loader`. Supports per-loader `extensions` and extract behavior.
 - **Server-managed IDs** (`spec.capabilities.mods.idList`): the game downloads its own mods given a list of IDs. The operator projects `spec.mods.ids` into an env var the game consumes (e.g. Steam Workshop collections, ARK's CurseForge mods).
 
 ### Registry providers and version filtering
@@ -146,6 +146,7 @@ When `spec.capabilities.mods.registry` is set, the dashboard offers a mod browse
 - **spigot** (SpigotMC plugins via Spiget, keyless)
 - **github** (one repository's Releases, keyless, requires `github` object with owner/repo)
 - **umod** (Rust/Hurtworld/7DTD Oxide plugins, keyless)
+- **ftb** (Feed The Beast modpacks, keyless, modpacks only)
 
 Version filtering uses `spec.versions[].gameVersion` (e.g. "1.21.4" for Minecraft) and the active version's `loader` ID. The registry provider matches these to its own version/loader facets — no mapping configuration needed.
 
@@ -153,8 +154,8 @@ Version filtering uses `spec.versions[].gameVersion` (e.g. "1.21.4" for Minecraf
 
 `spec.capabilities.mods.install` gates mod downloads:
 
-- **AllowedHosts** (required): hostname allowlist (exact match "cdn.modrinth.com" or suffix ".modrinth.com"). SSRF guard: downloads to private/loopback/link-local addresses are refused.
-- **MaxSizeMB** (default 256): cap per-download size in mebibytes.
+- **allowedHosts** (required): hostname allowlist (exact match "cdn.modrinth.com" or suffix ".modrinth.com"). SSRF guard: downloads to private/loopback/link-local addresses are refused.
+- **maxSizeMB** (default 256, at most 4096): cap per-download size in mebibytes.
 
 Set `extract: true` on `spec.capabilities.mods` (shared) or on the relevant `spec.capabilities.mods.loaders.<id>` entry (per-loader) to treat downloads as archives (.zip, .tar.gz) and unpack each into its own folder so recursive loaders (BepInEx, Bukkit) find the contents.
 
@@ -162,8 +163,9 @@ Set `extract: true` on `spec.capabilities.mods` (shared) or on the relevant `spe
 
 When a registry provider has modpacks (e.g., Modrinth modpacks, Thunderstore collections), `spec.capabilities.mods.registry.providers[].modpacks` declares how installing one works:
 
-- **RefEnv**: the game-image environment variable that pins the modpack (e.g. "MODRINTH_MODPACK" for itzg/minecraft). Omit for collections-as-dependency-list games (e.g. Thunderstore BepInEx packs).
-- **Env**: additional fixed environment variables applied when the modpack is active (e.g. `{TYPE: MODRINTH}`).
+- **refEnv**: the game-image environment variable that pins the modpack (e.g. "MODRINTH_MODPACK" for itzg/minecraft). Omit for collections-as-dependency-list games (e.g. Thunderstore BepInEx packs).
+- **env**: additional fixed environment variables applied when the modpack is active (e.g. `{TYPE: MODRINTH}`).
+- **versionEnv**: the game-image environment variable set to the pinned pack version (e.g. "MODRINTH_VERSION"). The chosen pack is stored in `GameServer.spec.modpack`.
 
 ### Credentials for protected registries
 

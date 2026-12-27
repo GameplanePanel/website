@@ -1,5 +1,6 @@
 ---
 title: DNS records
+seoTitle: DNS and SRV records for game servers
 description: Let Gameplane publish the address and SRV records of your game servers at Cloudflare, OVH, Hetzner or an RFC 2136 server, or host a zone for your own secondary DNS servers.
 section: operate
 group: network-automation
@@ -325,7 +326,7 @@ These cases publish nothing, and the server shows the reason:
 
 ### Public mappings
 
-Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port.
+Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove a mapping.
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1
@@ -351,7 +352,7 @@ A template declares SRV records under `spec.srv`; see [module authoring](../modu
 _minecraft._tcp.play.example.com. 300 IN SRV 0 0 31234 play.example.com.
 ```
 
-The records follow the server's effective template revision, so a server pinned to an older revision keeps that revision's declaration. The official `minecraft-java` (2.14.0) and `minecraft-proxy` (1.1.0) modules declare `_minecraft._tcp` on their `game` port.
+The records follow the server's effective template revision, so a server pinned to an older revision keeps that revision's declaration. The official `minecraft-java` (2.14.0 and later) and `minecraft-proxy` (1.1.0 and later) modules declare `_minecraft._tcp` on their `game` port.
 
 An SRV entry is left out, with its reason in `status.dns.reason`, when:
 
@@ -385,7 +386,7 @@ Gameplane changes or deletes a record only when the marker matches:
 | An A or AAAA record without a marker already has the wanted values | Leaves it and shows **Present (not owned by Gameplane)**. It still publishes the SRV records. |
 | The marker names another server | Shows **Not published: name owned by server X**. The first owner keeps the name. |
 | The marker names another cluster | Leaves it. The record is not Gameplane's for this cluster. |
-| A second server wants an SRV record under a hostname another server owns | Allowed only when its own address is the address the hostname already points to. Otherwise **Not published: play.example.com points to server X's address**. |
+| A second server wants an SRV record under a hostname another server owns | Allowed only when its own address is the address the hostname already points to. Otherwise **Not published: play.example.com points to server X's address**. Since v0.6.5 both servers must also be in the same namespace, else it shows **Not published: name owned by server X**. Hosted zones follow the same rule. |
 
 When the server that owns a shared address record is deleted or stops publishing, and another server with the same address still has SRV records under that hostname, the address record passes to that server unchanged. Otherwise the dependent SRV records are withdrawn first, and then the address record goes.
 
@@ -434,7 +435,9 @@ Servers show these reasons when a record is not published:
 | Not reachable from outside | The server is `ClusterIP`, or uses a private tunnel. Change the expose mode or add a mapping. |
 | Load balancer has no address | The load balancer has not assigned an address yet. |
 | Record exists and is not owned by Gameplane | Another tool or a person made the record. See [ExternalDNS](#next-to-externaldns). |
-| Name owned by server X | Two servers want the same hostname. Give one a different hostname. |
+| Name owned by server X | Two servers want the same hostname. Give one a different hostname. Since v0.6.5 an SRV record also shows this when the hostname belongs to a server of another namespace. |
+| Name is set by an admin record (since v0.6.5) | An admin record of the hosted zone has this name. A server's SRV record is published under it only when the admin record holds the server's address. |
+| `<value>` is not a valid address for an A record (since v0.6.5) | The address does not fit the record type. Correct it. Other records of the zone are not affected. |
 | `<host>` points to server X's address | The shared hostname resolves to another server's address. |
 | No address record for `<host>` | The SRV record has no address record to point at. |
 | Could not read existing records | The provider read failed. Nothing changes until it succeeds. |

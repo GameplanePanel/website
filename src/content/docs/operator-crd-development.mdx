@@ -16,8 +16,8 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 Gameplane uses Kubernetes Custom Resource Definitions (CRDs) and controller-runtime reconcilers to manage cluster state declaratively. This guide covers the CRD authoring workflow, reconciliation patterns, and testing strategies.
 
-<DocsCallout icon="shield-alert" title="Helm does not auto-upgrade CRDs">
-  Generated chart CRDs and explicit upgrade instructions must stay synchronized. After editing a CRD, update the chart copies and document any schema changes that affect existing resources. The standalone central-panel profile (`operator.enabled=false`) omits the bundled native CRDs; default installs keep Helm's native CRD lifecycle (v0.4.0).
+<DocsCallout icon="shield-alert" title="Helm alone does not upgrade CRDs">
+  Generated chart CRDs and explicit upgrade instructions must stay synchronized. After editing a CRD, update the chart copies and document any schema changes that affect existing resources. The standalone central-panel profile (`operator.enabled=false`) omits the bundled native CRDs; default installs keep Helm's native CRD lifecycle (v0.4.0), and a pre-upgrade hook applies CRD changes (`crds.autoApply.enabled`, on by default).
 </DocsCallout>
 
 ## Controller contract
@@ -83,13 +83,13 @@ Use unit tests for helpers, envtest for API/controller behavior, and Kind E2E fo
 <DocsQuickReference
   label="CRD LOOP"
   items={[
-    "make generate   # Deepcopy code and schemas",
+    "make generate   # Deepcopy code",
     "make manifests  # CRDs, RBAC, and chart copies",
     "make test-integration   # Kubernetes envtest",
   ]}
 />
 
-Run `make test-integration` locally before pushing. It will download the Kubernetes control-plane binaries (envtest) and run all envtest-tagged tests for the operator and API modules. CI runs the full test suite including E2E; do not skip this step locally — wait for CI results to confirm the change works across all tiers.
+Locally, run only compile checks (`go build ./...`). `make test-integration` downloads the Kubernetes control-plane binaries (envtest) and runs all envtest-tagged tests for the operator and API modules; CI runs it with the rest of the test suite, including E2E. Push a branch and wait for CI results to confirm the change works across all tiers.
 
 ## Workflow summary
 

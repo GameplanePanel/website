@@ -9,61 +9,61 @@ import { withBase } from "../lib/url";
 const games = [
   {
     icon: "box",
-    version: "2.14.0",
+    version: "2.16.2",
     title: "Minecraft (Java Edition)",
     blurb: "Vanilla, Paper, Fabric, Forge & more with a version+loader picker, Modrinth browse, and CurseForge and FTB modpacks.",
   },
   {
     icon: "arrow-right-left",
-    version: "1.1.0",
+    version: "1.1.1",
     title: "Minecraft Proxy",
     blurb: "Velocity, Waterfall or BungeeCord in front of your Minecraft Java servers.",
   },
   {
     icon: "sword",
-    version: "2.4.0",
+    version: "2.4.2",
     title: "Valheim (Dedicated)",
     blurb: "Stable/public-test channels, BepInEx mods, in-app Thunderstore browse, player count from the Steam query.",
   },
   {
     icon: "pickaxe",
-    version: "2.2.3",
+    version: "2.2.4",
     title: "Terraria",
     blurb: "Vanilla + tModLoader with a version picker and a ModPacks volume.",
   },
   {
     icon: "factory",
-    version: "1.1.2",
+    version: "1.1.3",
     title: "Factorio (Headless)",
     blurb: "Channel picker, wizard-managed settings, in-app mod-portal browse.",
   },
   {
     icon: "paw-print",
-    version: "1.4.0",
+    version: "1.5.1",
     title: "Palworld (Dedicated)",
     blurb: "REST-API console, save-aware graceful stop, .pak mod volume.",
   },
   {
     icon: "flame",
-    version: "1.1.0",
+    version: "1.1.1",
     title: "Rust",
     blurb: "WebRcon console, Oxide plugin volume, save-then-quit stop.",
   },
   {
     icon: "skull",
-    version: "1.1.1",
+    version: "1.1.2",
     title: "DayZ",
     blurb: "BattlEye RCon console with SIGTERM-safe restarts.",
   },
   {
     icon: "cog",
-    version: "1.1.1",
+    version: "1.1.2",
     title: "Satisfactory (Dedicated)",
     blurb: "Stable/experimental branches; installs via steamcmd on first boot.",
   },
   {
     icon: "crosshair",
-    version: "1.1.0",
+    version: "1.2.0",
     title: "Counter-Strike 2",
     blurb: "Source RCON with a Metamod/CS# plugins volume.",
   },
@@ -75,25 +75,25 @@ const games = [
   },
   {
     icon: "biohazard",
-    version: "1.0.6",
+    version: "2.0.0",
     title: "Project Zomboid",
     blurb: "RCON console/moderation, Steam Workshop mods.",
   },
   {
     icon: "radiation",
-    version: "2.0.4",
+    version: "2.1.1",
     title: "7 Days to Die",
-    blurb: "Telnet console, persistent world saves, mod installers.",
+    blurb: "Persistent world saves and the image's own mod installers; no panel console.",
   },
   {
     icon: "wrench",
-    version: "2.0.2",
+    version: "2.0.3",
     title: "Garry's Mod",
     blurb: "Workshop addon collections via launch args.",
   },
   {
     icon: "castle",
-    version: "1.0.2",
+    version: "1.1.1",
     title: "Enshrouded",
     blurb: "Dedicated survival server, env-configured.",
   },
@@ -111,31 +111,31 @@ const games = [
   },
   {
     icon: "car",
-    version: "1.0.0",
+    version: "1.0.2",
     title: "FiveM",
     blurb: "Bundled txAdmin with embedded MariaDB supervision and REST controls.",
   },
   {
     icon: "leaf",
-    version: "1.0.0",
+    version: "1.0.2",
     title: "Farming Simulator 25",
     blurb: "Headless Wine runtime with a supervised web management portal and REST admin.",
   },
   {
     icon: "truck",
-    version: "1.0.0",
+    version: "1.0.2",
     title: "Euro Truck Simulator 2",
     blurb: "PTY console with diagnostic idle when the server logon token is missing.",
   },
   {
     icon: "shield",
-    version: "1.1.1",
+    version: "1.1.3",
     title: "Mount & Blade II: Bannerlord",
     blurb: "PTY console with skirmish, captain, and siege match hosting.",
   },
   {
     icon: "blocks",
-    version: "1.0.2",
+    version: "1.0.3",
     title: "tModLoader",
     blurb: "Modded Terraria with a .tmod mod manager and interactive PTY console.",
   },
@@ -147,25 +147,25 @@ const games = [
   },
   {
     icon: "gauge",
-    version: "1.0.0",
+    version: "1.0.2",
     title: "BeamMP",
     blurb: "PTY console with custom vehicle/map mods and diagnostic idle.",
   },
   {
     icon: "skull",
-    version: "1.0.0",
+    version: "1.0.1",
     title: "Left 4 Dead 2",
     blurb: "Source RCON console with SourceMod/MetaMod addon support.",
   },
   {
     icon: "paw-print",
-    version: "1.1.1",
+    version: "1.1.3",
     title: "The Isle",
     blurb: "Source RCON administration with persistent world save management.",
   },
   {
     icon: "bone",
-    version: "2.0.2",
+    version: "2.0.4",
     title: "ARK: Survival Evolved",
     blurb: "Source RCON console with cluster travel support and persistent world state.",
   },
@@ -177,30 +177,61 @@ const games = [
   },
   {
     icon: "users",
-    version: "1.1.1",
+    version: "1.1.3",
     title: "Squad",
     blurb: "Source-family RCON with match rotation and Steam Workshop modding.",
   },
   {
     icon: "radiation",
-    version: "1.1.1",
+    version: "1.1.3",
     title: "Nuclear Option",
     blurb: "Remote-command console, runtime-installed via SteamCMD on first boot.",
+  },
+  {
+    icon: "sword",
+    version: "1.0.0",
+    title: "Conan Exiles",
+    blurb: "Source RCON console on a native Linux server.",
+  },
+  {
+    icon: "box",
+    version: "1.0.0",
+    title: "Minecraft: Bedrock Edition",
+    blurb: "PTY console for players on consoles, phones and Windows.",
+  },
+  {
+    icon: "biohazard",
+    version: "1.0.0",
+    title: "Unturned",
+    blurb: "PTY console; needs a free Steam login token.",
+  },
+  {
+    icon: "pickaxe",
+    version: "1.0.0",
+    title: "Core Keeper",
+    blurb: "Dedicated server with direct connect.",
+  },
+  {
+    icon: "mountain",
+    version: "1.0.0",
+    title: "Vintage Story",
+    blurb: "RCON console.",
   },
 ];
 ---
 
 <MarketingLayout
-  title="Supported games — Gameplane"
-  description="Thirty game servers ship out of the box as versioned OCI modules, and the open template format lets you bring any containerized game."
+  title="Host Minecraft, Valheim, Rust, Palworld and more — Gameplane"
+  description="Thirty-four games ship as ready-made modules, so you can run a Minecraft, Valheim, Rust or Palworld server on Kubernetes. Any containerized game can be added."
 >
   <section
     class="flex flex-col items-center gap-8 px-6 pb-16 pt-12 md:gap-12 md:px-20 md:pb-24 md:pt-20"
   >
     <SectionHeader
+      pageTitle
       eyebrow="SUPPORTED GAMES"
       title="Deploy the games your community plays"
-      subtitle="Thirty game servers ship out of the box — and the module format is open, so more are just a template away."
+      subtitle="Thirty-four games ship out of the box, and the module format is open, so more are just a template away."
     />
 
     <div class="grid w-full max-w-[1280px] grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
@@ -229,7 +260,7 @@ const games = [
       <div class="flex flex-col gap-2">
         <h2 class="font-primary text-lg font-semibold text-foreground">Bring your own game</h2>
         <p class="text-sm leading-relaxed text-muted-foreground">
-          Every module — including all thirty above — is just an OCI bundle: a template.yaml describing
+          Every module — including every one above — is just an OCI bundle: a template.yaml describing
           the container, config schema, and capabilities, plus a module.yaml with metadata. If a
           game runs in a container and takes a config file, it can become a Gameplane module.
         </p>

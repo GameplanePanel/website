@@ -27,13 +27,13 @@ Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this pa
   Each release brings a new agent image, and the agent runs next to every game. Upgrade at a quiet time. Worlds are kept.
 </DocsCallout>
 
-<DocsCallout icon="shield-check" title="After v0.6.4: HTTPS inside the panel too">
+<DocsCallout icon="shield-check" title="After v0.6.5: HTTPS inside the panel too">
   With ingress-nginx there is nothing to do. With Traefik, a Gateway or another controller, a proxy in front of the Docker Compose panel, your own Prometheus settings or a pinned agent image, read [encrypted connections](#encrypted-connections-between-gameplanes-parts) before you upgrade.
 </DocsCallout>
 
 ## Encrypted connections between Gameplane's parts
 
-The release after v0.6.4 encrypts every connection between Gameplane's own parts. `helm upgrade` moves an install by itself, and running game servers move after their usual restart for the new agent image.
+The release after v0.6.5 encrypts every connection between Gameplane's own parts. `helm upgrade` moves an install by itself, and running game servers move after their usual restart for the new agent image.
 
 | Your install | What to do |
 |---|---|
@@ -138,10 +138,10 @@ Upgrade a non-production or canary environment first. Watch the rollout, check m
 Once you have verified your values and backups, apply the upgrade to your cluster:
 
 ```bash
-# Upgrade to a specific version (e.g., 0.6.4)
+# Upgrade to a specific version (e.g., 0.6.5)
 helm upgrade gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
   --namespace gameplane-system \
-  --version 0.6.4 \
+  --version 0.6.5 \
   --values gameplane-values-backup.yaml \
   --wait
 
@@ -159,14 +159,14 @@ During and after the upgrade, monitor for issues:
 
 ```bash
 # Watch CRD reconciliation
-kubectl describe gameserver <name> -n default  # Check Status and Conditions
+kubectl describe gameserver <name> -n gameplane-games  # Check Status and Conditions
 
 # Check API health
 kubectl logs -n gameplane-system deploy/gameplane-api --tail=50
 
 # Verify connectivity to pods
 kubectl get pods -n gameplane-system
-kubectl get pods -n default -l app=gameplane  # Game server pods
+kubectl get pods -n gameplane-games -l app.kubernetes.io/name=gameplane-game  # Game server pods
 ```
 
 ## Rollback or complete
@@ -233,7 +233,7 @@ kubectl rollout status deploy/gameplane-api -n gameplane-system
 If you set `crds.autoApply.enabled=false`, apply the CRDs yourself:
 
 ```sh
-kubectl apply --server-side -f charts/gameplane/crds/
+kubectl apply --server-side -f charts/gameplane/charts/gameplane-crds/crds/
 ```
 
 - **Helm 3, reinstalling over leftover CRDs:** the hook runs, so air-gapped clusters need `crds.autoApply.image` mirrored for that case.
@@ -247,9 +247,23 @@ helm install gameplane charts/gameplane -n gameplane-system --create-namespace -
 The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are part of v0.3.0.
 </DocsCallout>
 
-## Upgrading past 0.6.4
+## Upgrading past 0.6.5
 
 - **Breaking: optional features are add-on charts.** DNS, SFTP, the MCP server, the syslog bridge, the telemetry receiver, monitoring and node diagnostics leave the main chart. An upgrade that still has one of their settings on stops before it changes anything. Follow [Upgrading to the split charts](../split-charts/), above all with Argo CD.
+
+## Upgrading to 0.6.5
+
+- **Breaking: copy your Project Zomboid world first.** Module 1.x kept the world inside the container, so the pod holds its only copy. Module 2.0.0 keeps it on the volume, but any restart before the copy loses the world, and this upgrade restarts running game servers. A Module without `spec.version` updates by itself as soon as v0.6.5 is published, even if you do not upgrade Gameplane: set it to `1.0.6` now. Then follow the [copy steps](https://github.com/GameplanePanel/module/blob/v0.6.5/project-zomboid/README.md#upgrading-from-1x) while the server is running, update the module to 2.0.0, and only then upgrade Gameplane. See [PR #1433](https://github.com/GameplanePanel/Gameplane/pull/1433).
+- **Breaking: a sign-in provider without role rules refuses new accounts.** Before, every account of such an SSO (OIDC) provider could sign in as viewer. Existing accounts keep their role. To keep letting new people in, add role rules or set a fallback role, for example `api.oidc.defaultRole: viewer`. See [PR #1410](https://github.com/GameplanePanel/Gameplane/pull/1410).
+- **Breaking: theme source credentials must name their source URL.** Annotate the Secret of each private `git` or `http` theme source once, as shown in [Theme sources](../theme-sources/). Until then that source does not refresh; installed themes keep working. See [PR #1401](https://github.com/GameplanePanel/Gameplane/pull/1401).
+- **Breaking: three server settings are for admins only.** Changing a server's DNS public mappings, its service annotations or a probe that runs a command needs the admin role, or every permission (`*`) on the server's namespace. What is already set stays. See [PR #1402](https://github.com/GameplanePanel/Gameplane/pull/1402), [PR #1425](https://github.com/GameplanePanel/Gameplane/pull/1425) and [PR #1432](https://github.com/GameplanePanel/Gameplane/pull/1432).
+- **Breaking: DNS hostnames are shared only inside a namespace.** An SRV record under another server's hostname is removed and shows "Not published", unless both servers are in the same namespace and have the same address. See [PR #1405](https://github.com/GameplanePanel/Gameplane/pull/1405).
+- **Breaking (git module source only): the default git ref moves to the v0.6.5 module tag.** project-zomboid moves from 1.0.6 to 2.0.0; copy the world before the chart upgrade, then repin a pinned Module to 2.0.0. If you set `defaultModuleSource.git.ref` yourself, change it to `v0.6.5` in the same upgrade. The default `oci` source is unaffected.
+- **Game servers restart once.** The agent sidecar in every game pod changes, so running game servers restart once after the operator upgrade. Upgrade when players can be disconnected.
+- **New alerts can start firing** if `prometheusRules.enabled` is already on. See [monitoring](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/monitoring.md#alerts).
+- **Check two settings.** An audit webhook URL that answers with a `301`, `302` or `303` redirect now counts as failed. `sftp.serviceTokenSecret` without `sftp.apiURL` was ignored and is now used, so its Secret must hold a valid token.
+
+The full list is in [CHANGELOG 0.6.5](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/CHANGELOG.md).
 
 ## Upgrading to 0.6.4
 

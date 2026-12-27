@@ -80,19 +80,21 @@ PostgreSQL is an external relational database engine. Use it for:
 api:
   db:
     driver: postgres
-    dsn: "postgres://user:password@host:5432/gameplane?sslmode=require"
-  # Pass as environment variable or Secret; never in the pod spec.
+    # Secret in the release namespace with the full DSN, such as
+    # postgres://user:password@host:5432/gameplane?sslmode=require
+    existingSecret: panel-db-dsn
+    secretKey: dsn
 ```
 
 **Best practices:**
 - Use TLS (`sslmode=require`) for all connections.
-- Create a dedicated database user with minimal necessary permissions (CREATE TABLE, INSERT, UPDATE, DELETE on gameplane schema only).
+- Create a dedicated database user limited to the Gameplane schema, which it must be able to create and alter tables in, and read and write.
 - Set connection pool limits in your PostgreSQL configuration to prevent resource exhaustion.
 - Document the backup schedule and procedure for your PostgreSQL instance.
 
-### Bundled PostgreSQL database (next release, experimental)
+### Bundled PostgreSQL database (v0.6.5 and later, experimental)
 
-From the next release, `api.db.driver=postgres` with no connection of your own makes the chart create the panel database: a CloudNativePG `Cluster` named `gameplane-db` with 3 copies (`api.db.bundled.instances`; `1` for a single-node homelab), a verified TLS connection (`sslmode=verify-full`) and its own NetworkPolicy. Install CloudNativePG 1.30 or newer first; the chart never installs, upgrades or removes it, and the install stops with a clear message when it is missing. SQLite stays the default and existing installs are not touched.
+Since v0.6.5, `api.db.driver=postgres` with no connection of your own makes the chart create the panel database: a CloudNativePG `Cluster` named `gameplane-db` with 3 copies (`api.db.bundled.instances`; `1` for a single-node homelab), a verified TLS connection (`sslmode=verify-full`) and its own NetworkPolicy. Install CloudNativePG 1.30 or newer first; the chart never installs, upgrades or removes it, and the install stops with a clear message when it is missing. SQLite stays the default and existing installs are not touched.
 
 The bundled database is backed up every day (`api.db.bundled.backup.schedule`, default `17 3 * * *`) to its own volume `gameplane-db-backups`, and backups older than 7 days (`api.db.bundled.backup.keepDays`) are removed. **A lost cluster loses these backups too**: set `api.db.bundled.backup.s3.existingSecret` to also send each one to S3-compatible storage. The settings and the restore procedure are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#bundled-postgresql-database) and [panel recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#bundled-database-backup-and-restore).
 
@@ -105,7 +107,7 @@ Tie schema migrations to a pinned release and observe connectivity, locks, laten
     {
       icon: "activity",
       label: "State whether migrations run automatically or as an explicit job.",
-      text: "By default, migrations run at API startup (automatic). Document whether your environment requires manual schema updates via kubectl exec.",
+      text: "Migrations run automatically at API startup. There is no separate migration job.",
     },
     {
       icon: "box",
@@ -138,14 +140,15 @@ kubectl -n gameplane-system logs -l app.kubernetes.io/name=gameplane-api --tail=
 - Migrations are idempotent; re-running the same migration set is safe.
 - Schema version is tracked internally; migrations are executed in order from the point where the previous run stopped.
 - Failed migrations block API startup (fail-closed). Address the error, resolve the database state, and retry.
+- The API does not start on a database whose schema is newer than its binary, such as after a rollback. Restore the pre-upgrade backup. `--allow-newer-schema` (env `GAMEPLANE_ALLOW_NEWER_SCHEMA=true`) skips the check for an emergency only; it does not undo the migrations.
 - Release 0.4.0 applies migration `019_session_epoch.sql` on startup. After it runs, a password reset ends every session of that account.
 
 ### Monitoring and observability
 
 **Check database connectivity:**
 ```bash
-# For SQLite, verify the PVC is mounted and writable.
-kubectl -n gameplane-system exec -it deploy/gameplane-api -- ls -lh /data/gameplane.db
+# For SQLite, verify the PVC is Bound. The API image has no shell.
+kubectl -n gameplane-system get pvc gameplane-api-data
 
 # For PostgreSQL, check connection logs.
 kubectl -n gameplane-system logs -l app.kubernetes.io/name=gameplane-api | grep -i "database\|connection"
@@ -249,7 +252,7 @@ After restoring the database, verify:
 
 - **API startup:** logs show no migration errors.
 - **Login works:** dashboard login succeeds with a known account.
-- **Audit trail intact:** System Logs page displays expected audit events.
+- **Audit trail intact:** the Audit log page displays expected audit events.
 - **Settings persist:** Admin settings (OIDC, notification sinks, etc.) are readable.
 
 ---

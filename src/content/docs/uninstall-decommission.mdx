@@ -91,14 +91,13 @@ Quiesce writes and remove controllers and dependencies in an order that allows f
 
 Follow this order to allow finalizers to complete:
 
-1. **Scale down controllers:** Set the operator and API Deployment replicas to 0.
+1. **Stop the API:** Set the API Deployment replicas to 0 so that nobody creates new resources. Keep the operator running: it has to clear finalizers in the next steps.
 
    ```bash
-   kubectl -n gameplane-system scale deployment gameplane-operator --replicas=0
    kubectl -n gameplane-system scale deployment gameplane-api --replicas=0
    ```
 
-   This stops new reconciliation loops. Existing in-flight operations (e.g., restic Backup Jobs) may still be running.
+   Existing in-flight operations (e.g., restic Backup Jobs) may still be running.
 
 2. **Wait for in-flight operations:** Wait for all Backup and Restore Jobs to complete or be explicitly deleted:
 
@@ -114,7 +113,11 @@ Follow this order to allow finalizers to complete:
    ```bash
    kubectl delete gameservers -A
    kubectl delete backups -A
+   kubectl delete restores,networkcaptures -A
+   kubectl delete modules --all
    ```
+
+   With DNS records on, also delete the `DNSZone` objects (`kubectl delete dnszones --all`) while the DNS hub still runs.
 
    If a resource is stuck with `DeletionTimestamp` set, check the operator logs for the finalizer handler's error, fix the underlying issue (e.g., orphaned cloud resource), and remove the finalizer manually only as a last resort (only for Backups with `spec.quiesce: true`):
 
@@ -128,7 +131,7 @@ Follow this order to allow finalizers to complete:
    helm uninstall gameplane -n gameplane-system
    ```
 
-5. **Delete the gameplane-system namespace:** Removes API, operator, and all related resources.
+5. **Delete the gameplane-system namespace:** Removes API, operator, and all related resources. Also delete the credential namespaces that Helm keeps (`gameplane-system-credentials`, and `gameplane-system-credentials-dns*` if DNS was on).
 
    ```bash
    kubectl delete namespace gameplane-system
@@ -140,26 +143,24 @@ Follow this order to allow finalizers to complete:
    kubectl delete crd backups.gameplane.local backupschedules.gameplane.local \
      clusters.gameplane.local gameservers.gameplane.local gametemplates.gameplane.local \
      modules.gameplane.local modulesources.gameplane.local networkcaptures.gameplane.local \
-     restores.gameplane.local
+     restores.gameplane.local backupexports.gameplane.local dnszones.gameplane.local \
+     dnsrecordsets.gameplane.local
    ```
 
    If keeping the CRDs for re-import or recovery, skip this step. CRDs without resources consume minimal cluster resources.
 
-7. **Delete or retain the gameplane-games namespace:** If you are migrating GameServers to a new cluster and want to keep the PVCs and game data:
+7. **Delete or retain the gameplane-games namespace:** `helm uninstall` keeps this namespace. Deleting it deletes every PVC in it. To keep the game data, keep the namespace, or first set the reclaim policy of each volume to `Retain`:
 
    ```bash
-   # Keep PVCs and data, remove just the namespace and pods
-   kubectl delete namespace gameplane-games --grace-period=60
+   kubectl patch pv <name> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
    ```
 
-   Or, if decommissioning entirely:
+   When nothing in it must be kept:
 
    ```bash
-   # Deletes all PVCs and game data
+   # Deletes all PVCs, and the data of volumes that are not set to Retain
    kubectl delete namespace gameplane-games
    ```
-
-   If PVCs have a `retain` reclaim policy, they persist after namespace deletion and can be re-attached to another cluster.
 
 ## Verify and close
 
@@ -205,7 +206,7 @@ Check for orphaned resources and costs, revoke credentials, and archive restorat
   label="DECOMMISSION CHECKLIST"
   items={[
     "Freeze automation → verify export/backup → approve inventory",
-    "Uninstall controllers before resolving residual finalizers/resources",
+    "Delete Gameplane resources while the operator runs, then uninstall",
     "Verify no PVC/LB/DNS/Secret/repository remains; archive evidence",
   ]}
 />
@@ -220,7 +221,7 @@ If you are shutting down Gameplane on one cluster but migrating to another:
 4. Re-register any `Cluster` resources and re-create `ModuleSource` configurations.
 5. Once verified on the new cluster, proceed with full decommission on the old cluster (steps above).
 
-This approach allows zero-downtime migration if you can tolerate a brief reconciliation window for the operator to re-create the StatefulSets and Services on the new cluster.
+These steps do not move world data. Back up every world first, restore it on the new cluster, and plan for downtime.
 
 ---
 
