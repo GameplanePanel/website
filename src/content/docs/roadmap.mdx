@@ -31,8 +31,7 @@ contains it.
 ## In progress
 
 - **Per-server access and finer permissions** ([#1063](https://github.com/GameplanePanel/Gameplane/issues/1063), [PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)): server roles that give each person exactly the actions they need on one server, invitations, and blocks. It replaces today's access model, so upgrading will need an access reset. It is in testing as the v0.7.0 beta pre-releases.
-- **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups are merged as an experimental option; making it the default is still open.
-- **Disaster recovery drill:** a repeatable drill that rehearses the whole-cluster rebuild from the [runbook](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md). The backup fixes it led to ([PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363)) are merged for the next release.
+- **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups ship since v0.6.5 as an experimental option; making it the default is still open.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
 
@@ -45,8 +44,8 @@ v1 waits for these:
 - **Per-server access.** The new access model has to land before v1, because
   existing installs must reset access when they upgrade to it
   ([PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)).
-- **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363), merged for the next release, fixes the bugs the
-  recovery drills found. Two gaps stay open after it: restores can fail on
+- **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363), released in v0.6.5, fixed the bugs the
+  recovery drills found. Two gaps stay open: restores can fail on
   storage that ignores `fsGroup`, such as the k3s default `local-path`, for
   the official modules that do not name the user their game runs as; and
   nothing checks a backup repository for damage.
@@ -199,14 +198,17 @@ Total: 35 modules. Five of them (Minecraft Bedrock, Conan Exiles, Unturned, Core
 
 ## Shipped releases
 
-### Merged, ships in the next release
+### Shipped in v0.6.5 (2026-12-27)
 
 - Production monitoring: 19 more alerts and Overview, API, Game Servers and Backups dashboards.
 - Backups stay restorable after a lost server, volume or cluster, and the disaster recovery runbook covers those cases.
-- Five new games: Minecraft Bedrock, Conan Exiles, Unturned, Core Keeper and Vintage Story.
+- Five new games: Minecraft Bedrock, Conan Exiles, Unturned, Core Keeper and Vintage Story. Seven new themes.
 - The operator keeps up with 1000 running servers with raised limits (500 with chart defaults), with published scalability and stability results.
 - Audit events for the webhook and S3 sinks are no longer lost on refusals, redirects, outages or restarts.
 - An experimental chart-created PostgreSQL database with daily backups.
+- Security fixes for theme credentials, sign-in without role rules, DNS names and server settings.
+
+Full list: [changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md).
 
 ### Shipped in v0.6.4 (2026-12-22)
 

@@ -85,7 +85,7 @@ The following OIDC fields enable install-time role mapping and customization of 
 |---|---|---|---|
 | `api.oidc.displayName` | string | `"Single sign-on"` | Label for the OIDC login button shown on the login screen (before authentication). |
 | `api.oidc.groupsClaim` | string | *(empty — defaults to "groups")* | OIDC claim name containing group or role memberships. Examples: `groups`, `roles`, `membership`, `department`. When empty, the `groups` claim is read. This only chooses which claim is read; it does not turn group-based role mapping on or off (`roleRules` or `roleMappings` does). Mapping is active whenever `roleRules` has a rule, at least one `roleMappings` list is non-empty, or an admin has set an override in the dashboard. With neither, new OIDC users get `viewer` and existing users' roles are never re-evaluated. |
-| `api.oidc.defaultRole` | string | *(empty — defaults to "viewer")* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
+| `api.oidc.defaultRole` | string | *(empty)* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer when the provider has rules; since v0.6.5, new users are refused when it has none), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
 | `api.oidc.roleRules` | list | `[]` | *(v0.5.0 and later.)* Ordered group → role rules; the first rule whose group the user is in decides the role, and any built-in or custom role can be named. Example: `[{group: "sys-admin", role: "admin"}, {group: "gameplane login only", role: "login-only"}]`. Group names are matched exactly and may contain spaces. Cannot be combined with `roleMappings`: the chart fails to render. A dashboard override replaces the whole list and survives Helm upgrades. |
 | `api.oidc.roleMappings` | object | `{admin: [], operator: [], viewer: []}` | Older per-role form, still read as rules in the order admin, operator, viewer. Example: `admin: ["gameplane-admins", "ops-team"]`. Prefer `roleRules` for new installs. DB-managed overrides (set via dashboard) take precedence and survive Helm upgrades. |
 </DocsCallout>
@@ -201,7 +201,7 @@ Configure the upload limit for the Files tab and the optional SFTP endpoint. Thi
 |---|---|---|---|
 | `themes.officialSource.enabled` | boolean | `true` | Seed the official theme source. Set `false` on air-gapped installs that do not mirror it. The source can also be disabled later in **Settings → Theme sources**. |
 | `themes.officialSource.url` | string | `ghcr.io/gameplanepanel/gameplane-themes` | Registry the official theme source reads from. |
-| `themes.officialSource.themes` | list | the 33 official theme names | Theme names the official source indexes, one per theme folder. Add a new official theme here after its release. |
+| `themes.officialSource.themes` | list | the 40 official theme names | Theme names the official source indexes, one per theme folder. Add a new official theme here after its release. |
 | `themes.officialSource.verify.enabled` | boolean | `true` | Keyed cosign verification for official themes. The API refuses an official theme not signed by the key below. Set `false` only for a mirror that holds unsigned copies. |
 | `themes.officialSource.verify.cosignPublicKey` | string (PEM) | the official Gameplane signing public key | Public key used to verify official themes. Keep it byte-identical to `signing/cosign.pub`, as the module key is. |
 
@@ -331,7 +331,7 @@ Settings the tables above do not cover. The comments in `values.yaml` describe e
 
 ```yaml
 image:
-  tag: "0.6.4"
+  tag: "0.6.5"
 
 ingress:
   enabled: true

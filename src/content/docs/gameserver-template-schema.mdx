@@ -45,7 +45,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 |---|---|---|---|
 | `spec.networking.expose` | string | "ClusterIP" | Service type: ClusterIP, NodePort, LoadBalancer, or Hostport. |
 | `spec.networking.hostname` | string | — | Optional DNS name advertised via ingress / external-dns annotations. |
-| `spec.networking.serviceAnnotations` | map[string]string | {} | Merged into the Service's annotations (for LoadBalancer config, external-dns hooks, etc.). |
+| `spec.networking.serviceAnnotations` | map[string]string | {} | Merged into the Service's annotations (for LoadBalancer config, external-dns hooks, etc.). Since v0.6.5, only an admin, or a user with every permission (`*`) on the namespace, can change it. |
 | `spec.networking.portOverrides` | []PortOverride | (none) | Pins a specific NodePort or overrides the Service port for a named template port. |
 | `spec.networking.sourceRanges` | []string | (allow all) | IP allow-list (CIDRs) for the fronting Service (LoadBalancer only). |
 | `spec.networking.addressPool` | string | — | Load-balancer address pool to request this server's external address from (LoadBalancer only). |

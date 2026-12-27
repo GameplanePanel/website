@@ -218,7 +218,9 @@ With the old per-role keys, the role is picked as in the flowchart below.
 ```mermaid
 flowchart TD
   A["Groups from groupsClaim"] --> B{"Role mappings configured?"}
-  B -- no --> V["viewer"]
+  B -- no --> N{"defaultRole"}
+  N -- "empty or deny" --> R2["New users refused<br/>(since v0.6.5)"]
+  N -- "a role" --> G2["defaultRole value"]
   B -- yes --> C{"A group in the admin list?"}
   C -- yes --> AD["admin"]
   C -- no --> D{"A group in the operator list?"}
@@ -230,6 +232,8 @@ flowchart TD
   F -- "viewer or empty" --> V2["viewer"]
   F -- "admin or operator" --> G["defaultRole value"]
 ```
+
+Since v0.6.5, a provider without role rules or mappings refuses new accounts unless its `defaultRole` names a role, which every account of that provider then gets. People who already have an account keep signing in with the role they have.
 
 After deployment, admins can override the Helm rules through the dashboard without restarting the API. Helm upgrades preserve dashboard customizations — they do not overwrite rules that have already been edited in the UI. For detailed Helm value examples and troubleshooting, see the [OIDC provider setup documentation](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md#role-mapping-at-install-time-no-bootstrap-admin-required) on GitHub.
 
