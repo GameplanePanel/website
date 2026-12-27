@@ -3,9 +3,12 @@ interface Props {
   eyebrow?: string;
   title: string;
   subtitle?: string;
+  /** Set on the header that names the whole page, so the page has one h1. */
+  pageTitle?: boolean;
 }
 
-const { eyebrow, title, subtitle } = Astro.props;
+const { eyebrow, title, subtitle, pageTitle = false } = Astro.props;
+const Heading = pageTitle ? "h1" : "h2";
 ---
 
 <div class="flex flex-col items-center gap-2 text-center md:gap-3">
@@ -16,11 +19,11 @@ const { eyebrow, title, subtitle } = Astro.props;
       </span>
     )
   }
-  <h2
+  <Heading
     class="max-w-[700px] text-balance font-primary text-[22px] font-bold tracking-tight text-foreground md:text-[34px] md:leading-tight"
   >
     {title}
-  </h2>
+  </Heading>
   {
     subtitle && (
       <p class="max-w-[640px] text-sm text-muted-foreground md:text-base">{subtitle}</p>
