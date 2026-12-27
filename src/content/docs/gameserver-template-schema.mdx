@@ -37,7 +37,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 | `spec.resources` | object | template defaults | CPU and memory requests and limits (Kubernetes ResourceRequirements). Requests may be lower than limits (Burstable QoS); the dashboard offers this from Resources and Create Server (v0.4.0). |
 | `spec.storage` | object | template defaults | PVC class, size, volume mount path, and additional data volumes. |
 | `spec.env` | []EnvVar | (template env) | Appended to (and overrides) the template's env vars. |
-| `spec.probes` | object | template probes | Overrides the template's readiness/liveness/startup probes. Adding, changing or removing an `exec` probe needs the admin role (next release). |
+| `spec.probes` | object | template probes | Overrides the template's readiness/liveness/startup probes. Adding, changing or removing an `exec` probe needs the admin role (since v0.6.5). |
 
 ## Networking
 
@@ -51,7 +51,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 | `spec.networking.addressPool` | string | — | Load-balancer address pool to request this server's external address from (LoadBalancer only). |
 | `spec.networking.address` | string | — | One specific external address to request (LoadBalancer only). Overrides addressPool if both set. |
 | `spec.networking.loadBalancerClass` | string | — | Load-balancer implementation for the Service (LoadBalancer only). Changing it replaces the Service. |
-| `spec.networking.dns` | object | (none) | DNS publication: `publish` (default true) and `publicMappings`. Changing public mappings needs the admin role (next release). See [DNS records](../dns-records/). |
+| `spec.networking.dns` | object | (none) | DNS publication: `publish` (default true) and `publicMappings`. Changing public mappings needs the admin role (since v0.6.5). See [DNS records](../dns-records/). |
 | `spec.networking.tunnel` | object | disabled | Relay-based connectivity (frp, Tailscale, or playit) for installs with no public IP. |
 
 ## Lifecycle and placement
@@ -189,7 +189,7 @@ When `spec.networking.tunnel.enabled` is true, connectivity routes through a rel
 | `enabled` | bool | no | Enables the tunnel for this server (default false). |
 | `provider` | string | yes | Relay backend: "frp" (static public address), "tailscale" (private tailnet), or "playit" (dynamic public address). |
 | `credentialsSecretRef` | object | yes (if enabled) | Secret in the GameServer's namespace with provider-specific credentials. |
-| `frp` | object | yes (if provider is "frp") | frp config: serverAddr, serverPort, remotePorts, and `caCertificate` to check the frp server's identity (next release). |
+| `frp` | object | yes (if provider is "frp") | frp config: serverAddr, serverPort, remotePorts, and `caCertificate` to check the frp server's identity (since v0.6.5). |
 | `tailscale` | object | no | Tailscale config: MagicDNS hostname, ACL tags. |
 | `playit` | object | no | Playit config: optional tunnel name. |
 

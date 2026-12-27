@@ -110,7 +110,7 @@ Each GameServer gets a `<server>-probes` NetworkPolicy that admits kubelet sourc
 
 ## Configuring via YAML
 
-Override probes in the GameServer spec to tune timing for your specific game. A probe you set replaces the template's whole probe, so include the check itself, not only the timing. Adding, changing or removing an `exec` probe needs the admin role (next release).
+Override probes in the GameServer spec to tune timing for your specific game. A probe you set replaces the template's whole probe, so include the check itself, not only the timing. Adding, changing or removing an `exec` probe needs the admin role (since v0.6.5).
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1

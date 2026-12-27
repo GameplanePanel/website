@@ -40,7 +40,7 @@ Before deploying with redundancy, decide which components will replicate and at 
 
 State database requirements and constraints:
 - **SQLite (default):** Single writer on a RWO PVC. Database file is mutable in place; concurrent writers corrupt it. Gameplane does not back it up, so [schedule your own backup](../platform-disaster-recovery/#back-up-the-panel-database). Simpler operational model; suitable for single-operator setups and development.
-- **PostgreSQL (experimental):** An external, separately administered database (in the next release the chart can also create it with CloudNativePG). Replication, point-in-time recovery, and connection pooling are PostgreSQL-native concerns. The published api image includes the driver. It is exercised by the CI `api (postgres)` job and the PostgreSQL e2e buckets (`postgres-availability`, `postgres-pitr`, `postgres-ha`) but remains experimental. It is the only driver that allows more than one API replica, through `api.postgresHA.enabled`.
+- **PostgreSQL (experimental):** An external, separately administered database (since v0.6.5 the chart can also create it with CloudNativePG). Replication, point-in-time recovery, and connection pooling are PostgreSQL-native concerns. The published api image includes the driver. It is exercised by the CI `api (postgres)` job and the PostgreSQL e2e buckets (`postgres-availability`, `postgres-pitr`, `postgres-ha`) but remains experimental. It is the only driver that allows more than one API replica, through `api.postgresHA.enabled`.
 
 Separate cluster-scoped dependencies from application replicas:
 - The operator, API, and sentinel (wake-on-connect) are control-plane components that manage the cluster. They have their own replicas and heartbeat logic.
