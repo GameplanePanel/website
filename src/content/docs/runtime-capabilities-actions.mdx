@@ -57,7 +57,7 @@ Choose RCON or PTY, authoritative game logs, safe credentials, and bounded stop/
     {
       icon: "check",
       label: "Provide graceful stop and backup quiesce/unquiesce with timeouts.",
-      text: "spec.capabilities.lifecycle.stop runs before pod termination; spec.capabilities.quiesce and unquiesce bracket backups. All three are command sequences that run over RCON.",
+      text: "The operator runs spec.capabilities.lifecycle.stop over RCON or a PTY game's standard input before scaling down. Quiesce and unquiesce bracket supported live backups. These hooks have separate rules from named actions.",
     },
   ]}
 />
@@ -71,12 +71,12 @@ Use strict templates and defensive parsers for user actions, live status, player
     {
       icon: "check",
       label: "Declare parameters, validation, labels, icons, and capability gates.",
-      text: "Each spec.capabilities.actions entry has an id, displayName, description, icon, command or commands template, parameter declarations with validation, and optional confirm/danger flags. A parameter can include currentFrom to pre-fill its value from a live status metric.",
+      text: "Give each spec.capabilities.actions entry a unique id and a displayName. Use command for a single command or commands for a sequence. Declare the parameters it accepts. Use confirm and danger to signal risk. The panel checks authorization independently.",
     },
     {
       icon: "check",
-      label: "Degrade stale or unsupported status instead of fabricating values.",
-      text: "spec.capabilities.status.metrics run RCON commands and extract values via named-group regex. If a metric is unavailable, omit it from the status tab instead of showing a fallback.",
+      label: "Keep status queries read-only.",
+      text: "Give each spec.capabilities.status.metrics entry a unique ID and a read-only command. Capture the reading from the RCON reply with a named regex group.",
     },
     {
       icon: "check",
@@ -86,30 +86,68 @@ Use strict templates and defensive parsers for user actions, live status, player
   ]}
 />
 
+### Propose a named action in the v0.7 beta
+
+For a verified Module installation, **Users → Server Role Library → Game Template Roles** lists eligible quick actions separately from the module's declarations. Approving the declarations does not publish these suggestions. No template edit or module release is needed.
+
+For example, ARK Survival Evolved's **Save World** button runs `SaveWorld`.
+
+1. Check the command and parameters in the installed template. As a primary panel administrator, review the action ID, transport and required effects for `quick:save-world` in **Game Template Roles**. Publish that permission individually.
+2. Select it on a custom role or for a server member with `server.view` and the required permissions. Publishing it alone grants no access.
+3. Reapprove a changed definition before using a suspended grant again. Rolling back the module does not restore that grant.
+
+The suggested permission uses `actions.run` with `actionId: save-world`. An explicit declaration for the same action replaces the suggestion on that template revision.
+
+**Upgrading an existing grant.** CS2 1.3.0 declares `pause` and `resume`. Earlier selections of `quick:pause-match` and `quick:unpause-match` do not carry over. Review the new permissions in **Game Template Roles**. Update the custom roles or memberships that need them, then check each person's [effective access](../ownership-danger-zone/#find-where-access-comes-from).
+
+Manual templates need an explicit declaration. This Minecraft Java example pairs a single command with a selectable permission on a template with working RCON.
+
+```yaml
+spec:
+  capabilities:
+    actions:
+      - id: save-world
+        displayName: Save world
+        command: "save-all flush"
+  serverAccess:
+    permissions:
+      - id: save-now
+        action: actions.run
+        selector: {actionId: save-world}
+```
+
+Full console users (`server.view`, `console.send` and `logs.live`) can run all valid quick actions from a verified installed Module without separate command approval. Explicit Blocks still apply.
+
+For narrower delegation, run `gp-module validate`, then check the permission preview for the resolved transport, classification and required effects. The panel recognizes the exact command above. Only actions that pass the command and parameter checks qualify for individual review. Commands requiring full console access, native lists and moderation without a verified target mapping stay console-only.
+
+The API checks the effective template, action ID and reviewed definition each time. Delegated moderation still needs a verified target and the matching player permissions. See [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+
+Choose `transport: rcon` or `transport: stdin`. The default is RCON when the template declares a protocol other than `none`, otherwise stdin. Stdin requires a PTY console. Both transports validate inputs. The RCON agent also verifies the implementation loaded in the game pod.
+
+For delegated [quick actions](../server-operations/#quick-actions-template-defined), the API normally returns an acknowledgement. It can return `Saved the game` for the recognized Minecraft Java flush reply. Delegating Vintage Story's argument-free `server-stats` action (`stats` over Source RCON) also requires `players.count` and returns only the anonymous count.
+
+Full console users can receive raw RCON replies, including player identifiers and ban details. A PTY shortcut can show a bounded excerpt of live terminal output, including unrelated lines that arrived during the command. Otherwise it confirms only that the command was sent. Delayed output remains on the live **Console**.
+
 ### Pre-fill parameters from status (v0.3.0)
 
-A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.metrics[].id`. When the action dialog opens, the dashboard pre-fills the parameter with that metric's live value, so a "set" action starts on the current setting:
+A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.metrics[].id`. For an available action, the dashboard can pre-fill a parameter from a live metric the user can view.
 
 - **Enum parameters:** the option matching case-insensitively (a reading of `Easy` selects `easy`)
 - **Boolean parameters:** `true` or `false`
 - **Integer parameters:** an integer parsed from the reading
 - **No reading or no valid match:** the parameter falls back to its `default`
 
-The user's own choice always wins; a reading that arrives later does not override it. Status metrics need RCON. Minecraft's `set-difficulty` action uses it like this:
+The user's own choice always wins. A reading that arrives later cannot override it. Status metrics need RCON.
 
-```yaml
-capabilities:
-  actions:
-    - id: set-difficulty
-      displayName: Set difficulty
-      command: "difficulty {{.Params.level}}"
-      params:
-        - name: level
-          type: enum
-          enum: ["peaceful", "easy", "normal", "hard"]
-          default: normal
-          currentFrom: difficulty  # pre-fill from status metric
-```
+### Status readouts in the v0.7 beta
+
+Use exactly one regex group named `value`. Each readout needs `metrics.view` with `selector.field` set to its metric ID. Player counts also need `players.count`, including the reviewed Minecraft Java `list` count.
+
+For Palworld, keep the shipped `server-fps` extraction to show FPS alone. Every other extraction from `metrics` also needs `players.count` because the response includes player counts.
+
+The agent rejects known writes and protected player lists before automatic monitoring or on-demand polling. Review custom commands carefully. For example, Minecraft's `difficulty` reads the current setting and `difficulty hard` changes it.
+
+A Block on either required permission hides the label and value on [Overview](../server-overview/#check-game-state-and-quick-actions) and removes any automatic `currentFrom` pre-fill. The dialog keeps the user's own edits while the action remains authorized and its command and parameters stay the same.
 
 ## Mods and registries
 

@@ -252,6 +252,23 @@ All connections in this group use TLS 1.2 or newer. The operator issues a server
 | Encryption | mTLS |
 | Authentication | Client certificate from the agent CA. The user's cookie, token and CSRF header are not forwarded |
 
+#### Agent routes in the v0.7 beta
+
+For a user operation on a game server, the API or remote gateway prefixes the agent path with `/v1/targets/{uid}`. The agent compares that UID with its own. A new server with the same name cannot receive the old request.
+
+| Agent path after the UID | What the panel checks |
+|---|---|
+| `GET /logs/live` | A live-only reader starts at the end of the stream without replay. |
+| `POST /scoped/actions/run` | The RCON action ID, definition and parameters must match. A stdin action uses Kubernetes pod attach. |
+| `GET /scoped/players` | Delegated Kick and Ban and moderation on the Players tab require a fresh roster for online targets. |
+| `GET /scoped/status/v1` | Each selected metric carries its definition. Count readouts also require `players.count`. |
+| `/scoped/files/…` | File operations use the caller's authorized paths and effects on this server. |
+| `/scoped/content/v1/mods` | Listing and removal use this path. Installation and upload use its `/install` and `/upload` endpoints. |
+
+Upgrade the gateway and the agents in existing game pods before reopening the panel. An older peer missing a required route leaves the operation unavailable. See [the beta upgrade checks](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#before-the-window) and [quick action permissions](../server-operations/#quick-actions-template-defined).
+
+#### Agent routes in v0.6.x
+
 | Routes on the agent | Format | Purpose |
 |---|---|---|
 | `GET /console` | WebSocket, JSON | Send commands, receive replies |
