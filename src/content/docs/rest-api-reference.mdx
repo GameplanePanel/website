@@ -11,7 +11,22 @@ covers: ["REST API", "Routes", "Methods", "Permissions"]
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 
-The Gameplane API is a same-origin HTTP surface that mirrors Kubernetes API semantics. Every request requires a valid session token and CSRF token, respects namespace and cluster scope rules, and enforces fine-grained RBAC permissions.
+Gameplane serves the dashboard and its API from the same origin. Authenticated browser requests use a session cookie. Send the CSRF token on mutations.
+
+<DocsCallout icon="info" title="Migrating a v0.6.x client to the v0.7 beta">
+The route tables below describe v0.6.x. Authorized calls to `PUT /servers/{name}:collaborators` now return **410 Gone**. Hidden servers stay hidden. Read `GET /servers/{name}/access` for the verified target, preview changes through `POST /servers/{name}/access/members/preview`, then submit the matching decision to the members endpoint. A new account requires an explicit panel role. See the [beta API contract](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/api/docs/openapi.yaml) and [server guide](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+</DocsCallout>
+
+## Review and run a quick action in the v0.7 beta
+
+The [Save World example](../runtime-capabilities-actions/#propose-a-named-action-in-the-v07-beta) has two IDs. A primary panel administrator reviews the permission `quick:save-world`. A user running the action sends `save-world`.
+
+1. Read `GET /access/templates/{template}` on the selected cluster. Check `candidate.quickActions` for the suggested permission. If the module already declares it, use the declared permission ID. To review a server's pinned template, include `namespace` and `server`.
+2. Post `{"operation":"publish-permission","id":"quick:save-world"}` to `/access/templates/{template}/preview`. Keep the same placement and pass `expectedTemplateUid` from the first response. For a pinned template, also pass `expectedServerUid`.
+3. Review the affected people and installations. If coverage is partial, check the unavailable scopes and refresh the preview. Send the same fields and query parameters to `PUT /access/templates/{template}`, adding the returned `preview` value to the body. A changed definition needs a fresh review. Use `reapprove` for an already published permission.
+4. [Assign the permission and its prerequisites](../ownership-danger-zone/#share-a-game-action-through-a-role). To use it, send `{"id":"save-world"}` to `POST /servers/{name}/actions/run` with the selected cluster, namespace and `X-Gameplane-Server-UID` header. The panel supplies the command.
+
+Full console users can also run [installed shortcuts](../server-operations/#quick-actions-template-defined). A `consoleShortcut` flag describes the access already available to that caller. Sending it in a request grants no permissions.
 
 ## Resource Collections
 
