@@ -118,7 +118,7 @@ auth.token = "your-secure-token-here"
 ```
 Note the server address (e.g., `frp.example.com`) and port (e.g., `7000`).
 
-**Check the frp server's identity (next release, recommended):** the connection to `frps` is encrypted, but by default the tunnel accepts any certificate, so anyone who can redirect it (for example through DNS) can pose as your server. Give `frps` its own certificate for the address you use as `serverAddr`:
+**Check the frp server's identity (since v0.6.5, recommended):** the connection to `frps` is encrypted, but by default the tunnel accepts any certificate, so anyone who can redirect it (for example through DNS) can pose as your server. Give `frps` its own certificate for the address you use as `serverAddr`:
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \

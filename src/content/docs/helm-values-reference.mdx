@@ -205,7 +205,7 @@ Configure the upload limit for the Files tab and the optional SFTP endpoint. Thi
 | `themes.officialSource.verify.enabled` | boolean | `true` | Keyed cosign verification for official themes. The API refuses an official theme not signed by the key below. Set `false` only for a mirror that holds unsigned copies. |
 | `themes.officialSource.verify.cosignPublicKey` | string (PEM) | the official Gameplane signing public key | Public key used to verify official themes. Keep it byte-identical to `signing/cosign.pub`, as the module key is. |
 
-## Bundled PostgreSQL (next release)
+## Bundled PostgreSQL (since v0.6.5)
 
 With `api.db.driver: postgres`, no `api.db.existingSecret` and no PostgreSQL `api.db.dsn`, the chart creates the panel database itself. It is experimental and needs CloudNativePG 1.30 or newer installed first. The database is kept on uninstall. See [Database](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#database).
 
@@ -243,9 +243,9 @@ Configure default-deny policies for game pods and backups.
 | `networkPolicies.apiServerCIDRs` | list | `[]` (falls back to RFC 1918 + link-local) | CIDRs holding the kube-apiserver endpoints the agent sidecar reaches for its status heartbeat, on TCP 443 and 6443. Set it to narrow that egress to your API endpoints, or when they sit outside those ranges. |
 | `networkPolicies.probeIngress.enabled` | boolean | `true` | Creates a per-server `<server>-probes` NetworkPolicy that admits `networkPolicies.kubeletCIDRs` only to that server's probe ports. `false` restores the older chart-wide `allow-kubelet-probes` rule. |
 | `networkPolicies.probePorts` | list | `[]` | Extra ports kubelets may reach on every game pod, for example `[{protocol: TCP, port: 25565}]`. With `probeIngress` disabled and this list empty, the kubelet CIDRs can reach any game-pod port, so list the probe ports there. |
-| `networkPolicies.ciliumPolicies` | enum | `auto` | *(next release)* `auto` adds CiliumNetworkPolicies for the Kubernetes API server when the cluster has that resource type. `always` or `never` decide it yourself; set `always` for offline renders on Cilium. |
-| `networkPolicies.gameIngress.peerSelectors` | list | `[]` | *(next release)* Gateways or proxies that run as Pods in the cluster and forward players, selected by namespace and Pod labels. |
-| `networkPolicies.backupEgress.peerSelectors` | list | `[]` | *(next release)* Restic repositories that run as Pods in the cluster, selected by namespace and Pod labels. |
+| `networkPolicies.ciliumPolicies` | enum | `auto` | *(since v0.6.5)* `auto` adds CiliumNetworkPolicies for the Kubernetes API server when the cluster has that resource type. `always` or `never` decide it yourself; set `always` for offline renders on Cilium. |
+| `networkPolicies.gameIngress.peerSelectors` | list | `[]` | *(since v0.6.5)* Gateways or proxies that run as Pods in the cluster and forward players, selected by namespace and Pod labels. |
+| `networkPolicies.backupEgress.peerSelectors` | list | `[]` | *(since v0.6.5)* Restic repositories that run as Pods in the cluster, selected by namespace and Pod labels. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 These network capture values are available since v0.3.0.
