@@ -86,7 +86,7 @@ Use strict templates and defensive parsers for user actions, live status, player
   ]}
 />
 
-### Propose a named action in the v0.7 beta
+### Propose a named action
 
 For a verified Module installation, **Users → Server Role Library → Game Template Roles** lists eligible quick actions separately from the module's declarations. Approving the declarations does not publish these suggestions. No template edit or module release is needed.
 
@@ -120,7 +120,7 @@ Full console users (`server.view`, `console.send` and `logs.live`) can run all v
 
 For narrower delegation, run `gp-module validate`, then check the permission preview for the resolved transport, classification and required effects. The panel recognizes the exact command above. Only actions that pass the command and parameter checks qualify for individual review. Commands requiring full console access, native lists and moderation without a verified target mapping stay console-only.
 
-The API checks the effective template, action ID and reviewed definition each time. Delegated moderation still needs a verified target and the matching player permissions. See [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+The API checks the effective template, action ID and reviewed definition each time. Delegated moderation still needs a verified target and the matching player permissions. See [per-server access](../ownership-danger-zone/#per-server-access).
 
 Choose `transport: rcon` or `transport: stdin`. The default is RCON when the template declares a protocol other than `none`, otherwise stdin. Stdin requires a PTY console. Both transports validate inputs. The RCON agent also verifies the implementation loaded in the game pod.
 
@@ -139,7 +139,7 @@ A parameter with `currentFrom: <metric-id>` names a `spec.capabilities.status.me
 
 The user's own choice always wins. A reading that arrives later cannot override it. Status metrics need RCON.
 
-### Status readouts in the v0.7 beta
+### Status readouts
 
 Use exactly one regex group named `value`. Each readout needs `metrics.view` with `selector.field` set to its metric ID. Player counts also need `players.count`, including the reviewed Minecraft Java `list` count.
 

@@ -47,7 +47,7 @@ Handlers stay close to Kubernetes resources while enforcing session, CSRF, permi
 
 The API supports two authentication flows: **local password** (argon2id hashing) and **OIDC** (via `coreos/go-oidc/v3`). Sessions are stored in the database with CSRF tokens and expire after 12 hours. A password reset ends every session of that account (v0.4.0). Every protected API request runs through the session middleware (`sessions.Authenticate`), which validates the session cookie and populates the request context.
 
-In the **v0.7 beta**, use the verified workload binding and evaluate the operation, its prerequisites and its selectors. Use the same registration, namespace and server UID through dispatch. A fleet inventory permission alone cannot open an event stream. Review the [server permission model](../ownership-danger-zone/#per-server-access-in-the-v07-beta) before implementing a handler.
+Since v0.7.0, use the verified workload binding and evaluate the operation, its prerequisites and its selectors. Use the same registration, namespace and server UID through dispatch. A fleet inventory permission alone cannot open an event stream. Review the [server permission model](../ownership-danger-zone/#per-server-access) before implementing a handler.
 
 On **v0.6.x**, the RBAC middleware (`internal/rbac/`) checks a route permission and can fall back to ownership or collaboration. Administrative duties and sign-in settings have extra checks.
 
@@ -123,7 +123,7 @@ Use the event to refresh the affected server's status or membership. Keep unsave
 
 ### WebSocket console and logs
 
-In the **v0.7 beta**, `logs.live` without effective `logs.history` starts at the end, including when a Block removes history. The panel strips replay options and requires a live-only stream from the agent and gateway. Setup and init logs have additional checks on both HTTP and WebSocket routes.
+Since v0.7.0, `logs.live` without effective `logs.history` starts at the end, including when a Block removes history. The panel strips replay options and requires a live-only stream from the agent and gateway. Setup and init logs have additional checks on both HTTP and WebSocket routes.
 
 Console and pod logs use `/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty`, `/ws/servers/{name}/logs` and `/ws/servers/{name}/logs/pod`. Each handler follows these steps.
 

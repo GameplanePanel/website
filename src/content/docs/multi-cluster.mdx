@@ -61,7 +61,7 @@ The same server pages and permissions apply to local and remote servers. Every o
 
 Use matching API, operator and agent versions in every cluster. An older agent or an operator that has yet to inject the server UID can cause a 404. Requests never fall back to a legacy agent path. Schedule a maintenance window for upgrades that roll existing game pods. See the [agent gateway guide](../remote-agent-gateway/#upgrade-behavior).
 
-In the **v0.7 beta**, local and remote capture file operations both require a sidecar that checks the capture UID. Confirm support for live-only logs, fresh player rosters, file access and scoped content operations before reopening each cluster. See the [upgrade checklist](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#before-the-window).
+Since v0.7.0, local and remote capture file operations both require a sidecar that checks the capture UID. Confirm support for live-only logs, fresh player rosters, file access and scoped content operations before reopening each cluster. See the [upgrade checklist](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#before-the-window).
 
 ### One view across locations
 
@@ -86,7 +86,7 @@ Connection health reports Kubernetes API connectivity. It does not establish gat
 
 ### Grant access per cluster
 
-For **v0.7 beta** workloads, open **Workload access** and choose the registered cluster and namespace. Add infrastructure permissions and, if needed, inherited server roles. Check present and future matches in the preview. [Direct server membership](../ownership-danger-zone/#per-server-access-in-the-v07-beta) follows a single UID. An identical name on another cluster grants nothing. The cutover retires older supplemental bindings even while the cluster is offline.
+On **v0.7.0 and later**, open **Workload access** and choose the registered cluster and namespace. Add infrastructure permissions and, if needed, inherited server roles. Check present and future matches in the preview. [Direct server membership](../ownership-danger-zone/#per-server-access) follows a single UID. An identical name on another cluster grants nothing. The cutover retires older supplemental bindings even while the cluster is offline.
 
 From v0.6.0, every cluster server in a Helm install's kubeconfig must be an `https://` URL with no credentials, query or fragment. The API and operator refuse a kubeconfig that sets its own `proxy-url`, or whose server is a cloud metadata or link-local address. A cluster whose kubeconfig server is `http://` shows as Unhealthy with reason `BadKubeconfig` until the kubeconfig is replaced. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later) and [remote cluster kubeconfigs](../security/#remote-cluster-kubeconfigs-v060-and-later).
 

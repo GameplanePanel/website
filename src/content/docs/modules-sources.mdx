@@ -94,7 +94,7 @@ A **ModuleSource** is a cluster-scoped CRD that points to one module store and d
 
 The chart's `defaultModuleSource` supports OCI bundles and a Git repository. A separate `uploadModuleSource` accepts dashboard uploads. Upload sources in one cluster read the same ConfigMaps. Review the [upload and canary procedure](../upload-a-module/) before replacing a package.
 
-In the v0.7 beta, only a primary panel administrator can link a new pull credential or change its recipient. Changing a referenced source's location, signing policy or selection of an installed package also requires module upgrade access. An editor can still adjust the refresh interval or add unrelated packages. When editing a signed OCI source through the API, include the `verify` object to retain verification. Omitting `requireTransparencyLog` inside that object preserves an existing requirement.
+Since v0.7.0, only a primary panel administrator can link a new pull credential or change its recipient. Changing a referenced source's location, signing policy or selection of an installed package also requires module upgrade access. An editor can still adjust the refresh interval or add unrelated packages. When editing a signed OCI source through the API, include the `verify` object to retain verification. Omitting `requireTransparencyLog` inside that object preserves an existing requirement.
 
 Disable the default if you manage ModuleSource resources via GitOps, or create additional sources to index private registries or custom catalogs. The ModuleSource CRD also supports HTTP (tar.gz/zip archives) and local directory backends for specialized use cases.
 

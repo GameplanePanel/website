@@ -38,7 +38,7 @@ Local accounts with argon2id hashing, or OIDC (Keycloak, Google or another OpenI
 
 ## Authorization
 
-In the **v0.7 beta**, [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) combines the primary role, ownership, direct and inherited grants, and approved GameTemplate permissions. The API checks the registered cluster, namespace and server identity. A matching Block denies the operation. Deleting, wiping or transferring a server requires effective `server.view` and either ownership or primary panel administration. A server Administrator cannot perform those operations by virtue of that role.
+Since v0.7.0, [per-server access](../ownership-danger-zone/#per-server-access) combines the primary role, ownership, direct and inherited grants, and approved GameTemplate permissions. The API checks the registered cluster, namespace and server identity. A matching Block denies the operation. Deleting, wiping or transferring a server requires effective `server.view` and either ownership or primary panel administration. A server Administrator cannot perform those operations by virtue of that role.
 
 ### Access on v0.6.x
 
@@ -112,7 +112,7 @@ The DNS layer (`dns.enabled`, off by default; see [DNS records](../dns-records/)
 
 Share links grant unauthenticated, token-bearing access to a single GameServer's status and connection address, optionally with permission to wake it. Because they are unauthenticated, their security rests on the token being hard to guess and hard to recover if the database or a backup leaks.
 
-In the **v0.7 beta**, the panel checks the creator's current access on every use. Suspension or a Block on `server.view` can disable the link. It can work again when access returns. Revoke the link to end access permanently.
+Since v0.7.0, the panel checks the creator's current access on every use. Suspension or a Block on `server.view` can disable the link. It can work again when access returns. Revoke the link to end access permanently.
 
 Anyone with a valid link can see the panel's configured instance name, the server name, and the description entered in the server's **Settings → General**. When the server is online, the page shows its published connection address and available player count. A configured server or template hostname appears with its game port when the operator publishes it.
 
