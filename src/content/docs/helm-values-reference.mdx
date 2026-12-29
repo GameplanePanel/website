@@ -131,16 +131,16 @@ Extra CA certificates the API trusts for outbound https, for example an OIDC iss
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `pki.caSecretRef.name` | string | `""` | *(after v0.6.5)* Secret with your own CA (`ca.crt`, `ca.key`), which is only read. Empty: Gameplane makes one and keeps it in `gameplane-ca`. |
-| `pki.certificateLifetime` | duration | `2160h` | *(after v0.6.5)* How long each certificate is valid. At least `1h`. |
-| `pki.renewBefore` | duration | `720h` | *(after v0.6.5)* Time left at which a certificate is renewed. At least `10m`, at most half the lifetime. |
-| `pki.resources` | object | 5m CPU, 48Mi | *(after v0.6.5)* Requests and limits of the Pod `gameplane-pki`, which issues the certificates. |
+| `pki.caSecretRef.name` | string | `""` | *(from v0.7.2)* Secret with your own CA (`ca.crt`, `ca.key`), which is only read. Empty: Gameplane makes one and keeps it in `gameplane-ca`. |
+| `pki.certificateLifetime` | duration | `2160h` | *(from v0.7.2)* How long each certificate is valid. At least `1h`. |
+| `pki.renewBefore` | duration | `720h` | *(from v0.7.2)* Time left at which a certificate is renewed. At least `10m`, at most half the lifetime. |
+| `pki.resources` | object | 5m CPU, 48Mi | *(from v0.7.2)* Requests and limits of the Pod `gameplane-pki`, which issues the certificates. |
 
 ## Agent mTLS and S3 audit sink
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `api.agentMTLS.caSecretRef.name` | string | `gameplane-agent-ca` | After v0.6.5 only used on an upgraded install, for servers that still have a certificate from before `pki`; a new install has no such Secret. Up to v0.6.4: Secret holding the CA for in-pod agent mTLS (`ca.crt`, `ca.key`). By default the chart generates it at install and reuses it on upgrade. From v0.3.0 you can bring your own: pre-create the Secret in the release namespace and set its name, and the chart does not generate it. Data key names are fixed. A referenced Secret that does not exist then fails a live install or upgrade, and rotating a custom Secret rolls the API and operator. |
+| `api.agentMTLS.caSecretRef.name` | string | `gameplane-agent-ca` | From v0.7.2 only used on an upgraded install, for servers that still have a certificate from before `pki`; a new install has no such Secret. Up to v0.7.1: Secret holding the CA for in-pod agent mTLS (`ca.crt`, `ca.key`). By default the chart generates it at install and reuses it on upgrade. From v0.3.0 you can bring your own: pre-create the Secret in the release namespace and set its name, and the chart does not generate it. Data key names are fixed. A referenced Secret that does not exist then fails a live install or upgrade, and rotating a custom Secret rolls the API and operator. |
 | `api.agentMTLS.clientCertRef.name` | string | `gameplane-agent-client` | Secret holding the API/operator client certificate (`tls.crt`, `tls.key`). Same rules as above. |
 | `api.audit.s3.endpoint` | string | *(empty)* | S3-compatible endpoint `host:port` (for example `minio:9000`). Leave empty to disable the S3 sink. The API always connects over HTTPS with verified TLS. |
 | `api.audit.s3.bucket` | string | *(empty)* | Bucket name (required when `endpoint` is set). |

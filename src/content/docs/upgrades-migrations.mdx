@@ -27,13 +27,13 @@ Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this pa
   Each release brings a new agent image, and the agent runs next to every game. Upgrade at a quiet time. Worlds are kept.
 </DocsCallout>
 
-<DocsCallout icon="shield-check" title="After v0.6.5: HTTPS inside the panel too">
+<DocsCallout icon="shield-check" title="From v0.7.2: HTTPS inside the panel too">
   With ingress-nginx there is nothing to do. With Traefik, a Gateway or another controller, a proxy in front of the Docker Compose panel, your own Prometheus settings or a pinned agent image, read [encrypted connections](#encrypted-connections-between-gameplanes-parts) before you upgrade.
 </DocsCallout>
 
 ## Encrypted connections between Gameplane's parts
 
-The release after v0.6.5 encrypts every connection between Gameplane's own parts. `helm upgrade` moves an install by itself, and running game servers move after their usual restart for the new agent image.
+v0.7.2 encrypts every connection between Gameplane's own parts. `helm upgrade` moves an install by itself, and running game servers move after their usual restart for the new agent image.
 
 | Your install | What to do |
 |---|---|

@@ -12,7 +12,7 @@ covers: ["Connection maps", "mTLS and TLS", "Protocol contracts", "Ports"]
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsTable from "../../components/docs/DocsTable.astro";
 
-Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes the release after v0.6.5 with the default ports.
+Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes v0.7.2 with the default ports.
 
 ## Connection maps
 
@@ -249,7 +249,7 @@ The operator watches Gameplane resources and creates what they describe: Statefu
 
 The operator issues a certificate for each game server from the CA of the install. The API and the operator present their own certificates, and the agent limits each of them to its own routes. A caller without a certificate cannot finish the TLS handshake.
 
-After an upgrade from v0.6.4, a server keeps its old certificate until it runs the new agent image, then moves by itself. Until then it also accepts TLS 1.2 and any certificate of the old agent CA.
+After an upgrade from v0.7.1 or older, a server keeps its old certificate until it runs the new agent image, then moves by itself. Until then it also accepts TLS 1.2 and any certificate of the old agent CA.
 
 ### 8. API to agent
 

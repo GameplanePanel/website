@@ -57,7 +57,7 @@ panel.example.org {
 }
 ```
 
-The [standalone guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#reverse-proxy) has the same for nginx and Traefik. Up to v0.6.4 the panel served `http://127.0.0.1:8080`: change the address in your proxy when you upgrade.
+The [standalone guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#reverse-proxy) has the same for nginx and Traefik. Up to v0.7.1 the panel served `http://127.0.0.1:8080`: change the address in your proxy when you upgrade.
 
 Run exactly one `gameplane-api` container. Do not scale it, and do not start a second API process against the same database, including PostgreSQL. A persistent key file is required even with the experimental PostgreSQL driver. Standalone operation has only been qualified with one API process. A shared key with `GAMEPLANE_PANEL_KEY_PROVISIONED` does not make multiple replicas supported, because the audit-chain and user-management locks remain per-process. The chart accepts `api.postgresHA.enabled` for a combined install only.
 

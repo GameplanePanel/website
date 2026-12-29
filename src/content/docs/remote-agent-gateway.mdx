@@ -56,8 +56,8 @@ Create these Secrets in the chart release namespace before enabling the gateway:
 |---|---|---|
 | `gateway.serverTLSSecret` | `tls.crt`, `tls.key` | Gateway server identity, with a DNS SAN matching the configured endpoint |
 | `gateway.centralClientCASecret` | `ca.crt` | CA trusted to issue central API client certificates |
-| `gateway.agentClientSecret` | `tls.crt`, `tls.key` | Only on a cluster upgraded from v0.6.4 or older: the old agent client certificate. Defaults to `gameplane-agent-client`; may be missing |
-| `gateway.agentCASecret` | `ca.crt` | Only on a cluster upgraded from v0.6.4 or older: the old agent CA. Defaults to `gameplane-agent-ca`; may be missing |
+| `gateway.agentClientSecret` | `tls.crt`, `tls.key` | Only on a cluster upgraded from v0.7.1 or older: the old agent client certificate. Defaults to `gameplane-agent-client`; may be missing |
+| `gateway.agentCASecret` | `ca.crt` | Only on a cluster upgraded from v0.7.1 or older: the old agent CA. Defaults to `gameplane-agent-ca`; may be missing |
 
 The gateway also requires an exact `gateway.peerURI` URI SAN in the central client certificate. Use a separate management trust root from the CA of the cluster's own parts. The gateway's own certificate for the agents, `gameplane-pki-gateway`, is issued and renewed in this cluster by itself.
 
