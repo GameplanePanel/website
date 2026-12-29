@@ -244,7 +244,7 @@ The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are p
 
 ## Upgrading past 0.6.5
 
-- **Breaking: optional features are add-on charts.** DNS, SFTP, the MCP server, the syslog bridge, the telemetry receiver, monitoring and node diagnostics leave the main chart. An upgrade that still has one of their settings on stops before it changes anything. Follow [Upgrading to the split charts](../split-charts/), above all with Argo CD.
+- **Breaking: optional features are add-on charts.** DNS, SFTP, the MCP server, the syslog bridge, the telemetry receiver, monitoring and node diagnostics leave the main chart. With Helm or Flux, the upgrade installs the add-ons you need by itself, with your settings and data. With Argo CD you move them by hand. Read [Upgrade from 0.7.0 to 0.7.1](../split-charts/) first.
 
 ## Upgrading to 0.6.5
 
