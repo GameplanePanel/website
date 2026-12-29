@@ -27,6 +27,7 @@ import ChangeEntry from "../../components/docs/ChangeEntry.astro";
     **Module image refresh:** 14 official modules get refreshed game images and a new version. [module #114](https://github.com/GameplanePanel/module/pull/114)
     **Fixes:** Counter-Strike 2 Workshop collections can be installed, file transfers are cut off less often, share links work while a server starts, and new clusters no longer show as unhealthy right after you add them. [#1474](https://github.com/GameplanePanel/Gameplane/pull/1474) [#1500](https://github.com/GameplanePanel/Gameplane/pull/1500) [#1498](https://github.com/GameplanePanel/Gameplane/pull/1498) [#1495](https://github.com/GameplanePanel/Gameplane/pull/1495)
     **Git over SSH and first S3 backups:** Git module sources that use `known_hosts` work, and the first backup to a new S3 bucket creates the bucket right away when the credentials allow it. [#1501](https://github.com/GameplanePanel/Gameplane/pull/1501)
+    **Security update for PostgreSQL installs:** the API uses pgx 5.14.0, which fixes three security holes in the PostgreSQL driver. SQLite, the default, is not affected. With `sslmode=verify-ca` and no root certificate, the server's host name must now match its certificate. [#1494](https://github.com/GameplanePanel/Gameplane/pull/1494)
   </ChangeEntry>
 
   <ChangeEntry version="v0.6.5" date="2026-12-27">
