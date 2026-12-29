@@ -13,7 +13,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="v0.7.0" date="2026-12-29">
+  <ChangeEntry version="v0.7.0" date="2026-12-30">
     **Upgrade: new access model, needs a maintenance window:** a plain `helm upgrade` from 0.6.x is refused. The upgrade removes server collaborators and the extra roles people had on a cluster or namespace; owners and main panel roles stay. Follow the [upgrade notes](../upgrades-migrations/#upgrading-to-070) with a database backup. [#1237](https://github.com/GameplanePanel/Gameplane/pull/1237)
     **Upgrade: publishing DNS names:** giving a server a new hostname in a connected DNS zone, or cloning a server that has one, needs its own permission for that zone. After the upgrade only admins have it. Published names stay. [#1475](https://github.com/GameplanePanel/Gameplane/pull/1475)
     **Upgrade: stricter server settings:** every permission on a namespace is no longer enough to change a server's DNS public mappings, service annotations or probes that run a command. [#1237](https://github.com/GameplanePanel/Gameplane/pull/1237)
