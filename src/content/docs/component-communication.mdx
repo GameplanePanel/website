@@ -458,7 +458,7 @@ Only the manager reads the provider credentials, from the Kubernetes API over HT
 
 | | API to bridge | Bridge to collector |
 |---|---|---|
-| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `syslogBridge.syslog.addr` |
+| Address | `gameplane-audit-syslog-bridge.<namespace>.svc:8514` | `api.audit.webhook.syslogBridge.syslog.addr` |
 | Encryption | None | None by default, TLS 1.2 or newer with `syslog.tls=true` |
 | Authentication | Shared token in the `Authorization` header | The collector's certificate, when TLS is on |
 | Format | `POST /` with one JSON audit event, up to 64 KiB | RFC 5424 over TCP (length-prefixed) or UDP |

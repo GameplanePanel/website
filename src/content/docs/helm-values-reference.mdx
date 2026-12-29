@@ -177,9 +177,9 @@ Configure logging, metrics, and alerting sinks.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.audit.stdout` | boolean | `false` | Mirror audit events to stdout as structured JSON lines, for capture by cluster log aggregators (Loki, ELK, CloudWatch). Events always land in the database regardless. |
-| `api.audit.syslogBridge.enabled` | boolean | `false` | Deploy the bundled RFC 5424 syslog bridge (audit-syslog-bridge image). When enabled and `webhook.url` is unset, the API auto-wires to it. |
-| `api.audit.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
-| `api.audit.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
+| `api.audit.webhook.syslogBridge.enabled` | boolean | `false` | Deploy the bundled RFC 5424 syslog bridge (audit-syslog-bridge image). When enabled and `webhook.url` is unset, the API auto-wires to it. |
+| `api.audit.webhook.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
+| `api.audit.webhook.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
 | `api.telemetry.enabled` | boolean | `true` | Hard on/off for usage telemetry. `false` means the API never sends telemetry, whatever the admin switches say, and no first-login notice is shown. Use it for air-gapped and privacy-sensitive clusters. From v0.4.0, a new install with a destination in effect sends basic and extended reports by default, after the first-login notice; see [telemetry in the installation guide](../installation/#telemetry). |
 | `api.telemetry.endpoint` | string | *(empty)* | Where reports go. Empty means the project's default provider, `https://telemetry.gameplane.net/ingest`. Set a URL such as `https://telemetry.example.com/ingest` to send reports to your own receiver instead; it replaces the default and disables the bundled receiver auto-wiring. The URL must be `https://`; an `http://` endpoint fails the chart render. |
 | `api.telemetry.authSecretRef.name` | string | `""` | Secret (key `token`) whose value the API sends verbatim as the `Authorization` header. The bundled receiver requires it, and it is recommended whenever the receiver is enabled. |
