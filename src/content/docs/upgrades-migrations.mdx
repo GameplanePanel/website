@@ -36,6 +36,20 @@ Create a fresh version 2 checkpoint on the trusted installation after upgrading,
 
 The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after password or login changes, credential revocations and pruning of scoped audit events. Never run an older API against an activated database.
 
+Also check these before you upgrade to 0.7.0:
+
+- **Coming from a 0.7.0 beta:** you do not repeat the reset. A quick action or metric approved in an earlier beta may need **Reapprove permission** under **Users → Server Role Library → Game Template Roles**. Check Counter-Strike 2 pause and resume rights given in a beta against module 1.3.0.
+- **Breaking: publishing a server name in a DNS zone needs its own permission.** After the upgrade only admins can give a server a new hostname in a connected zone or clone a server that has one, so add the permission to the roles that need it. Published names stay. See [who may publish a name](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/dns.md#who-may-publish-a-name).
+- **Breaking: three server settings are stricter.** Every permission (`*`) on the server's namespace is no longer enough to change DNS public mappings, service annotations or `exec` probes.
+- **Breaking (git module source only): the default git ref moves to the v0.7.0 module tag.** cs2 moves from 1.2.0 to 1.3.0; repin a pinned Module. If you set `defaultModuleSource.git.ref` yourself, change it to `v0.7.0` in the same upgrade.
+- **Creating game templates** and changing their workload settings needs the cluster-wide permission `templates:admin`.
+- **Counter-Strike 2 on 0.6.x:** once v0.7.0 is published, a cs2 Module without `spec.version` shows `Failed` with `IncompatibleOperator`. Its servers keep their template. Upgrade Gameplane, or set `spec.version` to `1.2.0`.
+- **Game servers restart once** after the operator upgrade.
+- **SSO-only installs skip the login page** when exactly one provider is on. Set `api.oidc.autoRedirect: false` to keep it.
+- **Pinned images and digests** from an earlier release stay on that release with `--reuse-values`. Update or remove them.
+
+The full list is in [CHANGELOG 0.7.0](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/CHANGELOG.md).
+
 ### Routine release upgrades
 
 Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this page uses; v0.3.0 and earlier releases stay under `ghcr.io/valgulnecron`.
