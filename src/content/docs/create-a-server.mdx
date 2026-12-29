@@ -42,12 +42,12 @@ Server names must start with a letter and be at most 57 characters (v0.5.0 and l
 
 ## Configure compute and storage
 
-Size the pod and persistent volume for the workload, then add environment, secrets, and placement rules.
+Name the server, size the pod and persistent volume, choose node placement, and fill in the template's configuration fields. Environment variables and Secret references are set after creation, in the server's Settings.
 
 <DocsSectionList
   items={[
     { icon: "check", label: "Use equal CPU and memory requests/limits", text: "For Guaranteed QoS. To reserve less than the limit (Burstable QoS), turn on Reserve less than the limit (v0.4.0)." },
-    { icon: "check", label: "Choose a StorageClass", text: "That supports the access mode and expansion you need." },
+    { icon: "check", label: "Check the StorageClass", text: "The wizard has no picker; set spec.storage.storageClassName in YAML if the default does not fit." },
     { icon: "check", label: "Use Secret references", text: "For credentials; never place tokens in plain variables." },
   ]}
 />
@@ -56,11 +56,13 @@ Size the pod and persistent volume for the workload, then add environment, secre
 
 Pick a service model, validate every port, then watch the GameServer reconcile to Ready.
 
+From the next release, a hostname in a connected DNS zone needs the `dns:publish` permission for that zone. See the [Permission Catalog](../permission-catalog/#dnspublish-next-release).
+
 <DocsQuickReference
   label="CREATE FLOW"
   items={[
     "Choose ClusterIP, NodePort, or LoadBalancer",
-    "Confirm ports, hostname, annotations, and CIDRs",
+    "Confirm ports, hostname, load balancer address, and CIDRs",
     "Review YAML, create, then follow events to Ready",
   ]}
 />

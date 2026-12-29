@@ -84,6 +84,7 @@ Games keep running while the panel is down.
 
 ### Cannot sign in
 
+- (Next release) With local accounts off and one SSO provider, the dashboard goes straight to that provider. If the provider is down, open `/login?signed-out` to reach the login page. To always show the login page, set `api.oidc.autoRedirect: false`.
 - Sign-in succeeds, then the login page comes back: the session cookie is `Secure`. Use HTTPS, or `localhost` on your own machine.
 - "Invalid credentials" for an account you know: the message is the same for a wrong password and an unknown user, on purpose. Reset the password with `bootstrap-admin --force` (see [installation](../installation/)).
 - Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).
@@ -141,7 +142,7 @@ The dashboard reaches a server through its agent sidecar.
 
 ### Backup or restore fails
 
-Open the backup in the dashboard, or run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`.
+Run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`. For a restore, the **Restores** tab of the Backups page shows the message.
 
 - Repository Secret not found, or a key missing: the Secret named in `repoRef` needs the keys `repo` and `password`, in the server's namespace. An `sftp:` repository also needs `ssh-privatekey` and `known_hosts`.
 - `Access Denied`, `no credentials` or `AuthorizationFailure` from S3, B2 or Azure: the destination has no provider credentials, or the wrong ones. Save it again in the dashboard with the access key (S3), application key (B2) or account key (Azure). See [backup destinations](../backup-destinations/#secret-keys-by-backend).

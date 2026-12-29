@@ -140,7 +140,8 @@ For tenants that must not share a kernel with each other, use a separate worker 
 - Prefer OIDC with group rules, and review the rule that maps a group to `admin`. See [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md).
 - Narrow `api.trustedProxies` to the networks your ingress controller runs in (for example the Pod CIDR). With the default private ranges, a client on a private network can set `X-Forwarded-For` and choose the address that rate limits and audit records see. See [client IP extraction](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#client-ip-extraction-from-forwarded-headers).
 - Keep TLS on the ingress. Session cookies are always marked `Secure`.
-- *(Since v0.6.5)* Only admins, or holders of `*` on the namespace, can change a server's service annotations, DNS public mappings or `exec` probes.
+- *(Since v0.6.5)* Only admins, or holders of `*` on the namespace, can change a server's service annotations, DNS public mappings or `exec` probes. From v0.7.0 (next release), `*` on the namespace is no longer enough for these three.
+- *(Next release)* Creating game templates needs the cluster-wide `templates:admin` permission. Publishing a server name in a connected DNS zone needs `dns:publish` for that zone, which only admins have after the upgrade. Grant each tenant only its own zone. See [who may publish a name](https://github.com/GameplanePanel/Gameplane/blob/master/docs/dns.md#who-may-publish-a-name).
 
 ## 6. Audit and monitoring
 

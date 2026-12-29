@@ -28,64 +28,203 @@ The [Save World example](../runtime-capabilities-actions/#propose-a-named-action
 
 Full console users can also run [installed shortcuts](../server-operations/#quick-actions-template-defined). A `consoleShortcut` flag describes the access already available to that caller. Sending it in a request grants no permissions.
 
-## Resource Collections
+## How to read the route tables
 
-List or create namespaced GameServer, Backup, and related resources.
+The tables list the v0.7.0 API. Routes that v0.6.5 does not have are marked "(next release)". Internal routes (health probes, metrics and the SFTP endpoint's service routes) are left out.
 
-| Route | Method | Permission | Description |
-|---|---|---|---|
-| `/servers` | GET · POST | `servers:read/write` | List or create namespaced GameServer resources. |
-| `/backups` | GET · POST | `backups:read/write` | List and start one-shot world backups. |
-| `/restores` | GET · POST | `backups:read/restore` | List and initiate restore operations. |
-| `/schedules` | GET · POST | `schedules:read/write` | List and manage backup schedules. |
-| `/modules` | GET | `modules:read` | Browse installed and available module resources. |
-| `/users` | GET · POST | `users:read/manage` | List or invite platform users. |
-| `/users/me/language` | PUT | signed-in user | Save your dashboard language as `{"language": "<tag>"}`; `null` clears it (v0.4.0). |
-| `/auth/locale` | GET | none (public) | Instance default language tag for the login page; returns only the tag (v0.4.0). |
+The permission column names a permission of a panel role. Since v0.7.0, a [server role](../ownership-danger-zone/) can grant one server action instead, such as `power.start` or `files.read`, and then only for that server. "Signed in" means any signed-in user, with the answer filtered to what they may see. "Primary admin" means a user whose primary panel role is admin. "`*`" means every permission on the target cluster.
 
-## Clusters and Nodes
-
-Register and inspect the clusters you can see. Cluster-level mutations need `cluster:manage`.
+## Sign-in and public routes
 
 | Route | Method | Permission | Description |
 |---|---|---|---|
-| `/clusters` | GET | none (filtered by your grants) | List the registered clusters you can see. |
-| `/clusters` | POST | `cluster:manage` | Register a remote cluster. |
-| `/clusters/{name}` | DELETE | `cluster:manage` | Remove a cluster registration. |
-| `/clusters/{name}/kubeconfig` | PUT | `cluster:manage` | Replace a registered cluster's kubeconfig; keeps its identity and grants (v0.4.0). |
-| `/clusters/{name}/gateway` | PUT · DELETE | `cluster:manage` | Set or remove the remote agent gateway credentials (v0.4.0). |
-| `/cluster` | GET | `cluster:read` | Nodes and health of the selected cluster. |
-| `/fleet/inventory` | GET | exact cluster-wide inventory grant | Nodes of every cluster you can see, across clusters (v0.4.0 listing). |
-| `/fleet/servers`, `/fleet/backups`, `/fleet/schedules`, `/fleet/restores` | GET | per-item grants | Permission-filtered reads across every authorized cluster (v0.3.0). |
+| `/auth/providers`, `/auth/locale` | GET | none | Sign-in methods, and the default language tag for the login page. |
+| `/auth/login`, `/auth/logout` | POST | none | Start or end a local session. |
+| `/auth/oidc/{provider}/start`, `/auth/oidc/{provider}/callback` | GET | none | Single sign-on. `/auth/oidc/start` and `/auth/oidc/callback` serve older redirect URLs. |
+| `/auth/accept-invitation` | POST | invitation token | Set up an invited account (next release). |
+| `/shares/{token}`, `/shares/{token}/start` | GET · POST | share link | Read a shared server, and start it if the link allows. |
 
-## Actions and Administration
-
-Trigger server lifecycle operations, manage platform configuration, and audit access logs.
+## Servers
 
 | Route | Method | Permission | Description |
 |---|---|---|---|
-| `/servers/{name}:restart` | POST | `servers:write` | Request an audited graceful restart. |
-| `/servers/{name}:start` | POST | `servers:write` | Resume a suspended server. |
-| `/servers/{name}:stop` | POST | `servers:write` | Suspend a running server. |
-| `/servers/{name}:wake` | POST | `servers:write` | Wake a server that idle auto-sleep put to sleep. |
-| `/servers/{name}:clone` | POST | `servers:write` | Create a copy of a server's template and config. |
-| `/servers/{name}:wipe-data` | POST | `servers:write` | Erase a server's game data (requires name confirmation; server owner or admin only). |
-| `/servers/{name}/files/*` | GET · POST · PUT · DELETE | `servers:read/write` | Agent-backed file browse and mutation proxy. |
-| `/admin/config` | GET · PUT | `config:read/manage` | Read or update platform configuration. |
-| `/admin/audit` | GET | `audit:read` | Paginate the audit log with optional filters. |
-| `/admin/audit/export` | GET | `audit:read` | Export filtered audit evidence as CSV or JSON. |
+| `/servers` | GET · POST | signed in · `servers:create` or `servers:write` | List or create GameServers. |
+| `/servers/{name}` | GET · PUT · DELETE | `servers:read` · `servers:write` · owner or primary admin | Read, replace or delete one server. |
+| `/servers/{name}/settings/{section}` | GET · PUT | settings actions | Read or change one settings section (next release). |
+| `/servers/{name}/template`, `/servers/{name}/capabilities` | GET | `servers:read` | The template in effect, and what the server supports. |
+| `/servers/{name}:start`, `:stop`, `:restart`, `:wake` | POST | `servers:write` or `power.*` | Power actions. `:wake` wakes a server that idle sleep stopped. |
+| `/servers/{name}:clone`, `/servers/{name}/access/clone` | POST · GET | owner or `servers:write` | Clone a server. The GET preview is new (next release). |
+| `/servers/{name}:wipe-data` | POST | owner or primary admin | Erase game data. Needs the server name as confirmation. |
+| `/servers/{name}:transfer`, `/servers/{name}/access/transfer-options` | POST · GET | owner or primary admin | Transfer ownership. The GET options route is new (next release). |
+| `/servers/{name}:collaborators` | PUT | retired | Returns 410 Gone for authorized callers (next release). Use the members routes. |
+| `/servers/{name}:shares`, `/servers/{name}/shares/{id}` | GET · POST · PATCH · DELETE | server owner | Manage share links. |
+| `/servers/{name}:tunnel-credentials` | GET · PUT · DELETE | `servers:read` · `servers:write` · `servers:write` | Status, replacement and removal of relay credentials. |
+| `/servers/{name}/status` | GET | `servers:read` | Live game metrics. |
+| `/servers/{name}/actions/run` | POST | `servers:write` or an approved quick action | Run a named quick action. |
+| `/servers/{name}/players`, `/players/banned`, `/players/operators`, `/players/whitelist` | GET | `servers:read` or `players.*` | Player lists. |
+| `/servers/{name}/players/kick`, `/ban`, `/unban`, `/whitelist/add`, `/whitelist/remove` | POST | `servers:write` or `players.*` | Player moderation. |
+| `/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty` | GET (WebSocket) | `servers:console` or `console.send` | Live console. |
+| `/ws/servers/{name}/logs`, `/ws/servers/{name}/logs/pod` | GET (WebSocket) | `servers:read` or `logs.live` | Follow game or container logs. |
+| `/servers/{name}/logs/download` | GET | `servers:read` or `logs.download` | Download the game log. |
+| `/servers/{name}/logs/history`, `/logs/pod/history`, `/logs/pod/tail` | GET | `servers:read` or `logs.history` | Older log lines. |
+| `/servers/{name}/events`, `/servers/{name}/pods` | GET | `servers:read` | Kubernetes events and pods of the server. |
+| `/servers/{name}/activity` | GET | `activity.view` | The server's activity list (next release). |
+| `/namespaces` | GET | signed in | Namespaces you can use. |
+| `/events` | GET (SSE) | `servers:read` | Change events. See [WebSocket & Event Streams](../websocket-event-streams/). |
+| `/pods`, `/pods/{name}`, `/kube-events` | GET | `servers:read` | Read-only pods and events. The control-plane namespace needs `*`. |
+
+## Files and mods
+
+The file routes take `path` as a query parameter.
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/servers/{name}/files/list`, `/stat`, `/read`, `/download`, `/statfs`, `/readlink` | GET | `servers:read` | Browse and read files. `/review` is new (next release). |
+| `/servers/{name}/files/archive` | GET · POST | `servers:read` · `servers:write` | Download several files as an archive, or create one. |
+| `/servers/{name}/files/create`, `/write`, `/upload`, `/mkdir`, `/rename` | POST | `servers:write` | Change files. |
+| `/servers/{name}/files/stream`, `/servers/{name}/files/delete` | PUT · DELETE | `servers:write` | Streamed upload, and delete. |
+| `/servers/{name}/files/chown`, `/setattr`, `/symlink`, `/link` | POST | `servers:write` | Ownership, attributes and links, used by SFTP. |
+| `/servers/{name}/files/editopen`, `/editwrite`, `/editread`, `/editstat`, `/edittruncate`, `/editsync`, `/editcommit`, `/editabort` | GET · POST · PUT · DELETE | `servers:write` | Edit sessions for partial writes, used by SFTP. |
+| `/servers/{name}/mods` | GET · DELETE | `servers:read` · `servers:write` | List or remove mods. |
+| `/servers/{name}/mods/install`, `/servers/{name}/mods/upload` | POST | `servers:write` | Add mods. |
+| `/servers/{name}/mods/ids` | GET · PUT | `servers:read` · `servers:write` | Mod ID list for games that download their own mods. |
+| `/servers/{name}/mods/updates` | GET | `servers:read` | Available mod updates. |
+| `/servers/{name}/mods/registry/providers`, `/search`, `/projects/{project}/versions` | GET | `servers:read` | Browse mod registries. |
+
+## Modpacks
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/servers/{name}/modpack` | GET · POST · DELETE | `servers:read` · `servers:write` · `servers:write` | Read, install or remove the modpack. |
+| `/servers/{name}/mods/registry/projects/{project}/modpack` | GET | `servers:read` | The dependencies of a pack version. |
+
+## Backups, restores and archives
+
+Each collection also has `GET`, `PUT` and `DELETE` on `/{name}`.
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/backups` | GET · POST | `backups:read` · `backups:write` | List or start backups. |
+| `/schedules` | GET · POST | `schedules:read` · `schedules:write` | List or create backup schedules. |
+| `/restores` | GET · POST | `backups:read` · `backups:restore` | List or start restores. |
+| `/backups/{name}:download` | GET | `backups:read` or `backups.download` | Download a backup archive. |
+| `/restores:upload`, `/restores/{name}:confirm` | POST | `backups:restore` | Upload an archive, then confirm the restore. |
+| `/backup-destinations` | GET · POST | `destinations:read` · `destinations:manage` | List, or create and update destinations. |
+| `/backup-destinations/{name}` | GET · DELETE | `destinations:read` · `destinations:manage` | Read or delete one destination. |
+
+Narrower duties such as `destinations:create` or `destinations:delete` can stand in for `destinations:manage`.
+
+## DNS
+
+These routes need `*` on the cluster. See [DNS records](../dns-records/). Publishing a new server name in a connected zone, through the server routes, needs `dns:publish` for that zone (next release).
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/dns/zones` | GET · POST | `*` | List or connect zones. |
+| `/dns/zones/{name}` | GET · PATCH · DELETE | `*` | Read, change or remove a zone. |
+| `/dns/zones/{name}/test`, `/dns/zones/{name}/import` | POST | `*` | Test the connection, or import a zone file. |
+| `/dns/zones/{name}/records`, `/records/{id}` | GET · POST · PUT · DELETE | `*` | Manage records. |
+
+## Themes
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/themes/catalog`, `/themes/catalog/{id}`, `/themes/catalog/{id}/preview/{mode}` | GET | signed in | Browse the theme catalog. |
+| `/themes/sources` | GET · POST | `themes:manage` | List or add theme sources. |
+| `/themes/sources/{name}`, `/themes/sources/{name}/refresh` | PUT · DELETE · POST | `themes:manage` | Change, remove or refresh a source. |
+| `/users/me/themes`, `/users/me/themes/{id}` | GET · POST · DELETE | signed in | Your installed themes. |
+| `/users/me/themes/{id}/update` | POST | signed in | Update an installed theme. |
+
+## SFTP
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/users/me/sftp` | GET | signed in | Your SFTP credentials and login name. |
+| `/users/me/sftp/login-name` | PUT | signed in | Set your login name. |
+| `/users/me/sftp/keys`, `/users/me/sftp/keys/{id}` | POST · DELETE | signed in | Add or remove a public key. |
+| `/users/me/sftp/password` | POST · DELETE | signed in | Generate or revoke your SFTP password. |
+| `/users/{id}/sftp`, `/users/{id}/sftp/keys/{keyId}`, `/users/{id}/sftp/password` | GET · DELETE | `users:manage` | View and revoke another user's credentials. |
+| `/clusters/{name}/sftp` | GET · PUT | `cluster:manage` | The SFTP endpoint of a cluster. |
+| `/clusters/{name}/sftp-token`, `/clusters/{name}/sftp-token/{id}` | POST · DELETE | `cluster:manage` | Issue or revoke an endpoint service token. |
+
+## MCP tokens
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/users/me/mcp-tokens` | GET · POST | signed in | List or create your personal tokens. |
+| `/users/me/mcp-tokens/{id}` | DELETE | signed in | Revoke your token. |
+| `/users/{id}/mcp-tokens` | GET | `users:read` or `userTokens:read` | List a user's tokens. |
+| `/users/{id}/mcp-tokens/{tokenId}` | DELETE | `users:manage` or `userTokens:revoke` | Revoke a user's token. |
+
+## Users, roles and access
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/users/me`, `/users/me/servers` | GET | signed in | Your profile and your servers. |
+| `/users/me/preferences`, `/users/me/preferences/reset` | GET · PUT · POST | signed in | Appearance preferences. |
+| `/users/me/language` | PUT | signed in | Save your dashboard language as `{"language": "<tag>"}`. `null` clears it. |
+| `/users` | GET · POST | `users:read` · `users:manage` | List or create users. |
+| `/users/{id}` | PATCH · DELETE | `users:manage` | Change or delete a user. |
+| `/users/{id}/reset-password` | POST | `users:manage` or `users:resetPassword` | Reset a local password. |
+| `/users/lookup`, `/users/{id}/profile` | GET | `users:read`, or `users:lookup` · `users:profile:read` | Find an account by exact name, or read its profile (next release). |
+| `/users/{id}/disable`, `/users/{id}/enable` | POST | `users:disable` · `users:enable` | Suspend or reactivate an account (next release). |
+| `/users/invitations`, `/users/invitations/preview`, `/users/invitations/options`, `/users/{id}/invitation` | GET · POST | `users:invite` or `users:manage`, plus `users:lookup` or `users:read` | Invite accounts (next release). |
+| `/users/{id}/bindings`, `/users/{id}/bindings/preview`, `/users/{id}/bindings/{role}/{namespace}` | GET · POST · DELETE | `users:read` · `users:manage`, or `bindings:*` | Scoped role assignments. The preview is new (next release). |
+| `/roles`, `/roles/permissions` | GET | `roles:read` | Roles and the permission list. |
+| `/roles`, `/roles/{name}` | POST · PATCH · DELETE | `roles:manage`, or `roles:create`, `roles:edit`, `roles:delete` | Create, change or delete roles. Each also needs `roles:read`. |
+| `/roles/permissions/options`, `/roles/permissions/issuance-preview` | GET · POST | `roles:read` (preview: plus a role write permission) | Choices for the role editor (next release). |
+| `/servers/{name}/access`, `/servers/{name}/access/preview`, `/servers/{name}/access/recovery-options` | GET · POST | server access | What you can do on a server. Preview and recovery options are new (next release). |
+| `/servers/{name}/access/members`, `/members/options`, `/members/preview`, `/members/{user}`, `/members/{user}/invitation` | GET · POST · PUT · DELETE | `members.view`, `members.invite`, `members.edit`, `members.remove` | Manage server members (next release). |
+| `/servers/{name}/access/roles`, `/servers/{name}/access/roles/{role}` | POST · DELETE | `members.invite` · `members.remove` | Roles for one server (next release). |
+| `/access/roles`, `/access/templates/{template}`, `/access/blocks`, `/access/people/{id}`, `/access/review` | GET · POST · PUT | primary admin | Server role library, action permissions, blocks and access review (next release). Changes have `preview` routes. |
+| `/scope-roles`, `/scope-bindings`, `/scope-audit` | GET · POST · PUT · DELETE | primary admin, `scopeRoles:*`, `bindings:read`, `audit:scope:read` | Scoped roles, their assignments and audit (next release). |
+
+## Audit
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/admin/audit` | GET | `audit:read` | Page through the audit log with `limit` and `before`. |
+| `/admin/audit/export` | GET | `audit:read` | Export filtered entries as CSV or JSON. |
+| `/admin/audit/verify` | GET | `audit:read` | Check the audit hash chain. |
+
+## Admin, clusters and modules
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/admin/config` | GET | `config:read` or a `config:<section>:read` permission | Platform settings. |
+| `/admin/config/{section}` | PUT | `config:manage` or `config:<section>:manage`; sign-in settings need a primary admin | Change one section. |
+| `/admin/config/auth/role-mappings/{role}` | DELETE | primary admin | Reset an SSO role mapping. |
+| `/admin/auth/providers/{name}/secret` | PUT · DELETE | primary admin | Set or remove a sign-in provider secret. |
+| `/admin/notifications/sinks/{name}/test`, `/sinks/{name}/secret` | POST · PUT · DELETE | `config:manage` | Test a notification sink, or set its secret. |
+| `/admin/registries/{provider}/secret`, `/admin/registries/curseforge/share` | GET · PUT · DELETE | `config:manage` | Mod registry keys and CurseForge key sharing. |
+| `/admin/telemetry`, `/admin/telemetry/notice`, `/admin/telemetry/install-id` | GET · POST | `config:read` · `config:manage` | Telemetry status, notice and install ID. |
+| `/admin/installation` | GET | signed in | Installation facts, such as the version. |
+| `/admin/system-logs/{component}` | GET | primary admin | Logs of the `api` or `operator`. |
+| `/security-settings` | GET · PUT | `config:read` · `config:manage`, or `security:rootOverrides:*` | The "allow root overrides" switch of a cluster. |
+| `/clusters` | GET · POST | signed in · `cluster:manage` or `cluster:register` | List or register clusters. |
+| `/clusters/{name}` | DELETE | `cluster:manage` or `cluster:remove` | Remove a registration. |
+| `/clusters/{name}/kubeconfig`, `/clusters/{name}/gateway` | PUT · DELETE | `cluster:manage` or the matching cluster duty | Replace the kubeconfig, or set or remove the gateway. |
+| `/cluster`, `/cluster/info`, `/cluster/stats` | GET | `cluster:read` | Nodes and health of the selected cluster. |
+| `/cluster/nodes:join`, `/cluster/kubeconfig` | POST | `cluster:manage`, or `cluster:joinNode` · `cluster:issueKubeconfig` | Node join command and read-only kubeconfig. |
+| `/fleet/servers`, `/fleet/backups`, `/fleet/schedules`, `/fleet/restores`, `/fleet/placements`, `/fleet/inventory` | GET | signed in | Permission-filtered reads across clusters. |
+| `/templates`, `/templates/{name}` | GET · POST · PUT · DELETE | `templates:read` · `templates:write` | Game templates. |
+| `/modules`, `/modules/{name}`, `/modules/{name}/locales/{tag}` | GET · POST · PATCH · DELETE | `modules:read` · `modules:manage` | Installed modules. |
+| `/modules/catalog`, `/modules/sources`, `/modules/sources/{name}` | GET · POST · PUT · DELETE | `modules:read` · `modules:manage` | Module catalog and sources. |
+| `/modules/sources/{name}/upload`, `/upload/{module}` | POST · DELETE | `modules:manage` | Upload or remove a module bundle. |
+| `/modules/builder/archetypes`, `/scaffold`, `/validate`, `/preview`, `/export` | GET · POST | `modules:author` or `modules:manage` | Module builder. |
+| `/servers/{name}:capture`, `:captures`, `:capture-file` | GET · DELETE | `captures:manage` | Read, download or delete packet captures. |
+| `/servers/{name}:capture-enable`, `:capture-disable`, `:capture-node-enable`, `:capture-node-disable`, `:capture-start`, `:capture-stop` | POST | `captures:manage` | Turn capture on or off, and start or stop it. |
 
 ## Authentication and Session Requirements
 
-Every request must include:
+A request carries:
 
-1. **Session Token** — obtained via `/auth/login` (local) or `/auth/oidc/{provider}/callback` (SSO). Passed as the `gameplane_session` HttpOnly cookie.
+1. **Session token**: from `/auth/login` (local) or single sign-on, passed as the `gameplane_session` HttpOnly cookie.
+2. **CSRF token**: required for mutations (POST, PUT, PATCH, DELETE), in the `X-Gameplane-CSRF` header. The same token is used for the life of the session.
+3. **Namespace selector**: `?namespace=<name>` for scoped resources such as servers and backups. Defaults to `gameplane-games`.
+4. **Cluster selector**: `?cluster=<id>` for multi-cluster installs. Defaults to the local cluster. Reads under `/fleet/*` ignore the default and combine every authorized cluster, with optional cluster and namespace filters. Each item has a `{cluster, namespace, name, uid}` target, and unavailable or truncated scopes are flagged.
 
-2. **CSRF Token** — required for mutations (POST, PUT, PATCH, DELETE). Pass via the `X-Gameplane-CSRF` header. The same token must be sent as the X-Gameplane-CSRF header on every mutating request for the life of the session.
-
-3. **Namespace Selector** — passed as `?namespace=<name>` for scoped resources (GameServers, Backups, etc.). Defaults to `gameplane-games` if absent. Users can only access namespaces they have been granted permission to.
-
-4. **Cluster Selector** — passed as `?cluster=<id>` for multi-cluster installs. Defaults to the local (home) cluster. Users can only access clusters they have been granted permission to. Collection reads under `/fleet/*` (v0.3.0) ignore the default and combine every authorized cluster, with optional cluster and namespace filters, returning each item's `{cluster, namespace, name, uid}` target and flagging unavailable or truncated scopes.
+A personal MCP token (`Authorization: Bearer gpmcp_...`) replaces the cookie for a fixed list of read-only GET routes. It cannot write or open streams.
 
 <DocsCallout icon="shield-alert" title="Browser mutations require session credentials and X-Gameplane-CSRF">
   Cluster and namespace selectors follow the same scope rules as the dashboard UI. A user bound to a specific namespace or remote cluster cannot bypass that scope by changing query parameters.
@@ -127,15 +266,14 @@ A client that lists `application/problem+json` in its `Accept` header (with a no
 Example:
 
 ```bash
-curl -H "X-Gameplane-CSRF: $CSRF" \
-  "https://gameplane.example.com/admin/audit/export?format=csv&actor=alice&status=4xx" \
+curl "https://gameplane.example.com/admin/audit/export?format=csv&actor=alice&status=4xx" \
   -b "gameplane_session=$SESSION"
 ```
 
 ## Request/Response Format
 
 - **Content-Type** — `application/json` for all bodies
-- **Request Bodies** — POST and PATCH requests expect a JSON object. Refer to the [CRD Catalog](../crd-catalog/) for the schema of each resource type.
+- **Request Bodies** — POST, PUT and PATCH requests expect a JSON object. Refer to the [CRD Catalog](../crd-catalog/) for the schema of each resource type.
 - **Response Format** — Responses are either Kubernetes unstructured objects (for resource CRUD) or custom JSON structures (for actions, audit, config). List responses include a `items` array.
 
 ## Rate Limiting

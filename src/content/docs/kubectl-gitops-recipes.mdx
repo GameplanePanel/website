@@ -33,17 +33,17 @@ Use server-side apply for CRDs, query conditions directly, and keep credentials 
     {
       icon: "check",
       label: "Watch",
-      text: "kubectl get gameservers -w",
+      text: "kubectl -n gameplane-games get gameservers -w",
     },
     {
       icon: "check",
       label: "Inspect",
-      text: "kubectl describe gameserver <name>",
+      text: "kubectl -n gameplane-games describe gameserver <name>",
     },
   ]}
 />
 
-Server-side apply automatically resolves field ownership when multiple actors (Helm, Kustomize, controllers) modify the same resource, eliminating apply conflicts. Always use `--server-side` for Gameplane CRDs to avoid edge cases with operator-managed fields.
+Server-side apply tracks which actor (Helm, Kustomize, a controller) owns each field and reports a conflict instead of silently overwriting it. Use `--server-side` for the Gameplane CRD definitions: some are too large for a client-side apply.
 
 ## GitOps reconciliation patterns
 
@@ -69,7 +69,7 @@ Separate platform resources from tenant workloads, pin modules by digest, and or
   ]}
 />
 
-Apply infrastructure and CRDs first (`wave: 0`), then platform Secrets (`wave: 1`), then GameServers and Modules (`wave: 2`). This ordering prevents GameServers from blocking on missing ConfigMaps or credential Secrets. Status fields like `.status.phase` and `.status.conditions` are never desired state — configure your GitOps tool to exclude them from drift detection.
+Apply infrastructure and CRDs first (`wave: 0`), then platform Secrets (`wave: 1`), then Modules (`wave: 2`), then GameServers (`wave: 3`). This ordering prevents GameServers from blocking on a missing GameTemplate or credential Secret. Status fields like `.status.phase` and `.status.conditions` are never desired state — configure your GitOps tool to exclude them from drift detection.
 
 ## Safe rollout and rollback
 
@@ -105,6 +105,9 @@ Use two Applications: one for the CRDs and one for the workload chart. Pin both 
 - Server-side apply is needed for the CRDs because the GameServer and GameTemplate schemas are each about 100 KiB as JSON, and a client-side apply copies the whole definition into an annotation that is limited to 262144 bytes.
 - From v0.5.0 the workload chart carries no `crds/` directory, so `skipCrds` has nothing to skip there. It still matters for v0.4.x and earlier, where the chart bundled the CRDs, and it is harmless afterwards.
 - Deleting a CRD deletes every object of its kind, and a GameServer owns its data volumes. This is why the CRD Application never prunes.
+- Pruning a GameServer manifest deletes its world, and pruning a restic Backup object removes its snapshot from the repository.
+- The profile names Secrets that you create first. See the [Argo CD guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/argocd.md).
+- *(Next release)* The profile sets `api.accessResetCheckpoint: fresh`, which is only for a new, empty database. An existing installation must override it: see [upgrades and migrations](../upgrades-migrations/) before you sync v0.7.0.
 
 ### Upgrades and rollback
 
@@ -116,7 +119,7 @@ Roll the operator back only together with its CRDs. From v0.5.0 an older operato
 
 If the workload Application tracks current `master`, leaving `image.tag` empty uses rolling `:edge` images with pull policy `Always`. This fallback matches only current `master` after its edge images have been published. For a Git release tag, set the Helm parameter `image.tag` to that release tag. For an older commit, set `image.registry` and `image.tag` to a complete set of images built from that commit, and update them when you change revisions. See [Install from a source checkout](../installation/#install-from-a-source-checkout-v060-and-later).
 
-Argo CD passes the destination cluster's API capabilities to Helm. Verify that `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy` and `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding` are served and that admission is enabled. For an offline comparison with `helm template`, set `image.registry` and `image.tag` to the values from the workload Application, pass the discovered capabilities, and pass the destination Kubernetes version. The offline example assumes both kinds on Kubernetes 1.34.
+Argo CD passes the destination cluster's API capabilities to Helm. Verify that `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy` and `admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding` are served and that admission is enabled. For an offline comparison with `helm template`, set `image.registry` and `image.tag` to the values from the workload Application, pass the discovered capabilities, and pass the destination Kubernetes version.
 
 ## See also
 

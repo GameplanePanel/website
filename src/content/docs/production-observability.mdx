@@ -85,11 +85,10 @@ Cover control-plane health, reconciliation, fleet states, capacity, storage, bac
 
 **Key alerts to define:**
 
-1. **Reconciliation health:** `GameplaneOperatorReconcileErrors` (by controller), `GameplaneOperatorReconcileStuck` (longest-running work > 5m)
-2. **Fleet health:** `GameplaneGameServerFailed` (phase=Failed), `GameplaneBackupFailed` (any failed backup)
-3. **Capacity:** API/operator memory, CPU throttling, PVC usage approaching limits
-4. **Infrastructure:** Certificate expiry, Database connectivity, Persistent volume mount failures
-5. **Sources & modules:** Module source sync failures, registry credential rotation expiry (see [Credential rotation](../credential-rotation/))
+1. **Reconciliation and fleet health:** covered by the bundled [operator and fleet alerts](../metrics-alerts-dashboards/#alert-rules)
+2. **Capacity:** API/operator memory, CPU throttling, PVC usage approaching limits
+3. **Infrastructure:** Certificate expiry, Database connectivity, Persistent volume mount failures
+4. **Sources & modules:** Module source sync failures, registry credential rotation expiry (see [Credential rotation](../credential-rotation/))
 
 **Built-in PrometheusRule:**
 

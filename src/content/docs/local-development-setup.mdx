@@ -34,7 +34,7 @@ The Make targets create local infrastructure, build and load images, push module
     {
       icon: "play",
       label: "make dev-up",
-      text: "Creates kind and the local OCI registry.",
+      text: "Creates kind and the local OCI registry, loads the images, pushes the modules and installs the chart.",
     },
     {
       icon: "check",
@@ -84,6 +84,6 @@ Keep host and cluster registry addresses, kube context, namespaces, image tags, 
   items={[
     "git submodule update --init modules && hack/submodules.sh init",
     "make dev-up && make web-dev",
-    "make dev-down   # or CLUSTER=remote make dev-up",
+    "make dev-down   # CLUSTER=remote uninstalls the release",
   ]}
 />

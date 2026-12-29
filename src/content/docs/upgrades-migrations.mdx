@@ -173,12 +173,12 @@ If migrations fail or core workflows are broken, use the release-specific rollba
     {
       icon: "refresh-cw",
       label: "Rollback Procedure",
-      text: "Each release documents a rollback path. For most releases, rolling back is a `helm upgrade` to the previous version plus a manual CRD schema downgrade. See the release notes for specifics.",
+      text: "Each release documents a rollback path. Roll back with `helm upgrade` to the previous version: the chart hook then applies that version's CRDs too. `helm rollback` does not run the hook. See the release notes for specifics.",
     },
     {
       icon: "shield-check",
       label: "Data Compatibility",
-      text: "Rollback is safe only when you understand the data compatibility. Some CRD schema changes are backward-compatible (adding optional fields); others are not (removing required fields). Review the CHANGELOG before rolling back.",
+      text: "Rollback is safe only when you understand the data compatibility. Some CRD schema changes are backward-compatible (adding optional fields); others are not (removing required fields). Older CRDs drop fields they do not know on the next write, and database migrations are not reversed. Review the CHANGELOG before rolling back.",
     },
     {
       icon: "file-code",
@@ -223,16 +223,15 @@ kubectl rollout status deploy/gameplane-api -n gameplane-system
 
 ## CRD updates on upgrade
 
-`helm upgrade` never updates CRDs (a Helm limitation: files under a chart's `crds/` directory are installed once and ignored afterwards). The chart works around this with `crds.autoApply` (enabled by default), a pre-install/pre-upgrade hook that runs `kubectl apply --server-side` over the current CRDs. No manual `kubectl apply` step is needed. The hook runs on every `helm upgrade`, and on a `helm install` only when the cluster holds CRDs from a different chart version that an earlier, uninstalled release left behind. A genuinely fresh install never depends on pulling the hook's `kubectl` image.
+`helm upgrade` never updates CRDs (a Helm limitation: files under a chart's `crds/` directory are installed once and ignored afterwards). The chart works around this with `crds.autoApply` (enabled by default), a pre-install/pre-upgrade hook that runs `kubectl apply --server-side` over the current CRDs. No manual `kubectl apply` step is needed. Since v0.5.0 the chart carries no `crds/` directory, and the hook runs on every `helm install` and `helm upgrade`. An air-gapped cluster must mirror `crds.autoApply.image` for both.
 
-If you set `crds.autoApply.enabled=false`, apply the CRDs yourself:
+If you set `crds.autoApply.enabled=false`, apply the CRDs of the target release yourself:
 
 ```sh
-kubectl apply --server-side -f charts/gameplane/charts/gameplane-crds/crds/
+kubectl apply --server-side --field-manager=helm -f charts/gameplane/charts/gameplane-crds/crds/
 ```
 
-- **Helm 3, reinstalling over leftover CRDs:** the hook runs, so air-gapped clusters need `crds.autoApply.image` mirrored for that case.
-- **Helm 4:** `crds/` is applied natively with a server-side apply under the field manager `helm`. CRDs last applied by v0.2.0-beta.8 or earlier were applied under the `kubectl` manager, so a Helm 4 `helm install` over such leftovers stops with `conflict with "kubectl" ... .spec.versions`. Re-run it once with `--force-conflicts`:
+- **v0.3.0 to v0.4.3 with Helm 4:** those charts also carried `crds/`, which is applied natively with a server-side apply under the field manager `helm`. CRDs last applied by v0.2.0-beta.8 or earlier were applied under the `kubectl` manager, so a Helm 4 `helm install` over such leftovers stops with `conflict with "kubectl" ... .spec.versions`. Re-run it once with `--force-conflicts`:
 
 ```sh
 helm install gameplane charts/gameplane -n gameplane-system --create-namespace --force-conflicts
@@ -244,7 +243,7 @@ The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are p
 
 ## Upgrading to 0.6.5
 
-- **Breaking: copy your Project Zomboid world first.** Module 1.x kept the world inside the container, so the pod holds its only copy. Module 2.0.0 keeps it on the volume, but any restart before the copy loses the world, and this upgrade restarts running game servers. A Module without `spec.version` updates by itself as soon as v0.6.5 is published, even if you do not upgrade Gameplane: set it to `1.0.6` now. Then follow the [copy steps](https://github.com/GameplanePanel/module/blob/v0.6.5/project-zomboid/README.md#upgrading-from-1x) while the server is running, update the module to 2.0.0, and only then upgrade Gameplane. See [PR #1433](https://github.com/GameplanePanel/Gameplane/pull/1433).
+- **Breaking: copy your Project Zomboid world first.** Module 1.x kept the world inside the container, so the pod holds its only copy. Module 2.0.0 keeps it on the volume, but any restart before the copy loses the world, and this upgrade restarts running game servers. Since v0.6.5 was published, a Module without `spec.version` updates by itself, even if you do not upgrade Gameplane: set it to `1.0.6`, and do not stop, restart or edit the server before the copy. Then follow the [copy steps](https://github.com/GameplanePanel/module/blob/v0.6.5/project-zomboid/README.md#upgrading-from-1x) while the server is running, update the module to 2.0.0, and only then upgrade Gameplane. See [PR #1433](https://github.com/GameplanePanel/Gameplane/pull/1433).
 - **Breaking: a sign-in provider without role rules refuses new accounts.** Before, every account of such an SSO (OIDC) provider could sign in as viewer. Existing accounts keep their role. To keep letting new people in, add role rules or set a fallback role, for example `api.oidc.defaultRole: viewer`. See [PR #1410](https://github.com/GameplanePanel/Gameplane/pull/1410).
 - **Breaking: theme source credentials must name their source URL.** Annotate the Secret of each private `git` or `http` theme source once, as shown in [Theme sources](../theme-sources/). Until then that source does not refresh; installed themes keep working. See [PR #1401](https://github.com/GameplanePanel/Gameplane/pull/1401).
 - **Breaking: three server settings are for admins only.** Changing a server's DNS public mappings, its service annotations or a probe that runs a command needs the admin role, or every permission (`*`) on the server's namespace. What is already set stays. See [PR #1402](https://github.com/GameplanePanel/Gameplane/pull/1402), [PR #1425](https://github.com/GameplanePanel/Gameplane/pull/1425) and [PR #1432](https://github.com/GameplanePanel/Gameplane/pull/1432).
@@ -357,9 +356,9 @@ Close the rollback window only when:
 
 - **Data integrity verified:** All CRD records migrated cleanly (check `kubectl describe` for migration errors in Conditions).
 - **Workflows tested:** Logged in, created a server, ran console commands, verified backups and authentication.
-- **Version recorded:** Note the new version in your runbooks and team docs so you can rollback to the exact prior version if needed in the next 24 hours.
+- **Version recorded:** Note the new version in your runbooks and team docs so you know the exact prior version.
 
-Once 24 hours have passed without issues, backups of the pre-upgrade state become less relevant (newer backups have accumulated). At that point, safely delete old backup snapshots to reclaim storage.
+Keep the pre-upgrade database backup and server backups until you are sure that you will not roll back.
 
 ## Next steps
 

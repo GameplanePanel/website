@@ -15,7 +15,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane ships three optional deployable services, all opt-in and off by default, plus two shared Go safety libraries. Each is independently deployable, testable, and packaged with its own Helm toggle.
+This guide covers three of Gameplane's optional deployable services, all opt-in and off by default, and two of its shared Go safety libraries. Each service is independently deployable, testable, and packaged with its own Helm toggle.
 
 <DocsCallout icon="shield-alert" title="Opt-in safety boundaries">
 Optional services remain opt-in and require independent least-privilege RBAC, bounded I/O, health, metrics, and secret-safe logs.
@@ -131,7 +131,7 @@ Put cross-component invariants in small modules only when multiple callers requi
 `netguard` is **not deployed**; it's a Go package linked into the operator, the API and the agent. It implements the SSRF egress dial-guard they use to keep outbound connections away from cluster-internal and cloud-metadata targets:
 
 - **Operator** (`ModuleSource` `git`/`http` fetches and OCI registry dials) — intentionally more permissive; self-hosted registries legitimately live on private/loopback addresses.
-- **API** (OIDC discovery, key fetches and code exchange) also dials through the guard as of v0.4.0.
+- **API** also dials through the guard: OIDC discovery, key fetches and code exchange (as of v0.4.0), notifications, mod registry and Steam lookups, theme sources and remote cluster kubeconfigs.
 - **Agent** (`capabilities.mods.install` downloads) — stricter; mod-download URLs are less trusted.
 
 They dial through a `net.Dialer.Control` hook that blocks the destination at connect time, enforced late enough that DNS rebinding can't slip past a name-based allowlist. See [Security](../security/) for the full threat model.

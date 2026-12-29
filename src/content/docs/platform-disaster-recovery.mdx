@@ -54,7 +54,7 @@ A disaster recovery manifest should document and preserve:
 - **Release and configuration:** Gameplane version (e.g., `v0.4.0`), Helm values (including `api.db.driver`, ingress hostname, OIDC settings, storage class defaults), cluster Kubernetes version, and all base-image versions (restic, busybox, kubectl).
 - **CRD and operator state:** All GameServer, GameTemplate, Module, ModuleSource, and Cluster CRD definitions; the operator's RBAC role and ClusterRole; and the operator's audit/observability configuration.
 - **Platform database:** SQLite file or PostgreSQL backup dump, including all tables for users, roles, permissions, audit logs, RBAC overrides, and platform settings.
-- **Secrets and certificates:** All platform Secrets (backup repository credentials, OIDC client secrets, API signing keys, TLS certificates, image registry credentials, database credentials, webhook auth tokens), stored securely off-cluster with access controls.
+- **Secrets and certificates:** All platform Secrets (backup repository credentials, OIDC client secrets, TLS certificates, image registry credentials, database credentials, webhook auth tokens), stored securely off-cluster with access controls.
 - **Module sources and registry credentials:** Module source configurations (Git URLs, OCI registries, local paths), registry pull secrets, and Cosign public keys for verification.
 - **Cluster trust roots:** DNS provider credentials (if dynamic), TLS certificate private keys, OIDC IdP certificates, and any custom CA certificates.
 - **Ownership records:** A mapping of GameServer/GameTemplate names to their owners, stored in the database; also any external ownership tracking (e.g., team/permission matrix) kept outside Gameplane.
@@ -126,7 +126,7 @@ kubectl -n gameplane-system scale deployment gameplane-api --replicas=1
 
 The archive holds `gameplane.db` and its `-wal` and `-shm` files. The panel is unavailable while the API is stopped. Running games and the operator are not affected. If you set `api.storage.existingClaim`, use that claim name. A storage-level snapshot of the PVC taken while the API is stopped is an equally valid backup.
 
-**PostgreSQL.** Backup, point-in-time recovery and failover belong to your database platform. Schedule base backups with WAL retention and test them. See [PostgreSQL physical recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#postgresql-physical-recovery).
+**PostgreSQL.** Backup, point-in-time recovery and failover belong to your database platform. Schedule base backups with WAL retention and test them. The database the chart creates (v0.6.5 and later) has its own [daily backup and restore](../database-configuration/#bundled-postgresql-database-v065-and-later-experimental). See [PostgreSQL physical recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#postgresql-physical-recovery).
 
 ## Choose the procedure
 
@@ -253,22 +253,19 @@ A platform-wide rebuild must follow this sequence:
   kubectl apply -f /path/to/secrets-backup.yaml
   ```
 
-  Ensure Secrets are created in the correct namespaces (`gameplane-system` for platform Secrets, `gameplane-games` for game-related Secrets).
+  Ensure Secrets are created in the correct namespaces: `gameplane-system-credentials` for the panel's provider, notification and source credentials, `gameplane-system` for release Secrets such as TLS and the database DSN, and `gameplane-games` for server and backup Secrets.
 
 - **Verify the API is healthy** and can authenticate users (once the [access checks](#check-access-before-opening-the-panel) are done, if the database was restored):
 
   ```bash
   kubectl -n gameplane-system logs deploy/gameplane-api | grep "started\|listening"
-  curl -s http://localhost:8080/health  # or port-forward if needed
+  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
+  curl -s http://localhost:8080/healthz
   ```
 
-### 4. Restore CRD definitions and resource ownership
+### 4. Restore CRDs and resource ownership
 
-- **Apply the backed-up CRD manifest** to register the schema for GameServer, GameTemplate, Module, ModuleSource, Cluster, etc.:
-
-  ```bash
-  kubectl apply -f /path/to/crds-backup.yaml
-  ```
+- **The CRDs come with the chart.** Installing the matching release registers them, so do not apply an older CRD copy over them.
 
 - **Import GameTemplates that no Module creates, and Clusters**, if you exported them separately (do not yet create or restore GameServers):
 
@@ -305,22 +302,6 @@ A platform-wide rebuild must follow this sequence:
   - Click **Restore** and choose the test server as the target.
   - Monitor the Restore resource's phase (Pending → Suspending → Running → Resuming → Succeeded).
 
-  Or use the REST API:
-
-  ```bash
-  # Forward the API port to your local machine first (if not exposed)
-  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
-
-  # Create a Restore resource via the API
-  curl -X POST http://localhost:8080/restores \
-    -H "Authorization: Bearer $TOKEN" \
-    -H "Content-Type: application/json" \
-    -d '{
-      "backupRef": {"name": "world-backup-1"},
-      "serverRef": {"name": "test-server"}
-    }'
-  ```
-
 - **Verify the restored world** is playable and data is intact before proceeding to production servers.
 
 ### 7. Restore or recreate production GameServers
@@ -339,20 +320,7 @@ A platform-wide rebuild must follow this sequence:
   # Backups → select backup → Restore → choose target server → confirm
   ```
 
-  Alternatively, use the REST API to trigger restores programmatically:
-
-  ```bash
-  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
-
-  # For each world backup
-  curl -X POST http://localhost:8080/restores \
-    -H "Authorization: Bearer $TOKEN" \
-    -H "Content-Type: application/json" \
-    -d '{
-      "backupRef": {"name": "world-backup-1"},
-      "serverRef": {"name": "server-1"}
-    }'
-  ```
+  Scripts can create a `Restore` resource per server with `kubectl`, as in [Restore one server](#restore-one-server). The API accepts no bearer token for writes.
 
 - **Keep servers suspended until their worlds are back.** A recreated GameServer gets a new empty volume and a new UID, unless a claim named `<server>-data` still exists. The operator never adopts such a claim on its own. The server stays `Pending` with `Ready=False` (reason `DataClaimNotOwned`) and the claim is left untouched. To reuse the retained data, annotate the claim with the server's name (see [Re-attach retained data](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#re-attach-retained-data)). To start empty, delete or rename the old claim. Set `spec.suspend: true` on each server, so players do not join an empty world, and clear it after the world is restored.
 - **Reconnect endpoints and re-enable player access** once servers are ready.
