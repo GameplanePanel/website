@@ -38,6 +38,7 @@ Each moderation action should be deliberate, auditable, and verified by the game
 - Whitelist only when enforcement is enabled or intentionally staged. Removing whitelist access may not disconnect an online player — the game decides whether to eject them on next join.
 - Add or remove a ban, then verify the command succeeded. The dashboard shows the RCON response; consult game logs if the outcome is unclear.
 - Kick is immediate; ban is persistent. Use kick to remove a player now; use ban to prevent their return.
+- A kick or ban reason can have up to 256 characters. The game gets at most 256 bytes of it, so a long reason with accents or emoji is cut shorter.
 
 ## Coordinate disruptive actions
 

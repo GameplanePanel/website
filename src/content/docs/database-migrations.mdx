@@ -69,7 +69,7 @@ Add one portable, immutable, zero-padded SQL file and use a transaction that rec
 
 ### Migration file format
 
-Create a file named `api/internal/db/migrations/common/<NNN>_<description>.sql` where `<NNN>` is the next three-digit zero-padded number. The shared set starts at `013` and currently ends at `028_theme_marketplace.sql`, so the next file is `029_your_change.sql`.
+Create a file named `api/internal/db/migrations/common/<NNN>_<description>.sql` where `<NNN>` is the next three-digit zero-padded number. The shared set starts at `013` and currently ends at `042_pending_invitation_issuer.sql` on `master`, so the next file is `043_your_change.sql`. Check the folder for the highest number before you pick one.
 
 Each migration is automatically wrapped in a database transaction by the framework (the `api/internal/db` package calls `BeginTx` before executing your migration and `Commit` when all statements succeed). Do not include explicit `BEGIN TRANSACTION;` or `COMMIT;` in your SQL file.
 
@@ -170,7 +170,7 @@ Run the following after every schema change:
 
 Before committing a migration file:
 
-- [ ] File is in `api/internal/db/migrations/common/` with the next zero-padded number (e.g., `029_feature.sql`)
+- [ ] File is in `api/internal/db/migrations/common/` with the next zero-padded number (e.g., `043_feature.sql`)
 - [ ] SQL does NOT include explicit `BEGIN TRANSACTION;`/`COMMIT;` (the framework wraps each migration in a transaction automatically)
 - [ ] All SQL is portable across SQLite and PostgreSQL (no dialect-specific syntax)
 - [ ] New tables use only standard constraints and TEXT primary keys
@@ -181,7 +181,7 @@ Before committing a migration file:
 <DocsQuickReference
   label="MIGRATION LOOP"
   items={[
-    "api/internal/db/migrations/common/029_<description>.sql",
+    "api/internal/db/migrations/common/043_<description>.sql",
     "cd api && go test ./internal/db",
     "cd api && go test -tags postgres ./internal/db",
   ]}

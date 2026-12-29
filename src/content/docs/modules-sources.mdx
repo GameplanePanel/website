@@ -44,13 +44,15 @@ Available, installed, verified, failed, and update-ready states explain what can
   ]}
 />
 
-The dashboard's **Modules** page displays the merged catalog across all configured module sources. Each source indexes a registry, Git repository, archive, or upload bucket, and the operator continuously syncs the latest available modules into the cluster's catalog. Individual modules enter the catalog in one of five states:
+The dashboard's **Modules** page displays the merged catalog across all configured module sources. Each source indexes a registry, Git repository, archive, or upload bucket, and the operator continuously syncs the latest available modules into the cluster's catalog. Each catalog card shows one of these states:
 
 - **Available** — indexed by a source but not yet installed.
 - **Installed** — present in the cluster; ready to instantiate into GameServers.
-- **Verified** — cryptographically signed and integrity-checked.
+- **Pending** (or **Pulling**): the install is in progress or waiting for the catalog.
 - **Failed** — install or signature verification failed (shown as a generic failed status; check the source's verification policy and the Module's error reason).
 - **Update** — the pinned version is unavailable but a newer one exists; upgrade is offered.
+
+A separate badge shows how the source verifies signatures. An installed module with a newer version in the catalog also shows that version on its card.
 
 The state diagram below shows the phases of a Module resource while the operator pulls and applies a version.
 
@@ -65,6 +67,8 @@ stateDiagram-v2
     Failed --> Pulling: spec change (retries at the same generation stay Failed)
     Ready --> Pulling: spec.version or spec.digest changed
 ```
+
+(next release) A Module also fails with `SourceIdentityChanged` when the source it was approved for was replaced by another object with the same name.
 
 ## Configure module sources
 
@@ -148,7 +152,7 @@ The `gp-module` command covers:
 - `init` — scaffold a module from an archetype (SteamCMD, Java, or generic).
 - `validate` — lint metadata, CRD schemas, image digests, ports, and environment configuration.
 - `preview` — simulate server creation, evaluating dynamic memory limits and variable precedence.
-- `package` — enforce asset size limits (icon ≤ 512 KiB, bundle ≤ 1 MiB) and push to an OCI registry.
+- `package` — write a `.tar.gz` archive or push to an OCI registry, with a warning over 512 KiB (icon) or 1 MiB (bundle).
 - `i18n extract` and `i18n stamp` — generate the English reference `locales/en.json` and record reviewed translations (v0.4.0).
 
 The web Module Builder lets you choose a preset, pin the image and configure ports and storage. Download an archive or publish it to an upload source. For a new package, installation from the catalog is a separate operation. An existing installation can pick up changed content during reconciliation.

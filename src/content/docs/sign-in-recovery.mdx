@@ -27,7 +27,7 @@ Local accounts use a Gameplane credential; provider buttons delegate password an
     {
       icon: "check",
       label: "Local accounts",
-      text: "Use username or email with the local account password.",
+      text: "Use the username and the local account password.",
     },
     {
       icon: "check",
@@ -42,11 +42,15 @@ Local accounts use a Gameplane credential; provider buttons delegate password an
   ]}
 />
 
-**Local auth** requires the account to exist in Gameplane's local user list — created manually under **Users & RBAC** or automatically on first OIDC login (assigned the viewer role by default). Each local account stores an `argon2id`-hashed password; the API enforces a 12-character minimum.
+**Local auth** requires the account to exist in Gameplane's user list with a password, created under **Users & RBAC** or with `bootstrap-admin`. Sign in with the username: the field says **Email or username**, but local accounts are matched by username only. SSO users get their account on first sign-in. Each local account stores an `argon2id`-hashed password; the API enforces a 12-character minimum.
 
-**OIDC** (OpenID Connect) delegates authentication to a third-party identity provider (Keycloak, Authentik, Google Workspace, Okta, etc.). The provider handles password storage and MFA; Gameplane stores only the OIDC subject ID (issuer + subject claim). Each provider can map IdP groups to dashboard roles (a groups claim, per-role group lists and a default role); a user with no matching group gets the default role, `viewer` unless you change it. Since v0.6.5, a provider with no role rules and no default role refuses new accounts. From v0.3.0, Helm values (`api.oidc.groupsClaim`, `roleMappings`, `defaultRole`) seed these mappings for the Helm-configured provider, so a fresh OIDC-only install derives roles on first login without post-deployment configuration. Providers are configured under **Admin Settings → Authentication** and take effect on the next user login (no API restart required).
+**OIDC** (OpenID Connect) delegates authentication to a third-party identity provider (Keycloak, Authentik, Google Workspace, Okta, etc.). The provider handles password storage and MFA; Gameplane stores only the OIDC subject ID (issuer + subject claim). Each provider can map IdP groups to dashboard roles (a groups claim, ordered role rules and a default role); a user with no matching group gets the default role, `viewer` unless you change it. Since v0.6.5, a provider with no role rules and no default role refuses new accounts. From v0.3.0, Helm values (`api.oidc.groupsClaim`, `roleMappings`, `defaultRole`) seed these mappings for the Helm-configured provider, so a fresh OIDC-only install derives roles on first login without post-deployment configuration. Providers are configured under **Admin Settings → Authentication** and take effect on the next user login (no API restart required).
 
 For provider-specific setup steps, see [Users, Auth & RBAC](../users-auth-rbac/).
+
+### SSO as the only method (next release)
+
+When local accounts are turned off and exactly one SSO provider is enabled, the dashboard goes straight to that provider and the login page does not show. Signing out goes to `/login?signed-out`, which always shows the login page, and does not end your session at the identity provider. If sign-in fails or the provider is down, open `/login?signed-out` yourself. To turn the redirect off, set `api.oidc.autoRedirect: false`. Turning local accounts back on ([break-glass](#recover-access-safely)) also stops the redirect.
 
 ## Diagnose a failed sign-in
 
@@ -84,7 +88,7 @@ If you exceed either limit, wait 1 minute and retry. A browser that has signed i
 - Confirm the callback URL in the provider (e.g., `https://gameplane.example.com/auth/oidc/<provider-name>/callback`) matches the provider's OIDC configuration exactly.
 - Check the provider's system clock against the API container's clock — server and IdP clocks must be synchronized (within 5 minutes) for successful authentication.
 
-**Local login failures** are usually due to a wrong username/email or incorrect password. The login endpoint does not reveal which — you will see a generic "invalid credentials" error either way.
+**Local login failures** are usually due to a wrong username or password. The login endpoint does not reveal which: you will see a generic "invalid credentials" error either way.
 
 ## Recover access safely
 
@@ -101,7 +105,7 @@ The reset ends every session of that account, so anyone signed in as that user i
 
 The user's effective role in Gameplane is determined by:
 - **Local account**: the role manually assigned in **Users & RBAC**
-- **OIDC account**: the role derived from the provider's group claim when group mapping is configured in **Admin Settings → Authentication** (otherwise the provider's default role, `viewer` unless changed) *or* the role manually assigned in **Users & RBAC** as an override
+- **OIDC account**: the role derived from the provider's group claim when group mapping is configured in **Admin Settings → Authentication** (without mapping, the role named by the provider's `defaultRole` when the account is first created) *or* the role manually assigned in **Users & RBAC** as an override
 
 To test your own recovery process, log out and use a private/incognito window to attempt re-login. If you are locked out of OIDC and cannot log in via a local backup account, use one of these break-glass paths:
 
@@ -126,7 +130,7 @@ The `bootstrap-admin` command must be run on any API pod that can reach the data
 <DocsQuickReference
   label="RECOVERY PATH"
   items={[
-    "Local → username/email + password; OIDC → provider button",
+    "Local → username + password; OIDC → provider button",
     "Failure → API health, redirect, issuer, claims, and rate limits",
     "Recovery → audited admin reset or bootstrap-admin break-glass; OIDC resets upstream",
   ]}

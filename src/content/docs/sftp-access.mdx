@@ -63,7 +63,7 @@ The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key
 Check that the pod is running:
 
 ```sh
-kubectl -n gameplane get deploy gameplane-sftp
+kubectl -n gameplane-system get deploy gameplane-sftp
 ```
 
 With `sftp.enabled` false, the chart creates no SFTP objects and the profile page has no SFTP section. All values are listed in the [Helm values reference](../helm-values-reference/).
@@ -199,4 +199,4 @@ Use the person's entry in **Users** to inspect and revoke credentials you manage
 
 **The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; since v0.6.4 its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
 
-Logs: `kubectl -n gameplane logs deploy/gameplane-sftp`. Audit entries for SFTP file changes show `source: sftp` in the audit log. For the threat model of optional components, see [Security](../security/).
+Logs: `kubectl -n gameplane-system logs deploy/gameplane-sftp`. Audit entries for SFTP file changes show `source: sftp` in the audit log. For the threat model of optional components, see [Security](../security/).

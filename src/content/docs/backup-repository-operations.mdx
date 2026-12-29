@@ -86,10 +86,22 @@ spec:
   jobTemplate:
     spec:
       template:
+        metadata:
+          labels:
+            # Opens the chart's backup egress rule to this Pod.
+            app.kubernetes.io/name: gameplane-backup-restore
         spec:
+          # The games namespace enforces the Restricted pod security level.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile: { type: RuntimeDefault }
           containers:
           - name: restic-check
             image: restic/restic:0.19.1
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: [ALL] }
             # Add the provider keys your backend needs, such as AWS_ACCESS_KEY_ID.
             env:
             - name: RESTIC_REPOSITORY
@@ -102,7 +114,7 @@ spec:
                 secretKeyRef:
                   name: backup-repo-secret
                   key: password
-            command: ["restic", "check", "--read-data-subset=10%"]
+            command: ["restic", "check", "--no-cache", "--read-data-subset=10%"]
           restartPolicy: OnFailure
 ```
 

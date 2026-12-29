@@ -46,6 +46,22 @@ spec:
 Before upgrading or downgrading versions, check the template's documentation and any compatibility notes in the module README. Some versions may have breaking changes to config fields or saved data formats.
 </DocsCallout>
 
+### Risky version changes (next release)
+
+In **Settings → Version**, saving asks for confirmation when the new version can damage the world:
+
+- it is an older game version than the current one;
+- it uses another loader, in either direction, for example Vanilla to Paper;
+- it cannot be compared with the current one, for example a snapshot.
+
+A newer version on the same loader is saved without a question.
+
+**Back up first** is ticked when a backup is possible. Gameplane stops the server, takes a backup and changes the version only after the backup has succeeded. If the backup fails, or you cancel or leave the page, the version stays the same. The backup goes to the destination of the server's own schedule, or else to the first destination by name. To change without a backup, you must tick **I understand this can break the world**.
+
+To go back after a bad change, stop the server, select the previous version, restore the `<server>-version-change-…` backup from the **Backups** tab, then start the server.
+
+The warning does not cover changes made with `kubectl`, GitOps or the API, a [modpack](../mods-modpacks/) that also changes the version, or an image override. It compares only with the current version, not the newest one the world has run.
+
 ### Compute resources
 
 Set Kubernetes resource requests and limits to ensure predictable pod scheduling and QoS.
@@ -238,7 +254,7 @@ Before a user or operator deletes a server, ensure a recent backup exists. Enabl
 
 ## See also
 
-- [General Server Settings](../general-server-settings/) — CPU, memory, environment variables in detail.
+- [General Server Settings](../general-server-settings/) — Name, description, labels, and image override.
 - [Template-specific Configuration](../template-configuration/) — Game-specific config fields from the template's ConfigSchema.
 - [Lifecycle & Health Probes](../lifecycle-probes/) — Deep dive on startup, readiness, liveness, and graceful shutdown.
 - [Ownership & Danger Zone](../ownership-danger-zone/) — Transfer, wipe, and deletion workflows.

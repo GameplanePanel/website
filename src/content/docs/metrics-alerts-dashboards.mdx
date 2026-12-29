@@ -54,7 +54,13 @@ The operator exports **controller-runtime** standard metrics plus fleet gauges. 
 | `gameplane_gameservers` | `phase` | GameServers per lifecycle phase: Pending, Starting, Running, Stopping, Stopped, Suspended, Failed |
 | `gameplane_backups` | `phase` | Backups per phase: Pending, Running, Succeeded, Failed |
 | `gameplane_gameservers_idle` | `state` | Wake-on-connect sleeping vs. awake server count |
-| `controller_runtime_reconcile_time_seconds` | `controller` | Reconcile latency histogram (Operator, Cluster, Backup, Module) |
+| `gameplane_gameserver_phase` | `server_namespace`, `server`, `template`, `phase` | Current phase of each server (v0.6.5 and later) |
+| `gameplane_restores`, `gameplane_clusters` | `phase` | Restores and clusters per phase (v0.6.5 and later) |
+| `gameplane_backup_schedule_last_run_timestamp_seconds`, `..._last_success_...`, `..._next_run_...` | `server_namespace`, `schedule`, `server` | Schedule times, absent when unset (v0.6.5 and later) |
+| `gameplane_backup_schedule_last_run_succeeded`, `gameplane_backup_schedule_suspended` | `server_namespace`, `schedule`, `server` | State of each backup schedule (v0.6.5 and later) |
+| `gameplane_restore_last_failure_timestamp_seconds` | `server_namespace`, `server` | When a restore of the server last failed (v0.6.5 and later) |
+| `gameplane_operator_build_info` | `version` | Running operator version (v0.6.5 and later) |
+| `controller_runtime_reconcile_time_seconds` | `controller` | Reconcile latency histogram (such as `gameserver`, `backup`, `module` or `cluster`) |
 | `controller_runtime_reconcile_errors_total` | `controller` | Reconcile error rate counter |
 | `workqueue_depth` | `name` | Items waiting in each reconciliation queue |
 | `workqueue_longest_running_processor_seconds` | `name` | Longest-running reconcile (detects stuck controllers) |
@@ -65,6 +71,10 @@ The API server exposes custom application metrics via Prometheus:
 
 | Metric | Labels | Purpose |
 |---|---|---|
+| `gameplane_api_http_requests_total` | `method`, `route`, `code` | API requests; WebSockets have code `101` (v0.6.5 and later) |
+| `gameplane_api_http_request_duration_seconds` | `method`, `route` | Latency histogram, long streams excluded (v0.6.5 and later) |
+| `gameplane_api_http_requests_in_flight`, `gameplane_api_open_streams` | none | Current requests and streams (v0.6.5 and later) |
+| `gameplane_api_build_info` | `version` | Running API version (v0.6.5 and later) |
 | `gameplane_audit_webhook_events_total` | `result` | Audit webhook delivery outcomes (`rejected` since v0.6.4: events the receiver refused with `400` or `413` and the API skipped; since v0.6.5 only once it accepted a later one) |
 | `gameplane_audit_s3_events_total` | `result` | Audit S3 mirror delivery outcomes |
 | `gameplane_notify_deliveries_total` | `kind`, `result` | Notification sink delivery outcomes |

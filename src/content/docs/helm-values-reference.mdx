@@ -75,8 +75,9 @@ The local provider can be disabled. Keep a tested [recovery path](../sign-in-rec
 | `api.oidc.enabled` | boolean | `false` | Enable the Helm-configured OIDC provider. The panel can also have providers configured at runtime. |
 | `api.oidc.issuer` | string | *(required if enabled)* | OIDC provider issuer URL (e.g., `https://accounts.google.com`, `https://keycloak.example.com/realms/gameplane`). Must be `https://`; an `http://` issuer fails the chart render. For a private CA, set `api.trustedCA.configMapName`. |
 | `api.oidc.clientID` | string | *(required if enabled)* | OAuth 2.0 Client ID issued by your OIDC provider. |
-| `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
+| `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl -n gameplane-system create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
 | `api.oidc.redirectURL` | string | *(empty)* | Explicit OAuth redirect URL. The chart passes it to the API unchanged and does not derive it from `ingress.host`, so set it when `api.oidc.enabled` is on, for example `https://gameplane.example.com/auth/oidc/callback`. |
+| `api.oidc.autoRedirect` | boolean | `true` | *(Next release)* With local accounts turned off and exactly one SSO provider enabled, the dashboard goes straight to that provider. Set `false` to keep the login page. Applies to providers added in the dashboard too. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 The following OIDC fields enable install-time role mapping and customization of the login UI. They are available since v0.3.0.
@@ -84,7 +85,7 @@ The following OIDC fields enable install-time role mapping and customization of 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.oidc.displayName` | string | `"Single sign-on"` | Label for the OIDC login button shown on the login screen (before authentication). |
-| `api.oidc.groupsClaim` | string | *(empty — defaults to "groups")* | OIDC claim name containing group or role memberships. Examples: `groups`, `roles`, `membership`, `department`. When empty, the `groups` claim is read. This only chooses which claim is read; it does not turn group-based role mapping on or off (`roleRules` or `roleMappings` does). Mapping is active whenever `roleRules` has a rule, at least one `roleMappings` list is non-empty, or an admin has set an override in the dashboard. With neither, new OIDC users get `viewer` and existing users' roles are never re-evaluated. |
+| `api.oidc.groupsClaim` | string | *(empty — defaults to "groups")* | OIDC claim name containing group or role memberships. Examples: `groups`, `roles`, `membership`, `department`. When empty, the `groups` claim is read. This only chooses which claim is read; it does not turn group-based role mapping on or off (`roleRules` or `roleMappings` does). Mapping is active whenever `roleRules` has a rule, at least one `roleMappings` list is non-empty, or an admin has set an override in the dashboard. With neither, existing users' roles are never re-evaluated and new users are refused unless `defaultRole` names a role (before v0.6.5 they got `viewer`). |
 | `api.oidc.defaultRole` | string | *(empty)* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer when the provider has rules; since v0.6.5, new users are refused when it has none), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
 | `api.oidc.roleRules` | list | `[]` | *(v0.5.0 and later.)* Ordered group → role rules; the first rule whose group the user is in decides the role, and any built-in or custom role can be named. Example: `[{group: "sys-admin", role: "admin"}, {group: "gameplane login only", role: "login-only"}]`. Group names are matched exactly and may contain spaces. Cannot be combined with `roleMappings`: the chart fails to render. A dashboard override replaces the whole list and survives Helm upgrades. |
 | `api.oidc.roleMappings` | object | `{admin: [], operator: [], viewer: []}` | Older per-role form, still read as rules in the order admin, operator, viewer. Example: `admin: ["gameplane-admins", "ops-team"]`. Prefer `roleRules` for new installs. DB-managed overrides (set via dashboard) take precedence and survive Helm upgrades. |
@@ -127,7 +128,7 @@ Keep SMTP credentials in the Secret. Email delivery requires a working setup lin
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `crds.autoApply.enabled` | boolean | `true` | Run a pre-install/pre-upgrade hook that applies the chart's CRDs with `kubectl apply --server-side`. It runs on every upgrade; from v0.3.0 it also runs on an install over CRDs that an earlier, uninstalled release left behind. |
+| `crds.autoApply.enabled` | boolean | `true` | Run a pre-install/pre-upgrade hook that applies the chart's CRDs with `kubectl apply --server-side`. It runs on every install and upgrade. |
 | `crds.autoApply.image` | string | `registry.k8s.io/kubectl:v1.36.3` | `kubectl` image the hook runs. Retag to a private mirror for air-gapped installs. |
 | `crds.autoApply.pullPolicy` | enum | `IfNotPresent` | Pull policy for the hook image, separate from `image.pullPolicy` so tracking `:edge` does not re-pull it on every upgrade. |
 
@@ -176,9 +177,9 @@ Configure logging, metrics, and alerting sinks.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `api.audit.stdout` | boolean | `false` | Mirror audit events to stdout as structured JSON lines, for capture by cluster log aggregators (Loki, ELK, CloudWatch). Events always land in the database regardless. |
-| `api.audit.syslogBridge.enabled` | boolean | `false` | Deploy the bundled RFC 5424 syslog bridge (audit-syslog-bridge image). When enabled and `webhook.url` is unset, the API auto-wires to it. |
-| `api.audit.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
-| `api.audit.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
+| `api.audit.webhook.syslogBridge.enabled` | boolean | `false` | Deploy the bundled RFC 5424 syslog bridge (audit-syslog-bridge image). When enabled and `webhook.url` is unset, the API auto-wires to it. |
+| `api.audit.webhook.syslogBridge.syslog.addr` | string | *(empty — required if enabled)* | Syslog collector address in `host:port` format, e.g., `syslog.example:514`. |
+| `api.audit.webhook.syslogBridge.syslog.network` | enum | `tcp` | Syslog transport: `tcp` (recommended for reliability) or `udp` (no delivery confirmation). |
 | `api.telemetry.enabled` | boolean | `true` | Hard on/off for usage telemetry. `false` means the API never sends telemetry, whatever the admin switches say, and no first-login notice is shown. Use it for air-gapped and privacy-sensitive clusters. From v0.4.0, a new install with a destination in effect sends basic and extended reports by default, after the first-login notice; see [telemetry in the installation guide](../installation/#telemetry). |
 | `api.telemetry.endpoint` | string | *(empty)* | Where reports go. Empty means the project's default provider, `https://telemetry.gameplane.net/ingest`. Set a URL such as `https://telemetry.example.com/ingest` to send reports to your own receiver instead; it replaces the default and disables the bundled receiver auto-wiring. The URL must be `https://`; an `http://` endpoint fails the chart render. |
 | `api.telemetry.authSecretRef.name` | string | `""` | Secret (key `token`) whose value the API sends verbatim as the `Authorization` header. The bundled receiver requires it, and it is recommended whenever the receiver is enabled. |
@@ -263,6 +264,10 @@ Configure default-deny policies for game pods and backups.
 | `networkPolicies.ciliumPolicies` | enum | `auto` | *(since v0.6.5)* `auto` adds CiliumNetworkPolicies for the Kubernetes API server when the cluster has that resource type. `always` or `never` decide it yourself; set `always` for offline renders on Cilium. |
 | `networkPolicies.gameIngress.peerSelectors` | list | `[]` | *(since v0.6.5)* Gateways or proxies that run as Pods in the cluster and forward players, selected by namespace and Pod labels. |
 | `networkPolicies.backupEgress.peerSelectors` | list | `[]` | *(since v0.6.5)* Restic repositories that run as Pods in the cluster, selected by namespace and Pod labels. |
+| `networkPolicies.strict` | boolean | `false` | Fail closed unless the real kubelet and API server CIDRs and probe ports are set. |
+| `networkPolicies.tenantIsolation` | boolean | `false` | Tenant network profile. See [hardened multi-tenant hosting](../hardened-multi-tenant/). |
+| `networkPolicies.kubeletCIDRs` | list | `[]` (falls back to RFC 1918 + link-local) | Source addresses of kubelet probes. |
+| `networkPolicies.tunnelEgress.allowCIDRs` | list | `[]` | Private addresses a tunnel relay may also dial, such as a LAN frp server reached by hostname. `tunnelEgress.exceptCIDRs` lists the ranges that stay closed. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 These network capture values are available since v0.3.0.
@@ -344,6 +349,10 @@ Settings the tables above do not cover. The comments in `values.yaml` describe e
 | `gateway.*` | off | Agent gateway for [multi-cluster](../multi-cluster/). |
 | `operator.enabled`, `api.enabled`, `api.standalone` | `true`, `true`, `false` | Split installs. See [standalone panel](../standalone-panel/). |
 | `argoCD.enabled`, `nativeRBAC.*` | `false`, full dashboard | Argo CD rendering and narrower Kubernetes grants. |
+| `operator.gameDataStorage.storageClassName` | `""` | StorageClass for new game data volumes. Empty uses the cluster default. |
+| `operator.configInitImage`, `operator.resticImage` | `busybox:1.38.0`, `restic/restic:0.19.1` | Images the operator puts into game and backup Pods. Retag them for a private mirror. |
+
+**Remote clusters and DNS** *(next release)*: before a user who is not an admin sets a new hostname on a server of a registered cluster, the panel lists that cluster's DNS zones. The registered identity needs `list` on `dnszones.gameplane.local`, even when the cluster does not use Gameplane DNS. `dns.panelSubjects` grants it when the DNS layer is on; otherwise add the [rule](https://github.com/GameplanePanel/Gameplane/blob/master/docs/gateway-install.md#remote-dns-zones) yourself.
 
 ## Example: minimal production install
 

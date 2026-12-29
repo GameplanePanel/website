@@ -168,7 +168,7 @@ Mods live in one of three ways:
 
 - **Single shared directory** (`spec.capabilities.mods.path`): all versions/loaders share one mods folder, e.g. "mods" or "plugins". Set `extensions` to filter by file type (e.g. `[".jar"]`).
 - **Per-loader volumes** (`spec.capabilities.mods.loaders`): each version and loader (e.g. "paper", "fabric") gets its own PVC mounted at the loader's path. Picked by `spec.versions[].loader`. Supports per-loader `extensions` and extract behavior.
-- **Server-managed IDs** (`spec.capabilities.mods.idList`): the game downloads its own mods given a list of IDs. The operator projects `spec.mods.ids` into an env var the game consumes (e.g. Steam Workshop collections, ARK's CurseForge mods).
+- **Server-managed IDs** (`spec.capabilities.mods.idList`): the game downloads its own mods given a list of IDs. The operator projects `spec.mods.ids` into an env var the game consumes (e.g. DayZ Steam Workshop mods, ARK Survival Ascended CurseForge mods).
 
 ### Registry providers and version filtering
 
@@ -204,6 +204,8 @@ When a registry provider has modpacks (e.g., Modrinth modpacks, Thunderstore col
 - **refEnv**: the game-image environment variable that pins the modpack (e.g. "MODRINTH_MODPACK" for itzg/minecraft). Omit for collections-as-dependency-list games (e.g. Thunderstore BepInEx packs).
 - **env**: additional fixed environment variables applied when the modpack is active (e.g. `{TYPE: MODRINTH}`).
 - **versionEnv**: the game-image environment variable set to the pinned pack version (e.g. "MODRINTH_VERSION"). The chosen pack is stored in `GameServer.spec.modpack`.
+
+Steam Workshop collections use the same `modpacks` block: `refEnv` receives the collection ID. Counter-Strike 2 servers can install a collection from the **Modpacks** tab (next release). Steam keeps no older versions, so the server loads the current content of the collection at each start.
 
 ### Credentials for protected registries
 

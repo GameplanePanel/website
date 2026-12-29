@@ -27,6 +27,8 @@ If any Module references the package through an upload source, the preview and p
 
 For example, installing `minecraft-java` as `minecraft-java-main` from source A makes a later upload of `minecraft-java` through source B an upgrade in that cluster. A version pin alone permits changed bytes at the same version. A digest pin rejects different content, but the upload still replaces the stored bundle. Keep the previous archive for recovery.
 
+The permissions above are new in v0.7.0. In v0.6.5, publishing needs `modules:manage`.
+
 ## Prepare source and bundle
 
 Only an **Upload ModuleSource** accepts a local archive. Check which cluster you selected before publishing.
@@ -63,7 +65,7 @@ spec:
   version: "1.2.0"
   digest: "sha256:REPLACE_WITH_CATALOG_DIGEST"
   source:
-    name: upload-source
+    name: uploads
 ```
 
 ## Upload and synchronize
@@ -72,8 +74,8 @@ Choose the upload source and archive, then verify catalog identity and provenanc
 
 <DocsSectionList
   items={[
-    { icon: "download", label: "Open Modules → Upload module and select the target source", text: "In the Gameplane web dashboard, navigate to Modules, click Upload module, select the target Upload ModuleSource, and choose the validated .tar.gz bundle." },
-    { icon: "refresh-cw", label: "Wait for sync and locate the exact name and version", text: "The operator's ModuleSource controller re-indexes uploaded bundles on a configurable interval. The bundle is stored as a labeled ConfigMap and the catalog is refreshed." },
+    { icon: "download", label: "Open Modules → Upload module and select the target source", text: "In the Gameplane web dashboard, navigate to Modules, click Upload module, select the target Upload ModuleSource, and choose the validated .tar.gz or .zip bundle." },
+    { icon: "refresh-cw", label: "Wait for sync and locate the exact name and version", text: "The bundle is stored as a labeled ConfigMap. The operator watches these ConfigMaps and re-indexes the upload sources right away." },
     { icon: "check", label: "Confirm source, digest, verification, policy, and capability summary", text: "The catalog card shows the name, version, source, digest, and verification status." },
   ]}
 />
@@ -116,7 +118,7 @@ Uploading a new version under the same package name replaces the previous upload
 <DocsQuickReference
   label="UPLOAD FLOW"
   items={[
-    "Upload ModuleSource + validated .tar.gz bundle",
+    "Upload ModuleSource + validated .tar.gz or .zip bundle",
     "Verify name, version, source, digest, policy, capabilities after sync",
     "Install exact version → canary all capabilities → keep rollback release",
   ]}
