@@ -43,7 +43,7 @@ helm upgrade --install ingress-nginx ingress-nginx \
 
 ingress-nginx has had no security fixes since March 2026. That matters most when the dashboard is open to the internet. Then use Traefik with its ingress-nginx provider instead, as in the [production install](../production-installation/#ingress-controller).
 
-Keeping Traefik with its normal settings also works for the dashboard (`--set ingress.className=traefik`). The chart's nginx annotations for upload size, long-lived connections and rate limits then do nothing, and that setup is not tested.
+Keeping Traefik with its normal settings also works for the dashboard (`--set ingress.className=traefik`) after two settings: see [Traefik](../ingress-tls-access/#https-between-the-controller-and-the-dashboard). The chart's nginx annotations for upload size and rate limits then do nothing. That setup was checked by hand, not in CI.
 
 ## 2. Install Gameplane
 

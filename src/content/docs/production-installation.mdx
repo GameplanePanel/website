@@ -77,6 +77,11 @@ The chart's annotations (upload size, long-lived connections, rate limits, no ac
 providers:
   kubernetesIngressNGINX:
     enabled: true
+ports:
+  websecure:
+    transport:
+      respondingTimeouts:
+        readTimeout: 0   # the default of 60s cuts off longer uploads
 service:
   spec:
     externalTrafficPolicy: Local

@@ -132,7 +132,7 @@ Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Oth
 From v0.7.2 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
 
 - **ingress-nginx** and controllers that read its annotations: nothing to do.
-- **Traefik's own provider:** create a `ServersTransport` (`rootCAs` needs Traefik 3.4 or newer) and name it on the Service. Do this before you upgrade, or Traefik answers every request with an error:
+- **Traefik's own provider:** create a `ServersTransport` (`rootCAs` needs Traefik 3.4 or newer) and name it on the Service. Do this before you upgrade, or Traefik answers every request with a 500 error:
 
 ```yaml
 apiVersion: traefik.io/v1alpha1
@@ -153,6 +153,25 @@ ingress:
   serviceAnnotations:
     traefik.ingress.kubernetes.io/service.serverstransport: gameplane-system-gameplane@kubernetescrd
 ```
+
+  Traefik also gives a client only 60 seconds to send a whole request, so longer file and backup uploads are cut off. Lift that limit on its HTTPS entry point. On k3s, which installs Traefik itself:
+
+```yaml
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      websecure:
+        transport:
+          respondingTimeouts:
+            readTimeout: 0
+```
+
+  With Traefik's own Helm chart, put what is below `valuesContent` in its values.
 
 - **Gateway API:** route to port 443 and attach a `BackendTLSPolicy`. The [networking guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/networking.md#https-between-the-ingress-controller-and-the-dashboard) has the manifest, and shows how ingress-nginx can verify the certificate.
 
