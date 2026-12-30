@@ -93,7 +93,7 @@ When expose mode is LoadBalancer, optionally request a specific address pool or 
 
 The operator translates these to your load-balancer flavor's annotations or labels. See the [Ingress, TLS & External Access](../ingress-tls-access/) guide for full details.
 
-To pass other annotations to the Service, set `spec.networking.serviceAnnotations`. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove them. From the next release, `*` is no longer enough.
+To pass other annotations to the Service, set `spec.networking.serviceAnnotations`. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove them. Since v0.7.0, `*` is no longer enough.
 
 ### A hostname as the server's address (v0.4.2)
 
@@ -103,7 +103,7 @@ The operator itself does not create the DNS record. The hint stays on the Servic
 
 This applies to every LoadBalancer server with a hostname, including servers created before the upgrade that introduced it. Before upgrading, check that each such hostname resolves to its server, or clear it where it is not the name players use.
 
-From the next release, setting a new hostname that belongs to a connected DNS zone also needs the `dns:publish` permission for that zone. See [who may publish a name](../dns-records/#who-may-publish-a-name-next-release).
+Since v0.7.0, setting a new hostname that belongs to a connected DNS zone also needs the `dns:publish` permission for that zone. See [who may publish a name](../dns-records/#who-may-publish-a-name-since-v070).
 
 #### Default hostname per template
 

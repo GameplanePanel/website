@@ -123,9 +123,9 @@ Gameplane ships with three built-in roles:
 
 Custom roles can be created with any combination of catalog permissions and bound to users per namespace and cluster.
 
-The **operator** and **viewer** roles can be edited. **Reset to default** in the role editor (next release) fills in the permissions they shipped with. Nothing changes until you save.
+The **operator** and **viewer** roles can be edited. **Reset to default** in the role editor (since v0.7.0) fills in the permissions they shipped with. Nothing changes until you save.
 
-## Panel permissions new in v0.7.0 (next release)
+## Panel permissions new in v0.7.0
 
 v0.7.0 keeps the permissions above and adds narrower ones to the role editor. These are all of them, grouped as in the editor.
 
@@ -148,11 +148,11 @@ v0.7.0 keeps the permissions above and adds narrower ones to the role editor. Th
 | Global settings | `config:general:read`, `config:general:manage`, `config:notifications:read`, `config:notifications:manage`, `config:notifications:test`, `config:notifications:replaceCredential`, `config:notifications:removeCredential`, `config:telemetry:read`, `config:telemetry:manage`, `config:i18n:read`, `config:i18n:manage`, `config:modRegistries:read`, `config:modRegistries:manage`, `config:modRegistries:replaceCredential`, `config:modRegistries:removeCredential`, `config:auth:read` |
 | Network captures | `captures:node:read`, `captures:node:enable`, `captures:node:disable`, `captures:node:start`, `captures:node:stop`, `captures:node:download`, `captures:node:delete`, `captures:server:read`, `captures:server:enable`, `captures:server:disable`, `captures:server:start`, `captures:server:stop`, `captures:server:download`, `captures:server:delete` |
 
-### `dns:publish` (next release)
+### `dns:publish` (since v0.7.0)
 
 Giving a server a new hostname in a connected DNS zone, or cloning a server that has one, needs `dns:publish` with that zone selected. After the upgrade only admins have it, so add it to the roles that need it. Pick the permission and its zones under **Users & RBAC → Roles** for the home cluster, or use a role of the other cluster or namespace. Names already published stay, and names outside connected zones are not affected. Restoring into a new server does not need it. The check is in the Gameplane API, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [DNS records](../dns-records/).
 
-## Server actions in v0.7.0 (next release)
+## Server actions in v0.7.0
 
 Server roles use a separate list of 91 actions. They apply to one server, not to the panel.
 

@@ -48,7 +48,7 @@ Local accounts use a Gameplane credential; provider buttons delegate password an
 
 For provider-specific setup steps, see [Users, Auth & RBAC](../users-auth-rbac/).
 
-### SSO as the only method (next release)
+### SSO as the only method (since v0.7.0)
 
 When local accounts are turned off and exactly one SSO provider is enabled, the dashboard goes straight to that provider and the login page does not show. Signing out goes to `/login?signed-out`, which always shows the login page, and does not end your session at the identity provider. If sign-in fails or the provider is down, open `/login?signed-out` yourself. To turn the redirect off, set `api.oidc.autoRedirect: false`. Turning local accounts back on ([break-glass](#recover-access-safely)) also stops the redirect.
 

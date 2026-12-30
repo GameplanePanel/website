@@ -349,7 +349,7 @@ The [disaster recovery runbook](../platform-disaster-recovery/) has the commands
 5. Download the new `image-digests.yaml`, then run the command from step 5 with the new version and all your values files. The chart updates its CRDs itself.
 6. Go through the first six points of the checklist again.
 
-**v0.7.0 (next release) is not a plain upgrade.** It needs a fenced access reset before the new API can start, and `helm template` needs `api.accessResetCheckpoint` (`fresh` for a new, empty database) or `api.accessMaintenance=true`. Follow [upgrades and migrations](../upgrades-migrations/) before you run step 5.
+**v0.7.0 is not a plain upgrade.** It needs a fenced access reset before the new API can start, and `helm template` needs `api.accessResetCheckpoint` (`fresh` for a new, empty database) or `api.accessMaintenance=true`. Follow [upgrades and migrations](../upgrades-migrations/) before you run step 5.
 
 Use `-f` with your files, not `--reuse-values`. That option skips the defaults of settings that the new release adds. More: [upgrading](../upgrades-migrations/) and [what is tested](../supported-versions-matrix/#upgrade-paths).
 

@@ -84,7 +84,7 @@ Games keep running while the panel is down.
 
 ### Cannot sign in
 
-- (Next release) With local accounts off and one SSO provider, the dashboard goes straight to that provider. If the provider is down, open `/login?signed-out` to reach the login page. To always show the login page, set `api.oidc.autoRedirect: false`.
+- Since v0.7.0, with local accounts off and one SSO provider, the dashboard goes straight to that provider. If the provider is down, open `/login?signed-out` to reach the login page. To always show the login page, set `api.oidc.autoRedirect: false`.
 - Sign-in succeeds, then the login page comes back: the session cookie is `Secure`. Use HTTPS, or `localhost` on your own machine.
 - "Invalid credentials" for an account you know: the message is the same for a wrong password and an unknown user, on purpose. Reset the password with `bootstrap-admin --force` (see [installation](../installation/)).
 - Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).

@@ -135,7 +135,7 @@ Returns one of:
 - `200 {"delivered":true}` — success
 - `404` — sink not found
 - `422` — sink has no credential Secret configured
-- `502` — delivery failed. The response body holds the cause (next release: only a general message)
+- `502` — delivery failed. The response body holds the cause (since v0.7.0 only a general message)
 
 The endpoint is rate-limited (~12 per minute per IP) to prevent abuse.
 

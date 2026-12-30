@@ -149,7 +149,7 @@ Leave all empty to keep everything (not recommended in production). A schedule w
 
 Since v0.6.5, finished backup and restore jobs are deleted after ten minutes, so read a job's logs before then. A failed backup keeps the reason its worker stopped, such as `restic exited 12` for a wrong repository password, in its status message.
 
-### Backup before a version change (next release)
+### Backup before a version change (since v0.7.0)
 
 Saving an older game version, another loader or a version that cannot be compared in **Settings → Version** asks for confirmation, because it can damage the world. **Back up first** is ticked when a backup is possible: Gameplane stops the server, backs it up and changes the version only after the backup succeeds. The backup is named `<server>-version-change-…` and holds the main data volume only. Changes made with `kubectl`, GitOps or the API are not checked. See [version changes that can damage the world](https://github.com/GameplanePanel/Gameplane/blob/master/docs/custom-game-versions.md#version-changes-that-can-damage-the-world).
 
