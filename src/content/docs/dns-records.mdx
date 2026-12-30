@@ -292,9 +292,9 @@ Gameplane never publishes a guessed value. When it cannot tell the address or th
 
 The effective hostname is the server's `spec.networking.hostname`, else the default from `operator.templateHostnames` for its template. A server publishes when it has a hostname, `spec.networking.dns.publish` is not `false`, and at least one record can be built.
 
-### Who may publish a name (next release)
+### Who may publish a name (since v0.7.0)
 
-In v0.6.5, anyone who can edit a server can publish any free name of a connected zone. From the next release, editing the server is not enough. A user who sets or changes a hostname that belongs to a connected zone also needs the **Publish server names in a selected DNS zone** permission (`dns:publish`), with that zone selected. Admins, and users with every permission (`*`) on the server's namespace, can always publish. In a panel role, pick the permission and its zones under **Users & RBAC → Roles**; these are the zones of the home cluster. For another cluster, use a role of that cluster or namespace. See the [permission catalog](../permission-catalog/).
+In v0.6.5, anyone who can edit a server can publish any free name of a connected zone. Since v0.7.0, editing the server is not enough. A user who sets or changes a hostname that belongs to a connected zone also needs the **Publish server names in a selected DNS zone** permission (`dns:publish`), with that zone selected. Admins, and users with every permission (`*`) on the server's namespace, can always publish. In a panel role, pick the permission and its zones under **Users & RBAC → Roles**; these are the zones of the home cluster. For another cluster, use a role of that cluster or namespace. See the [permission catalog](../permission-catalog/).
 
 - With nested zones, the longest matching zone counts. A selection of `example.com` does not cover `play.games.example.com` when `games.example.com` is also connected.
 - A clone keeps the hostname of its source, so it needs the permission too. A restore into a new server does not.
@@ -344,7 +344,7 @@ A load balancer that reports only a host name gets no address record. Its SRV re
 
 ### Public mappings
 
-Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove a mapping. From the next release, `*` is no longer enough: an admin can change mappings, and so can a user who was granted the networking edit permission for the `dns.publicMappings` field on that server. Only an admin can create a server that already has mappings.
+Use `publicMappings` when a router or edge forwards a public address and port to the server. It is the only source for a NAT edge, because Gameplane has no other way to learn the public port. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove a mapping. Since v0.7.0, `*` is no longer enough: an admin can change mappings, and so can a user who was granted the networking edit permission for the `dns.publicMappings` field on that server. Only an admin can create a server that already has mappings.
 
 ```yaml
 apiVersion: gameplane.local/v1alpha1
@@ -509,7 +509,7 @@ kubectl -n <game namespace> get gameserver <name> -o jsonpath='{.status.dns}'
 | A zone is **Zone not found** | The credentials work, but the account has no zone of that name. Check the name, and for Hetzner that the zone is in primary mode. |
 | A secondary does not get the zone | Check that it reaches port 53 on `gameplane-dns-zone-dns`, that its address is inside a listed `/32`, and that its TSIG key matches the Secret. Refusals are in the zone manager log. |
 | Records stay Pending for a long time | See **Pending** in the reasons above. A rate-limited provider backs off up to 5 minutes between tries. |
-| Saving a server says publishing the name requires the `dns:publish` permission (next release) | The role lacks the permission for that zone. See [Who may publish a name](#who-may-publish-a-name-next-release). |
+| Saving a server says publishing the name requires the `dns:publish` permission (since v0.7.0) | The role lacks the permission for that zone. See [Who may publish a name](#who-may-publish-a-name-since-v070). |
 
 ## Not covered
 

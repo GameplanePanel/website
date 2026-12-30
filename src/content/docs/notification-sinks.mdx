@@ -63,7 +63,7 @@ kubectl -n gameplane-system-credentials label secret team-alerts \
 
 Then create the sink row in **Admin Settings → Notifications** with `configRef: team-alerts`. Secrets created outside the dashboard are never deleted through the dashboard (only those with the `managed-by` label are).
 
-(next release) Give each sink its own Secret. Delivery refuses reserved infrastructure Secrets, Secrets owned by a GameServer and console credentials.
+Give each sink its own Secret. Since v0.7.0, delivery refuses reserved infrastructure Secrets, Secrets owned by a GameServer and console credentials.
 
 ### Secret keys per provider
 
@@ -122,7 +122,7 @@ Sinks with no explicit event filter receive the defaults above (failures + paire
 
 ### Test a sink
 
-Use `POST /admin/notifications/sinks/{name}/test` (permission `config:manage`) to send a synthetic event to the *persisted* sink synchronously (next release: `config:notifications:read` with `config:notifications:test` is enough):
+Use `POST /admin/notifications/sinks/{name}/test` (permission `config:manage`) to send a synthetic event to the *persisted* sink synchronously (since v0.7.0, `config:notifications:read` with `config:notifications:test` is enough):
 
 - `200 {"delivered":true}` — success
 - `422` — no `configRef` (Needs secret state)

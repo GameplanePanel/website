@@ -205,7 +205,7 @@ When a registry provider has modpacks (e.g., Modrinth modpacks, Thunderstore col
 - **env**: additional fixed environment variables applied when the modpack is active (e.g. `{TYPE: MODRINTH}`).
 - **versionEnv**: the game-image environment variable set to the pinned pack version (e.g. "MODRINTH_VERSION"). The chosen pack is stored in `GameServer.spec.modpack`.
 
-Steam Workshop collections use the same `modpacks` block: `refEnv` receives the collection ID. Counter-Strike 2 servers can install a collection from the **Modpacks** tab (next release). Steam keeps no older versions, so the server loads the current content of the collection at each start.
+Steam Workshop collections use the same `modpacks` block: `refEnv` receives the collection ID. Counter-Strike 2 servers can install a collection from the **Modpacks** tab (since v0.7.0). Steam keeps no older versions, so the server loads the current content of the collection at each start.
 
 ### Credentials for protected registries
 

@@ -72,7 +72,7 @@ Roll back only if validation fails and the release-specific downgrade window per
 1. Note the last-known-good version before the upgrade.
 2. Until a per-release rollback-window convention exists, treat any CRD field removal or required-field addition as rollback-unsafe by default. Confirm compatibility by diffing `operator/api/v1alpha1/*_types.go` between your source and target tags before attempting a downgrade.
 3. If the path is not explicitly safe, do not attempt rollback; instead, open a GitHub issue or contact the maintainers.
-4. Database migrations are not reversed. The API does not start on a database that a newer version migrated, unless `GAMEPLANE_ALLOW_NEWER_SCHEMA=true` is set for an emergency. After the v0.7.0 access reset (next release), never run an older API against that database.
+4. Database migrations are not reversed. The API does not start on a database that a newer version migrated, unless `GAMEPLANE_ALLOW_NEWER_SCHEMA=true` is set for an emergency. After the v0.7.0 access reset, never run an older API against that database.
 
 <DocsQuickReference
   label="UPGRADE GATE"

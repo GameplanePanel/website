@@ -96,7 +96,7 @@ api:
 
 Since v0.6.5, `api.db.driver=postgres` with no connection of your own makes the chart create the panel database: a CloudNativePG `Cluster` named `gameplane-db` with 3 copies (`api.db.bundled.instances`; `1` for a single-node homelab), a verified TLS connection (`sslmode=verify-full`) and its own NetworkPolicy. Install CloudNativePG 1.30 or newer first; the chart never installs, upgrades or removes it, and the install stops with a clear message when it is missing. SQLite stays the default and existing installs are not touched.
 
-The settings are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/install.md#bundled-postgresql-database). `helm uninstall` keeps the database, its volumes and its Secrets.
+The settings are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/install.md#bundled-postgresql-database). `helm uninstall` keeps the database, its volumes and its Secrets.
 
 #### Back up the bundled database
 
@@ -113,11 +113,11 @@ kubectl -n gameplane-system logs job/gameplane-db-backup-now --all-containers
 
 #### Restore the bundled database
 
-The suspended CronJob `gameplane-db-restore` holds the restore. You stop the API, run a Job from that CronJob, end the sign-ins and tokens that the backup brought back, review accounts and grants, and start the API again. Follow every step of the procedure for your release: [v0.6.5](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/panel-recovery.md#bundled-database-backup-and-restore), or [the next release](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#bundled-database-backup-and-restore), which restores under a maintenance fence.
+The suspended CronJob `gameplane-db-restore` holds the restore. You stop the API, run a Job from that CronJob, end the sign-ins and tokens that the backup brought back, review accounts and grants, and start the API again. Follow every step of the procedure for your release: [v0.6.5](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/panel-recovery.md#bundled-database-backup-and-restore), or [v0.7.0 and later](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/panel-recovery.md#bundled-database-backup-and-restore), which restores under a maintenance fence.
 
 #### Upgrade the PostgreSQL version
 
-A chart upgrade brings new images of the same PostgreSQL major version. It never changes the major version by itself. On v0.6.5, move to a new major version (17 or 18) like this; on the next release, follow the [fenced upgrade](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#upgrading-the-bundled-database) instead.
+A chart upgrade brings new images of the same PostgreSQL major version. It never changes the major version by itself. On v0.6.5, move to a new major version (17 or 18) like this. Since v0.7.0, follow the [fenced upgrade](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/install.md#upgrading-the-bundled-database) instead.
 
 1. Take a backup by hand and check that it completed.
 2. Set `api.db.bundled.postgresVersion` to the new version and run `helm upgrade`. The database and the panel are down while it moves, about two minutes for a small panel. Game servers keep running.
@@ -128,7 +128,7 @@ A chart upgrade brings new images of the same PostgreSQL major version. It never
      psql -d gameplane -c "ANALYZE"
    ```
 
-With Argo CD or `helm template`, set `postgresVersion` to the running version even when you do not upgrade it. PostgreSQL cannot go back to a lower major version. The [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/install.md#upgrading-the-bundled-database) describes the way back and how to upgrade CloudNativePG itself.
+With Argo CD or `helm template`, set `postgresVersion` to the running version even when you do not upgrade it. PostgreSQL cannot go back to a lower major version. The [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/install.md#upgrading-the-bundled-database) describes the way back and how to upgrade CloudNativePG itself.
 
 ## Migrate and operate
 

@@ -12,7 +12,7 @@ covers: ["Connection maps", "mTLS and TLS", "Protocol contracts", "Ports"]
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsTable from "../../components/docs/DocsTable.astro";
 
-Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes v0.6.5 with the default ports.
+Every connection between Gameplane's parts has a number on the maps below. The same number leads to its contract further down: who opens the connection, the port, the encryption, the authentication and the messages. The page describes v0.7.0 with the default ports, and names what differs on v0.6.x.
 
 ## Connection maps
 
@@ -238,7 +238,7 @@ The API reads and writes Gameplane resources, watches them for `/events`, stream
 | Encryption | HTTPS |
 | Authentication | ServiceAccount token |
 
-The operator watches Gameplane resources and creates what they describe: StatefulSets, Services, volumes, certificates, Jobs and network policies. It writes the result to each resource's `status`. **The API and the operator never call each other.** The Kubernetes API is the only place where they meet. In a combined installation the operator also checks the health of each registered remote cluster every 2 minutes, with that cluster's kubeconfig. From the next release it also checks a cluster again as soon as its kubeconfig Secret appears or changes.
+The operator watches Gameplane resources and creates what they describe: StatefulSets, Services, volumes, certificates, Jobs and network policies. It writes the result to each resource's `status`. **The API and the operator never call each other.** The Kubernetes API is the only place where they meet. In a combined installation the operator also checks the health of each registered remote cluster every 2 minutes, with that cluster's kubeconfig. Since v0.7.0 it also checks a cluster again as soon as its kubeconfig Secret appears or changes.
 
 ## Control plane to game pods
 

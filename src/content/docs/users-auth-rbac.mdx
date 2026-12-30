@@ -88,7 +88,7 @@ Gameplane defines three built-in roles that cannot be deleted:
 - **Operator**: Manage game servers, backups, templates, and backup schedules. Read access to modules, backup destinations, cluster info, and the permission catalog.
 - **Viewer**: Read-only access across the control panel (servers, backups, templates, modules, cluster info, permissions).
 
-You can edit the **operator** and **viewer** roles. **Reset to default** in the role editor (next release) fills in the permissions and description a role shipped with. The server roles Viewer, Power User, Operator and Administrator have the same button. Nothing changes until you review and save.
+You can edit the **operator** and **viewer** roles. **Reset to default** in the role editor (since v0.7.0) fills in the permissions and description a role shipped with. The server roles Viewer, Power User, Operator and Administrator have the same button. Nothing changes until you review and save.
 
 ### Custom roles
 
@@ -108,7 +108,7 @@ The permission catalog includes:
 - **Global settings:** View and manage global platform settings (authentication, notifications, telemetry, module upload limits).
 - **Network captures:** Enable, start, stop, download, and delete packet captures (only the admin role has this by default).
 - **Themes:** Manage theme sources.
-- **DNS (next release):** Publish server names in a selected DNS zone (only admins by default).
+- **DNS (since v0.7.0):** Publish server names in a selected DNS zone (only admins by default).
 
 On v0.6.x, owner-only server operations (transferring ownership, editing collaborators, wiping data, deleting the server) require either the server's owner or an admin. Operator-role users keep their other server permissions but cannot perform these four operations on servers they don't own.
 
@@ -152,7 +152,7 @@ sequenceDiagram
   A-->>B: Set session and CSRF cookies, 302 to /
 ```
 
-### Skipping the login page (next release)
+### Skipping the login page (since v0.7.0)
 
 When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. This is on by default, so an SSO-only install changes after the upgrade. To always show the login page, set the Helm value below. It also covers providers added in the dashboard.
 
