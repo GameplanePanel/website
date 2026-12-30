@@ -19,7 +19,7 @@ The diagram below shows the trust boundaries between the browser, the API, the a
 ```mermaid
 flowchart LR
   B["Browser"] -- "HTTPS, session cookie + CSRF,<br/>local or OIDC login" --> API
-  API -- "mTLS, operator-managed CA" --> AG["Local agent"]
+  API -- "mTLS, one certificate per part" --> AG["Local agent"]
   API -- "dedicated mTLS, enrolled URI SAN" --> GW["Remote gateway"]
   GW -- "agent mTLS, UID-bound routes" --> RAG["Remote agent"]
   AG -- "ServiceAccount: own GameServer status" --> K["Kubernetes API"]
@@ -28,8 +28,8 @@ flowchart LR
   AG -- "netguard IsPublic" --> DL["Mod downloads"]
   AG -- "gameaction checks" --> GAME["Game console (RCON)"]
   API -- "gameaction checks, pod attach" --> GAME
-  API -- "HTTP JSON webhook" --> SB["audit-syslog-bridge"] --> SYS["Syslog collector"]
-  API -- "daily report" --> TR["telemetry-receiver"]
+  API -- "mTLS: audit events" --> SB["audit-syslog-bridge"] --> SYS["Syslog collector"]
+  API -- "mTLS: daily report" --> TR["telemetry-receiver"]
 ```
 
 ## Authentication
@@ -52,9 +52,15 @@ Generic POST and PUT requests never take `metadata.ownerReferences` or `metadata
 
 The transfer, collaborator-edit and wipe patches are conditional on the server's `resourceVersion` as read by the ownership check. If the server changes in between (for example its ownership is transferred), the API re-reads it.
 
+## Between Gameplane's parts
+
+From v0.7.2 every connection between two parts of an install is mTLS. One certificate authority per install gives each part its own certificate, and every receiver checks during the TLS handshake which part is calling. A stolen certificate opens only what its part may call: the one of `monitoring` opens metrics and nothing else, and the ones of `web` and `sftp` reach the API, which still wants a user's session or password. The certificate of the agent, the capture sidecar or the tunnel opens nothing. Certificates renew by themselves, and [the authority can be replaced](../credential-rotation/#certificates-between-gameplanes-parts) while the panel runs.
+
+Only health check ports have no TLS. They answer a fixed word and nothing about the install. [Component communication](../component-communication/) lists every connection.
+
 ## API ↔ Agent
 
-mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material is present. From v0.6.0 the operator reissues an agent TLS Secret whose key does not match its certificate, or whose `ca.crt` is not the current CA.
+mTLS, and the agent does not start without a certificate. It lets in only the API, the operator and the gateway, each on its own routes, and the API checks that it reached the agent of the server it meant. From v0.6.0 the operator reissues an agent TLS Secret whose key does not match its certificate, or whose `ca.crt` is not the current CA.
 
 ## API ↔ remote gateway
 
@@ -104,7 +110,7 @@ The DNS layer (the add-on chart `gameplane-dns`; see [DNS records](../dns-record
 - **Provider credentials.** Each provider zone has one Secret in its provider's DNS namespace, labelled `gameplane.io/dns-credentials=<provider>`. The API writes it when an admin adds a zone. No route returns a value: the API and the dashboard only report whether the credentials are set, and the audit log records names, kinds and counts only. Disconnecting a zone deletes its Secret only when the API created it. A Secret an admin made before adding the zone is kept.
 - **Who can read them.** Only the DNS managers. Each enabled manager is its own Deployment with its own ServiceAccount, and it can read Secrets only in its own DNS namespace. A manager never sends a credential to the hub.
 - **TSIG keys.** Each secondary of a hosted zone has a TSIG key in a Secret you create, labelled `gameplane.io/dns-credentials=zone`. The API never creates, returns or edits a key. Only `hmac-sha256` is accepted. The zone manager answers only SOA, AXFR and IXFR, and only for a request signed with a verified key from the secondary's allowed CIDR. AXFR over UDP is refused. List each secondary as a single `/32` or `/128`, and give each its own key.
-- **mTLS between the hub and the managers.** The hub calls each manager over HTTPS on port 8443 with TLS 1.3 and a client certificate. The chart generates a CA (`gameplane-dns-ca`) at install time and reuses it on upgrade.
+- **mTLS between the hub and the managers.** The hub calls each manager over HTTPS on port 8443 with TLS 1.3 and the hub's own certificate, the only one a manager accepts. The certificates come from the authority of the install.
 - **Admins only, audited.** Zone and record routes need the administrator role on the target cluster. Zone and record changes are written to the audit log.
 - **Never overwrite what is not ours.** Gameplane changes or deletes only records whose ownership marker names this cluster and server.
 - **Publishing a name is its own permission (next release).** A new hostname in a connected zone needs `dns:publish` for that zone, not only the right to edit the server. The API checks it, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [who may publish a name](../dns-records/#who-may-publish-a-name-next-release).
@@ -147,7 +153,7 @@ These URLs carry a credential and must be `https://`. Plain `http://` is refused
 - **A custom audit webhook** (`api.audit.webhook.url`), which receives every audit event with the `Authorization` value from `api.audit.webhook.authSecretRef`.
 - **A custom telemetry endpoint** (`api.telemetry.endpoint`), which receives the ingest token. The project default endpoint was already https.
 
-The bundled audit syslog bridge and the bundled telemetry receiver are exempt. The chart wires them itself and they stay in-cluster plain HTTP until the links between Gameplane's own components get TLS. The exemption covers only the bundled Service's own URL in the API's namespace, so it is not an opt-in for any other receiver.
+The audit syslog bridge and telemetry receiver add-ons follow the same rule: the API calls them over mTLS and checks that it reached that part.
 
 The rule is checked twice: when the setting is accepted (the dashboard API, the chart render) and when the client uses it. A value saved before the rule, a Secret written with `kubectl`, or a redirect is refused at use time. An upgrade rewrites nothing, so these change on upgrade:
 

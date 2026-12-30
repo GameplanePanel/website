@@ -43,22 +43,7 @@ helm upgrade --install ingress-nginx ingress-nginx \
 
 ingress-nginx has had no security fixes since March 2026. That matters most when the dashboard is open to the internet. Then use Traefik with its ingress-nginx provider instead, as in the [production install](../production-installation/#ingress-controller).
 
-Keeping Traefik with its normal settings also works for the dashboard (`--set ingress.className=traefik`). The chart's nginx annotations for upload size, long-lived connections and rate limits then do nothing, and CI does not test that setup. Traefik also cuts off uploads that take longer than 60 seconds. To lift that limit for everything behind its HTTPS port, apply this with `kubectl`:
-
-```yaml
-apiVersion: helm.cattle.io/v1
-kind: HelmChartConfig
-metadata:
-  name: traefik
-  namespace: kube-system
-spec:
-  valuesContent: |-
-    ports:
-      websecure:
-        transport:
-          respondingTimeouts:
-            readTimeout: 0
-```
+Keeping Traefik with its normal settings also works for the dashboard (`--set ingress.className=traefik`) after two settings: see [Traefik](../ingress-tls-access/#https-between-the-controller-and-the-dashboard). The chart's nginx annotations for upload size, long-lived connections and rate limits then do nothing. That setup was checked by hand, not in CI.
 
 ## 2. Install Gameplane
 
@@ -101,10 +86,10 @@ printf '%s' "$ADMIN_PASSWORD" | kubectl -n gameplane-system exec -i deploy/gamep
 
 Open `https://gameplane.home.example` and sign in.
 
-To look at the dashboard without DNS or a certificate, forward a port and open `http://localhost:8080`. Browsers accept the `Secure` cookie on `localhost`:
+To look at the dashboard without DNS or a certificate, forward a port and open `https://localhost:8443`. The browser warns once, because the certificate comes from the panel's own authority:
 
 ```sh
-kubectl -n gameplane-system port-forward svc/gameplane-web 8080:80
+kubectl -n gameplane-system port-forward svc/gameplane-web 8443:443
 ```
 
 ## 3. Create a server

@@ -34,16 +34,16 @@ serviceMonitors:
 
 Monitors, alert rules and dashboards are all on. Turn one off with `serviceMonitors.enabled`, `rules.enabled` or `dashboards.enabled` set to `false`. After you change `operator.gameNamespaces` in the main chart, run `helm upgrade` on this chart too: it reads the list only when it is installed or upgraded.
 
-This creates ServiceMonitors for the operator and API, plus PodMonitors for agent sidecars and relay tunnel pods. Agent metrics are plain HTTP on port `9090`; tunnel metrics share the health listener on `8091`. Neither uses the mTLS control port `8090`. The monitors and alerts of the DNS, SFTP and telemetry receiver add-ons are settings of those charts, `serviceMonitor` and `prometheusRule`. The receiver's monitor also needs its dashboard token. Its `/metrics` moved to the dashboard port `8081` in v0.4.0 and requires `Authorization: Bearer` with the dashboard token.
+This creates ServiceMonitors for the operator and API, plus PodMonitors for agent sidecars and relay tunnel pods. Every metrics port asks for the monitoring certificate, which the add-on sets up (see [below](#the-monitoring-certificate)). The monitors and alerts of the DNS, SFTP and telemetry receiver add-ons are settings of those charts, `serviceMonitor` and `prometheusRule`.
 
 The diagram below shows how each metrics endpoint reaches Prometheus, the alert rules, and the Grafana dashboards.
 
 ```mermaid
 flowchart LR
-  agent["Agent sidecar :9090 metrics"] --> pma["PodMonitor gameplane-agent"]
-  tunnel["Tunnel relay :8091 health and metrics"] --> pmt["PodMonitor gameplane-tunnel"]
-  op["Operator :8080 metrics"] --> smo["ServiceMonitor gameplane-operator"]
-  api["API metrics listener"] --> sma["ServiceMonitor gameplane-api"]
+  agent["Agent sidecar :9090 metrics (mTLS)"] --> pma["PodMonitor gameplane-agent"]
+  tunnel["Tunnel relay :9092 metrics (mTLS)"] --> pmt["PodMonitor gameplane-tunnel"]
+  op["Operator :8080 metrics (mTLS)"] --> smo["ServiceMonitor gameplane-operator"]
+  api["API :9090 metrics (mTLS)"] --> sma["ServiceMonitor gameplane-api"]
   pma --> prom["Prometheus"]
   pmt --> prom
   smo --> prom
@@ -52,6 +52,14 @@ flowchart LR
   cm["Dashboard ConfigMap (label grafana_dashboard=1)"] --> graf["Grafana sidecar"]
   graf -- "queries" --> prom
 ```
+
+### The monitoring certificate
+
+From v0.7.2, every metrics port speaks HTTPS and answers only to one certificate, that of the part `monitoring`. It opens nothing else. With the add-on there is nothing to set up.
+
+- **Upgrading with the add-on:** upgrade `gameplane-monitoring`, and every add-on with `serviceMonitor.enabled`, right after the main chart. Its PodMonitors move from the games namespace to the release namespace, so a Prometheus that looks only at the games namespace must look there too.
+- **With your own scrape settings:** they stop working until you give them the certificate. The [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#your-own-scrape-settings) shows how to ask for it and use it.
+- **Moved ports:** relay metrics went from `8091` to `9092`. The telemetry receiver's went from its dashboard port to `9090` and no longer need the dashboard token.
 
 ## Operator metrics
 

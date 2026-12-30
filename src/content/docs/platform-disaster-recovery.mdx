@@ -259,8 +259,7 @@ A platform-wide rebuild must follow this sequence:
 
   ```bash
   kubectl -n gameplane-system logs deploy/gameplane-api | grep "started\|listening"
-  kubectl -n gameplane-system port-forward svc/gameplane-api 8080:80 &
-  curl -s http://localhost:8080/healthz
+  kubectl -n gameplane-system rollout status deploy/gameplane-api
   ```
 
 ### 4. Restore CRDs and resource ownership

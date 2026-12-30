@@ -56,7 +56,7 @@ The chart refuses to render when a requirement is not met:
 
 - `operator.enabled` must be `true`. The hub is installed with the operator, and the operator builds the records.
 - At least one manager must be enabled.
-- A render without a cluster (Argo CD, `helm template`) must set `offlineCertificates: true` and `clusterID`, because the chart cannot read the certificates it made before.
+- A render without a cluster (Argo CD, `helm template`) must set `clusterID`.
 
 `clusterID` is the stable identity of the cluster, written into every ownership marker. Leave it empty to use `gateway.clusterID`, or the UID of the `kube-system` namespace read from the live cluster. Keep it unique among the clusters that share a zone. An offline render (`helm template`) with neither set fails, so set it there. See the [Helm values reference](../helm-values-reference/) for every value.
 
