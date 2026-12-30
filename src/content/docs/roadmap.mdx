@@ -30,9 +30,10 @@ contains it.
 
 ## In progress
 
-- **Per-server access and finer permissions** ([#1063](https://github.com/GameplanePanel/Gameplane/issues/1063), [PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)): server roles that give each person exactly the actions they need on one server, invitations, and blocks. It replaces today's access model, so upgrading will need an access reset. It is in testing as the v0.7.0 beta pre-releases.
 - **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups ship since v0.6.5 as an experimental option; making it the default is still open.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
+- **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as monitoring, DNS and SFTP move into add-on charts of their own, to keep the main chart small. The pull requests are in review, starting with [PR #1437](https://github.com/GameplanePanel/Gameplane/pull/1437).
+- **Encrypt every internal connection** ([spec 057](https://github.com/GameplanePanel/Gameplane/tree/master/specs/057-encrypt-internal-connections)): mTLS between all Gameplane parts, each with its own certificate from one CA, and each part checks who is calling. The pull requests are in review, starting with [PR #1455](https://github.com/GameplanePanel/Gameplane/pull/1455).
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
 
 ---
@@ -41,17 +42,13 @@ contains it.
 
 v1 waits for these:
 
-- **Per-server access.** The new access model has to land before v1, because
-  existing installs must reset access when they upgrade to it
-  ([PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)).
 - **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363), released in v0.6.5, fixed the bugs the
   recovery drills found. Two gaps stay open: restores can fail on
   storage that ignores `fsGroup`, such as the k3s default `local-path`, for
   the official modules that do not name the user their game runs as; and
   nothing checks a backup repository for damage.
 - **HTTPS only for the remaining outside addresses.** Backup repositories and
-  module and theme sources can still be set to plain HTTP. This follows
-  per-server access.
+  module and theme sources can still be set to plain HTTP.
 
 ---
 
@@ -66,10 +63,9 @@ These have a written spec and no code yet. None of them blocks v1.
 - **Module addons** ([spec 054](https://github.com/GameplanePanel/Gameplane/tree/master/specs/054-module-addons)): a game module can bring its own screens to each server. Rust comes first, with a rich player list, chat log, timed bans, scheduled commands and a live map; a smaller one for Minecraft Java follows.
 - **Safer restore of servers with several volumes** ([spec 048](https://github.com/GameplanePanel/Gameplane/tree/master/specs/048-safe-multivolume-restore)): when restoring an uploaded archive fails partway, the server's old data is put back.
 - **Pterodactyl egg import** ([spec 056](https://github.com/GameplanePanel/Gameplane/tree/master/specs/056-egg-import)): turn a Pterodactyl egg into a Gameplane template.
-- **Encrypt every internal connection** ([spec 057](https://github.com/GameplanePanel/Gameplane/tree/master/specs/057-encrypt-internal-connections)): mTLS between all Gameplane parts, each with its own certificate from one CA, and each part checks who is calling.
-- **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as DNS move from on/off flags to separate Helm installs, to keep the main chart small.
-- **Changelog when updating a module** ([spec 059](https://github.com/GameplanePanel/Gameplane/tree/master/specs/059-module-update-changelog)): the Modules page shows what changes before you update a module, for every version in between that has notes, says which versions have none, and warns about steps such as copying a world first. It starts after per-server access is merged.
-- **Shared code repositories** ([spec 051](https://github.com/GameplanePanel/Gameplane/tree/master/specs/051-shared-code-repos)): one copy of the CRD types and small helpers that the split components repeat today. It starts after per-server access is merged.
+- **Changelog when updating a module** ([spec 059](https://github.com/GameplanePanel/Gameplane/tree/master/specs/059-module-update-changelog)): the Modules page shows what changes before you update a module, for every version in between that has notes, says which versions have none, and warns about steps such as copying a world first.
+- **Shared code repositories** ([spec 051](https://github.com/GameplanePanel/Gameplane/tree/master/specs/051-shared-code-repos)): one copy of the CRD types and small helpers that the split components repeat today.
+- **Interactive guides** ([spec 060](https://github.com/GameplanePanel/Gameplane/tree/master/specs/060-interactive-guides)): on the docs website, click through a task such as creating a server or restoring a backup in a practice dashboard that runs only in your browser.
 
 ### Production-readiness hardening (planned)
 
@@ -107,28 +103,22 @@ The steps are in
 and the runtime behavior in
 [active-active API state](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#active-active-api-state).
 
-What CI covers today: the `api (postgres)` job runs the tests of
-`api/internal/db`, `api/internal/controlplane` and `api/cmd` against a real
-PostgreSQL server, and the `e2e-postgres` job runs the auth,
-roles and RBAC e2e buckets on it, plus four PostgreSQL buckets:
-`postgres-upgrade` (an upgrade of a populated install from the previous published
-release) and, on the working-tree chart, `postgres-availability` (a deployment-strategy change and
-outage recovery), `postgres-pitr` (point-in-time recovery to a named WAL
-restore point) and `postgres-ha` (a two-replica rolling upgrade, session
-revocation on either replica, worker election after a replica is lost, loss of
-one worker node and a PostgreSQL outage).
+The two `api (postgres)` jobs run the full API test suite, including handlers,
+authentication and audit, against a real PostgreSQL server. The `e2e-postgres`
+job runs the auth, roles and RBAC e2e buckets on it, plus four PostgreSQL
+buckets: `postgres-upgrade` (an upgrade of a populated install from the previous
+published release) and, on the working-tree chart, `postgres-availability` (a
+deployment-strategy change and outage recovery), `postgres-pitr` (point-in-time
+recovery to a named WAL restore point) and `postgres-ha` (a two-replica rolling
+upgrade, session revocation on either replica, worker election after a replica
+is lost, loss of one worker node and a PostgreSQL outage).
 
-It stays **experimental** until the rest lands:
+It stays **experimental** while two areas still need qualification:
 
-- the handler, auth and audit test suites run against Postgres, not only the
-  packages and the e2e buckets above;
-- the high-availability mode is qualified beyond the CI fixture: database
-  failover on a real PostgreSQL platform and a longer run under load. Known
-  limits of the current design: a crash between reserving and delivering a
-  notification can lose it, and a retried delivery can reach the receiver
-  twice;
-- more than one API replica for a standalone panel, which is qualified with
-  one process only.
+- high availability needs a failover exercise on a real PostgreSQL platform and
+  a longer run under load. A crash between reserving and delivering a
+  notification can lose it, and a retried delivery can reach the receiver twice;
+- a standalone panel has been qualified with one API process only.
 
 ### Users page: service accounts and identity-provider tabs (v1.1)
 
@@ -197,6 +187,16 @@ Total: 35 modules. Five of them (Minecraft Bedrock, Conan Exiles, Unturned, Core
 ---
 
 ## Shipped releases
+
+### Shipped in v0.7.0 (2026-12-30)
+
+- Per-server access: server roles, Blocks and invitations replace the old access model. Upgrading from 0.6.x needs an [access reset](../upgrades-migrations/#upgrading-to-070).
+- Admins can approve single quick actions for people without console access.
+- A warning and a backup before a game version change that can damage the world.
+- Publishing a server name in a DNS zone needs its own permission.
+- Counter-Strike 2 Workshop collections can be installed.
+
+Full list: [changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md).
 
 ### Shipped in v0.6.5 (2026-12-27)
 

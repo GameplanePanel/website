@@ -17,22 +17,40 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 Check the release notes and Kubernetes compatibility before selecting an image. Database changes can prevent a chart rollback.
 
-<DocsCallout icon="shield-alert" title="The v0.7 beta requires a fenced access cutover">
-Read the [operator procedure](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md) before changing the release. Keep the old API serving until the maintenance window. A normal rolling upgrade cannot perform this cutover.
+<DocsCallout icon="shield-alert" title="v0.7.0 requires a fenced access cutover">
+Read the [operator procedure](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md) before changing the release. Keep the old API serving until the maintenance window. A normal rolling upgrade cannot perform this cutover.
 </DocsCallout>
 
-### Moving to the v0.7 beta
+### Upgrading to 0.7.0
 
-1. Run `access-reset dry-run` and review the affected accounts, primary administrators, old collaborator and supplemental grants, and unavailable clusters. Record the latest audit event and its hash independently.
-2. Isolate writers and drain old readers. Keep the API in maintenance with `api.accessMaintenance=true` and an empty `api.accessResetCheckpoint`. Repeat the dry run under the fence. Verify a private database backup and matching workload records before activation.
-3. Run `access-reset activate` with the verified backup and fenced inputs. Run `access-reset checkpoint` before leaving maintenance. Upgrade agents, gateways, SFTP and capture sidecars on each cluster. Check the [local SFTP Secret](../sftp-access/#local-service-token-in-the-v07-beta) before restarting the API. Re-enroll [remote endpoints](../sftp-access/#remote-clusters) before reopening.
-4. Set `api.accessMaintenance=false` and supply the checkpoint's `policy` digest in `api.accessResetCheckpoint`. Keep that digest for later Argo CD or offline renders. Reserve `fresh` for a verified empty database. Verify access behind the fence and review removed grants in Users before reopening. Review returning clusters separately.
+v0.7.0 replaces collaborators and supplemental grants with [per-server access](../ownership-danger-zone/#per-server-access). The upgrade removes the old grants, so plan a window in which the panel is offline and give people access again afterwards. Owners and primary panel roles are kept.
 
-If an interrupted beta upgrade left an inactive database, activation checks the original four roles and refuses unexpected assignments. Keep the database fenced and preserve it for comparison with the independent backup. Do not delete grants to make activation pass.
+Coming from 0.6.x, follow the [full cutover runbook](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md) from start to finish. Read it before the window, because some steps must happen while the old version still runs:
+
+- **Test local admin recovery first.** Activation needs a built-in primary administrator who can sign in with a local password. An OIDC-only install must create that account with the currently deployed release, before the panel is fenced, and prove that the password works.
+- **Verify a rollback backup before you change the CRDs** or upgrade the release. Keep the release settings, a standalone panel's management key and the matching workload records with it. The runbook takes a second backup later, under the fence.
+- **The [routine Helm command](#run-the-upgrade) below cannot do this migration.** The chart refuses a plain `helm upgrade` from 0.6.x.
+- **Remote SFTP endpoints** must be [enrolled again](../sftp-access/#remote-clusters) before the panel reopens.
+
+If an interrupted upgrade to a v0.7.0 beta left an inactive database, activation checks the original four roles and refuses unexpected assignments. Keep the database fenced and preserve it for comparison with the independent backup. Do not delete grants to make activation pass.
 
 Create a fresh version 2 checkpoint on the trusted installation after upgrading, even if an earlier beta also wrote version 2. Take matching SQL and workload backups with writers stopped. Keep the checkpoint independently. Run `access-reset verify-recovery` before reopening a restore.
 
-The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after password or login changes, credential revocations and pruning of scoped audit events. Never run an older API against an activated database.
+The [recovery instructions](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint) explain when to refresh the checkpoint, including after password or login changes, credential revocations and pruning of scoped audit events. Never run an older API against an activated database.
+
+Also check these before you upgrade to 0.7.0:
+
+- **Coming from a 0.7.0 beta:** you do not repeat the reset. A quick action or metric approved in an earlier beta may need **Reapprove permission** under **Users → Server Role Library → Game Template Roles**. Check Counter-Strike 2 pause and resume rights given in a beta against module 1.3.1.
+- **Breaking: publishing a server name in a DNS zone needs its own permission.** After the upgrade only admins can give a server a new hostname in a connected zone or clone a server that has one, so add the permission to the roles that need it. Published names stay. See [who may publish a name](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/dns.md#who-may-publish-a-name).
+- **Breaking: three server settings are stricter.** Every permission (`*`) on the server's namespace is no longer enough to change DNS public mappings, service annotations or `exec` probes.
+- **Breaking (git module source only): the default git ref moves to the v0.7.0 module tag.** 14 modules change version, cs2 from 1.2.0 to 1.3.1; repin pinned Modules. If you set `defaultModuleSource.git.ref` yourself, or upgrade with `--reuse-values`, change it to `v0.7.0` in the same upgrade.
+- **Creating game templates** and changing their workload settings needs the cluster-wide permission `templates:admin`.
+- **Counter-Strike 2 on 0.6.x (`oci` module source):** module 1.3.1 needs Gameplane 0.7. When it becomes the latest version in the module registry, a cs2 Module without `spec.version` shows `Failed` with `IncompatibleOperator`. That can happen shortly before the v0.7.0 release page appears, because modules are published separately. Servers keep their template. If you stay on 0.6.x, set `spec.version` to `1.2.0` beforehand.
+- **Game servers restart once** after the operator upgrade.
+- **SSO-only installs skip the login page** when exactly one provider is on. Set `api.oidc.autoRedirect: false` to keep it.
+- **Pinned images and digests** from an earlier release stay on that release with `--reuse-values`. Update or remove them. It also keeps the old backup image, so set `operator.resticImage` to `restic/restic:0.20.0`.
+
+The full list is in [CHANGELOG 0.7.0](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/CHANGELOG.md).
 
 ### Routine release upgrades
 
@@ -130,13 +148,17 @@ Upgrade a non-production or canary environment first. Watch the rollout, check m
 
 ### Run the upgrade
 
+<DocsCallout icon="shield-alert" title="Not for 0.6.x to 0.7.0">
+This command is for routine upgrades. From 0.6.x to 0.7.0, follow [Upgrading to 0.7.0](#upgrading-to-070) instead.
+</DocsCallout>
+
 Once you have verified your values and backups, apply the upgrade to your cluster:
 
 ```bash
-# Upgrade to a specific version (e.g., 0.6.5)
+# Upgrade to a specific version (e.g., 0.7.0)
 helm upgrade gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
   --namespace gameplane-system \
-  --version 0.6.5 \
+  --version 0.7.0 \
   --values gameplane-values-backup.yaml \
   --wait
 
@@ -173,12 +195,12 @@ If migrations fail or core workflows are broken, use the release-specific rollba
     {
       icon: "refresh-cw",
       label: "Rollback Procedure",
-      text: "Each release documents a rollback path. For most releases, rolling back is a `helm upgrade` to the previous version plus a manual CRD schema downgrade. See the release notes for specifics.",
+      text: "Each release documents a rollback path. Roll back with `helm upgrade` to the previous version: the chart hook then applies that version's CRDs too. `helm rollback` does not run the hook. See the release notes for specifics.",
     },
     {
       icon: "shield-check",
       label: "Data Compatibility",
-      text: "Rollback is safe only when you understand the data compatibility. Some CRD schema changes are backward-compatible (adding optional fields); others are not (removing required fields). Review the CHANGELOG before rolling back.",
+      text: "Rollback is safe only when you understand the data compatibility. Some CRD schema changes are backward-compatible (adding optional fields); others are not (removing required fields). Older CRDs drop fields they do not know on the next write, and database migrations are not reversed. Review the CHANGELOG before rolling back.",
     },
     {
       icon: "file-code",
@@ -190,7 +212,7 @@ If migrations fail or core workflows are broken, use the release-specific rollba
 
 ### Rollback if needed
 
-Use the following example only if the release notes permit rolling back against the current database. For the v0.7 access cutover, [restore under a fence](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#restore-under-a-fence).
+Use the following example only if the release notes permit rolling back against the current database. For the v0.7.0 access cutover, [restore under a fence](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#restore-under-a-fence).
 
 ```bash
 # 1. Review the release notes for this version's rollback procedure
@@ -223,16 +245,15 @@ kubectl rollout status deploy/gameplane-api -n gameplane-system
 
 ## CRD updates on upgrade
 
-`helm upgrade` never updates CRDs (a Helm limitation: files under a chart's `crds/` directory are installed once and ignored afterwards). The chart works around this with `crds.autoApply` (enabled by default), a pre-install/pre-upgrade hook that runs `kubectl apply --server-side` over the current CRDs. No manual `kubectl apply` step is needed. The hook runs on every `helm upgrade`, and on a `helm install` only when the cluster holds CRDs from a different chart version that an earlier, uninstalled release left behind. A genuinely fresh install never depends on pulling the hook's `kubectl` image.
+`helm upgrade` never updates CRDs (a Helm limitation: files under a chart's `crds/` directory are installed once and ignored afterwards). The chart works around this with `crds.autoApply` (enabled by default), a pre-install/pre-upgrade hook that runs `kubectl apply --server-side` over the current CRDs. No manual `kubectl apply` step is needed. Since v0.5.0 the chart carries no `crds/` directory, and the hook runs on every `helm install` and `helm upgrade`. An air-gapped cluster must mirror `crds.autoApply.image` for both.
 
-If you set `crds.autoApply.enabled=false`, apply the CRDs yourself:
+If you set `crds.autoApply.enabled=false`, apply the CRDs of the target release yourself:
 
 ```sh
-kubectl apply --server-side -f charts/gameplane/charts/gameplane-crds/crds/
+kubectl apply --server-side --field-manager=helm -f charts/gameplane/charts/gameplane-crds/crds/
 ```
 
-- **Helm 3, reinstalling over leftover CRDs:** the hook runs, so air-gapped clusters need `crds.autoApply.image` mirrored for that case.
-- **Helm 4:** `crds/` is applied natively with a server-side apply under the field manager `helm`. CRDs last applied by v0.2.0-beta.8 or earlier were applied under the `kubectl` manager, so a Helm 4 `helm install` over such leftovers stops with `conflict with "kubectl" ... .spec.versions`. Re-run it once with `--force-conflicts`:
+- **v0.3.0 to v0.4.3 with Helm 4:** those charts also carried `crds/`, which is applied natively with a server-side apply under the field manager `helm`. CRDs last applied by v0.2.0-beta.8 or earlier were applied under the `kubectl` manager, so a Helm 4 `helm install` over such leftovers stops with `conflict with "kubectl" ... .spec.versions`. Re-run it once with `--force-conflicts`:
 
 ```sh
 helm install gameplane charts/gameplane -n gameplane-system --create-namespace --force-conflicts
@@ -248,7 +269,7 @@ The Helm 4 field-manager behavior and the hook-on-reinstall behavior above are p
 
 ## Upgrading to 0.6.5
 
-- **Breaking: copy your Project Zomboid world first.** Module 1.x kept the world inside the container, so the pod holds its only copy. Module 2.0.0 keeps it on the volume, but any restart before the copy loses the world, and this upgrade restarts running game servers. A Module without `spec.version` updates by itself as soon as v0.6.5 is published, even if you do not upgrade Gameplane: set it to `1.0.6` now. Then follow the [copy steps](https://github.com/GameplanePanel/module/blob/v0.6.5/project-zomboid/README.md#upgrading-from-1x) while the server is running, update the module to 2.0.0, and only then upgrade Gameplane. See [PR #1433](https://github.com/GameplanePanel/Gameplane/pull/1433).
+- **Breaking: copy your Project Zomboid world first.** Module 1.x kept the world inside the container, so the pod holds its only copy. Module 2.0.0 keeps it on the volume, but any restart before the copy loses the world, and this upgrade restarts running game servers. Since v0.6.5 was published, a Module without `spec.version` updates by itself, even if you do not upgrade Gameplane: set it to `1.0.6`, and do not stop, restart or edit the server before the copy. Then follow the [copy steps](https://github.com/GameplanePanel/module/blob/v0.6.5/project-zomboid/README.md#upgrading-from-1x) while the server is running, update the module to 2.0.0, and only then upgrade Gameplane. See [PR #1433](https://github.com/GameplanePanel/Gameplane/pull/1433).
 - **Breaking: a sign-in provider without role rules refuses new accounts.** Before, every account of such an SSO (OIDC) provider could sign in as viewer. Existing accounts keep their role. To keep letting new people in, add role rules or set a fallback role, for example `api.oidc.defaultRole: viewer`. See [PR #1410](https://github.com/GameplanePanel/Gameplane/pull/1410).
 - **Breaking: theme source credentials must name their source URL.** Annotate the Secret of each private `git` or `http` theme source once, as shown in [Theme sources](../theme-sources/). Until then that source does not refresh; installed themes keep working. See [PR #1401](https://github.com/GameplanePanel/Gameplane/pull/1401).
 - **Breaking: three server settings are for admins only.** Changing a server's DNS public mappings, its service annotations or a probe that runs a command needs the admin role, or every permission (`*`) on the server's namespace. What is already set stays. See [PR #1402](https://github.com/GameplanePanel/Gameplane/pull/1402), [PR #1425](https://github.com/GameplanePanel/Gameplane/pull/1425) and [PR #1432](https://github.com/GameplanePanel/Gameplane/pull/1432).
@@ -361,9 +382,9 @@ Close the rollback window only when:
 
 - **Data integrity verified:** All CRD records migrated cleanly (check `kubectl describe` for migration errors in Conditions).
 - **Workflows tested:** Logged in, created a server, ran console commands, verified backups and authentication.
-- **Version recorded:** Note the new version in your runbooks and team docs so you can rollback to the exact prior version if needed in the next 24 hours.
+- **Version recorded:** Note the new version in your runbooks and team docs so you know the exact prior version.
 
-Once 24 hours have passed without issues, backups of the pre-upgrade state become less relevant (newer backups have accumulated). At that point, safely delete old backup snapshots to reclaim storage.
+Keep the pre-upgrade database backup and server backups until you are sure that you will not roll back.
 
 ## Next steps
 

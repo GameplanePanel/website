@@ -76,7 +76,7 @@ Use strict build, lint, Vitest/MSW, and the appropriate Playwright mode; UI chan
   label="WEB CHECK"
   items={[
     "cd web && npm ci && npm run dev",
-    "npm test && npm run lint && npm run build",
+    "npx tsc --noEmit   # local check; CI runs tests and lint",
     "npm run test:e2e:mock   # live: make test-web-e2e-live",
   ]}
 />
@@ -84,7 +84,7 @@ Use strict build, lint, Vitest/MSW, and the appropriate Playwright mode; UI chan
 ### Build and type checking
 
 - **`npm run build`** — TypeScript strict compile (`tsc -b`) followed by Vite bundling. Fails on type errors; never bypass with `@ts-ignore` or `any` without explicit justification.
-- **`npm run lint`** — ESLint checks; must pass before commit.
+- **`npm run lint`** — ESLint and oxlint checks; must pass in CI.
 - **`npm test`** — Vitest unit suite with MSW mocking of the API layer; runs in parallel by default.
 
 ### E2E testing

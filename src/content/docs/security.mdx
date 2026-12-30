@@ -38,7 +38,7 @@ Local accounts with argon2id hashing, or OIDC (Keycloak, Google or another OpenI
 
 ## Authorization
 
-In the **v0.7 beta**, [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) combines the primary role, ownership, direct and inherited grants, and approved GameTemplate permissions. The API checks the registered cluster, namespace and server identity. A matching Block denies the operation. Deleting, wiping or transferring a server requires effective `server.view` and either ownership or primary panel administration. A server Administrator cannot perform those operations by virtue of that role.
+Since v0.7.0, [per-server access](../ownership-danger-zone/#per-server-access) combines the primary role, ownership, direct and inherited grants, and approved GameTemplate permissions. The API checks the registered cluster, namespace and server identity. A matching Block denies the operation. Deleting, wiping or transferring a server requires effective `server.view` and either ownership or primary panel administration. A server Administrator cannot perform those operations by virtue of that role.
 
 ### Access on v0.6.x
 
@@ -107,12 +107,13 @@ The DNS layer (the add-on chart `gameplane-dns`; see [DNS records](../dns-record
 - **mTLS between the hub and the managers.** The hub calls each manager over HTTPS on port 8443 with TLS 1.3 and a client certificate. The chart generates a CA (`gameplane-dns-ca`) at install time and reuses it on upgrade.
 - **Admins only, audited.** Zone and record routes need the administrator role on the target cluster. Zone and record changes are written to the audit log.
 - **Never overwrite what is not ours.** Gameplane changes or deletes only records whose ownership marker names this cluster and server.
+- **Publishing a name is its own permission (next release).** A new hostname in a connected zone needs `dns:publish` for that zone, not only the right to edit the server. The API checks it, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [who may publish a name](../dns-records/#who-may-publish-a-name-next-release).
 
 ## Share links
 
 Share links grant unauthenticated, token-bearing access to a single GameServer's status and connection address, optionally with permission to wake it. Because they are unauthenticated, their security rests on the token being hard to guess and hard to recover if the database or a backup leaks.
 
-In the **v0.7 beta**, the panel checks the creator's current access on every use. Suspension or a Block on `server.view` can disable the link. It can work again when access returns. Revoke the link to end access permanently.
+Since v0.7.0, the panel checks the creator's current access on every use. Suspension or a Block on `server.view` can disable the link. It can work again when access returns. Revoke the link to end access permanently.
 
 Anyone with a valid link can see the panel's configured instance name, the server name, and the description entered in the server's **Settings → General**. When the server is online, the page shows its published connection address and available player count. A configured server or template hostname appears with its game port when the operator publishes it.
 
@@ -210,6 +211,8 @@ The SBOM and the provenance statement are stored in the image index, under the d
   - A known-length upload reserves its whole size, plus the resume offset, before it writes.
   - An upload of unknown length (chunked, which includes every SFTP write) reserves the resume offset plus one 8 MiB chunk, claims each further chunk before copying it, and is aborted when a chunk does not fit above the floor. Files therefore cannot be written to a volume with less than that floor free.
   - The floor is a best-effort safeguard, not reserved capacity. The game and other writers on the volume are not counted, and storage quotas are not visible to the agent.
+
+From the next release, one failed database or Kubernetes read during an access check no longer closes a file save, upload, download or console: the API repeats the check once. Revoked access still closes the stream within five seconds, and the API log says when a check closed it.
 
 <DocsCallout icon="shield-alert" title="Found a security issue?">
   Report it privately via GitHub Security Advisories rather than a public issue — we'll coordinate

@@ -54,7 +54,7 @@ Rows marked as submodules have their own repository and `go.mod` and are not in 
 | `operator/` | controller-runtime Kubernetes operator; reconciles 12 CRDs (GameServer, GameTemplate, Cluster, Backup, BackupSchedule, BackupExport (v0.6.0 and later), Restore, Module, ModuleSource, NetworkCapture, DNSZone, DNSRecordSet) |
 | `api/` | REST and WebSocket gateway; authentication, RBAC, audit logging; SQLite or PostgreSQL backend |
 | `agent/` | In-pod sidecar managing console (RCON/PTY), files, logs, and heartbeats |
-| `netguard/` | SSRF dial-guard protecting against injection attacks |
+| `netguard/` | SSRF dial-guard that checks addresses at connect time |
 | `gameaction/` | Console-injection guard and command renderer |
 | `gameproto/` | Minecraft and Terraria wire protocol parser for handshake filtering |
 | `telemetryschema/` | Shared telemetry report contract: types, strict decoder, official module catalog and report signing, used by the API and the telemetry receiver |

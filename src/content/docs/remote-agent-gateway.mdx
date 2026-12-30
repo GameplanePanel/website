@@ -70,12 +70,12 @@ The gateway also requires an exact `gateway.peerURI` URI SAN in the central clie
 - The gateway reloads its server and trust material on new TLS handshakes, rechecks central-peer trust on requests, and reloads agent credentials for new upstream requests. Allow time for Kubernetes Secret volume projection to update, and overlap client and server trust before retiring old certificates.
 - Streams and transfers have no fixed total-duration cap by default (`gateway.maxRequestDuration: 0s`). They still end at the central client certificate's expiry, when the caller disconnects, or when the gateway shuts down. A positive value such as `1h` adds a total lifetime, capped by certificate expiry.
 - Ordinary operations and Kubernetes identity lookups stay bounded to 30 seconds, and connection, TLS handshake and response-header timeouts remain in place.
-- The **v0.7 beta** central API rechecks the session and workload access on active streams. Revocation, a new Block or a failed recheck ends the affected stream within five seconds. Changing the gateway's TLS trust can leave existing connections open. Restart it to close those connections sooner, or set a maximum lifetime.
+- Since v0.7.0 the central API rechecks the session and workload access on active streams. Revocation, a new Block or a failed recheck ends the affected stream within five seconds. Changing the gateway's TLS trust can leave existing connections open. Restart it to close those connections sooner, or set a maximum lifetime.
 - When upgrading with reused Helm values, change an existing `gateway.maxRequestDuration: 5m` to `0s` to remove the old cutoff.
 
-For [game status readouts](../runtime-capabilities-actions/#status-readouts-in-the-v07-beta) in the **v0.7 beta**, upgrade the gateway and the agents in existing game Pods. The gateway forwards requests to the agent's `GET /v1/targets/{uid}/scoped/status/v1` route. The API requires a matching server UID and metric definition. If the route is missing or either check fails, the readout stays unavailable. The API never retries on the agent's unfiltered `/status` route.
+For [game status readouts](../runtime-capabilities-actions/#status-readouts) since v0.7.0, upgrade the gateway and the agents in existing game Pods. The gateway forwards requests to the agent's `GET /v1/targets/{uid}/scoped/status/v1` route. The API requires a matching server UID and metric definition. If the route is missing or either check fails, the readout stays unavailable. The API never retries on the agent's unfiltered `/status` route.
 
-The same upgrade applies to live-only logs, RCON actions, player checks, files and content. Verify the [scoped agent routes](../component-communication/#agent-routes-in-the-v07-beta) on each cluster, including pods that were running when the gateway changed. A full console shortcut can return the game's live reply. A delegated action uses the [narrower output rules](../runtime-capabilities-actions/#propose-a-named-action-in-the-v07-beta).
+The same upgrade applies to live-only logs, RCON actions, player checks, files and content. Verify the [scoped agent routes](../component-communication/#agent-routes) on each cluster, including pods that were running when the gateway changed. A full console shortcut can return the game's live reply. A delegated action uses the [narrower output rules](../runtime-capabilities-actions/#propose-a-named-action).
 
 ## Deploy the gateway with Helm
 
@@ -120,7 +120,7 @@ helm upgrade --install gameplane ./charts/gameplane \
     {
       icon: "shield-check",
       label: "Game network policies",
-      text: "The gateway has its own egress policy. In the v0.7 beta, networkPolicies.enabled also adds matching ingress rules for game pods, file-only pods and archive workers. If you manage ingress yourself, allow the corresponding ports under Private networking.",
+      text: "The gateway has its own egress policy. Since v0.7.0, networkPolicies.enabled also adds matching ingress rules for game pods, file-only pods and archive workers. If you manage ingress yourself, allow the corresponding ports under Private networking.",
     },
     {
       icon: "activity",
@@ -197,6 +197,8 @@ Remote capture management additionally needs these rules in the registered ident
 
 The API initializes a new capture to Pending through the status subresource. Without that permission, a start request can return 403 after the capture was created, so inspect the capture list before submitting another start request. The gateway ServiceAccount does not need the inventory grants or any write access to capture resources.
 
+From the next release, the registered identity also needs `list` on `dnszones` (API group `gameplane.local`, cluster scope). Without it, only admins can set a new server hostname on that cluster, also when the cluster does not use Gameplane's DNS. A cluster installed with `dns.enabled` and `dns.panelSubjects` already grants it. See [who may publish a name](../dns-records/#who-may-publish-a-name-next-release).
+
 Inventory needs no `watch`, namespace or StorageClass enumeration, Secret access, node proxy access or cluster-admin. The namespace list comes from the central API's configured game-namespace allowlist and the user's grants, not from discovering every namespace. Provisioned storage is the sum of bound PV capacity, not measured disk use. Without metrics-server access, node capacity stays visible and current CPU and memory usage is unknown. A denied node or PV read is reported as an inventory error; it is never shown as an empty healthy cluster or retried against the central cluster.
 
 To let a dashboard user see a remote cluster's inventory, create a role containing `cluster:read` in **Users & RBAC**, edit the user, choose the remote cluster, select the role and **All namespaces**, and add the grant. Through v0.6.1 the user must sign in again because grant changes revoke sessions; from v0.6.2 the grant applies on their next request.
@@ -205,7 +207,7 @@ To let a dashboard user see a remote cluster's inventory, create a role containi
 
 The gateway Service is **ClusterIP on TCP 8443**. Provide private routing or a private TLS-passthrough relay to reach it; the chart creates no public ingress, NodePort or LoadBalancer. TLS must reach the gateway unchanged, because the gateway verifies the central client's certificate itself.
 
-The chart always installs a gateway NetworkPolicy. In the **v0.7 beta**, check these flows against the [chart's namespace and pod selectors](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/gateway-install.md#private-networking).
+The chart always installs a gateway NetworkPolicy. Since v0.7.0, check these flows against the [chart's namespace and pod selectors](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/gateway-install.md#private-networking).
 
 - Incoming TCP 8443 from the configured `peerCIDRs` or `peerSelectors`.
 - DNS on TCP and UDP 53 to the configured DNS pods, or to exact `dnsCIDRs` for NodeLocal DNS.
@@ -308,7 +310,7 @@ Capture files use a separate allowlisted route that accepts only GET and DELETE 
 1. Confirm the gateway Pod is Ready in the remote cluster. Readiness is a TCP check and shows only an open listener.
 2. Confirm the cluster reports healthy: the `Cluster` resource's `Healthy` phase in a combined installation, or the cluster's health on the **Clusters** page in a standalone panel. That proves Kubernetes connectivity, not the gateway.
 3. In the dashboard, open a test server in that cluster and try the console, file manager and players. These routes prove the central API can authenticate to the gateway and reach the agent.
-4. In the v0.7 beta, stop a disposable test server and read a file. Confirm that the game stays stopped. On a test server with backups, download a known archive and stage a [backup upload](../backup-archives/#upload-and-restore). Leave the overwrite unconfirmed.
+4. Since v0.7.0, stop a disposable test server and read a file. Confirm that the game stays stopped. On a test server with backups, download a known archive and stage a [backup upload](../backup-archives/#upload-and-restore). Leave the overwrite unconfirmed.
 5. If you use captures, check that the capture controls are enabled. They stay disabled when the gateway's capabilities are missing or incompatible.
 
 Confirm a test server works end to end before relying on interactive management.
@@ -317,7 +319,7 @@ Confirm a test server works end to end before relying on interactive management.
 
 From v0.3.0 the operator injects `GAMEPLANE_SERVER_UID` into agents. Updating the operator can change existing StatefulSet templates and roll game Pods during reconciliation, so schedule it for a maintenance window. Remote requests use only `/v1/targets/{uid}/...`; old agents, or an operator that has not populated the UID, fail closed with 404 and there is no fallback to legacy agent paths.
 
-In the **v0.7 beta**, upgrade the operator and capture sidecars before reopening capture access. Both local and remote file requests require the original server and capture UIDs stored with the file. Review older files before replacing the pod. Neither API path can adopt a file that lacks those UIDs.
+Since v0.7.0, upgrade the operator and capture sidecars before reopening capture access. Both local and remote file requests require the original server and capture UIDs stored with the file. Review older files before replacing the pod. Neither API path can adopt a file that lacks those UIDs.
 
 ## Troubleshoot
 

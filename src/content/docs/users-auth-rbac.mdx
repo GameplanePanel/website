@@ -20,11 +20,11 @@ Gameplane's authentication and authorization system combines local user accounts
 Keep a local admin session open while testing the identity provider, and verify redirect URIs, claims, groups, and mapped permissions in a private session before enforcing SSO-only behavior.
 </DocsCallout>
 
-## Workload access in the v0.7 beta
+## Workload access
 
-For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#beta-invitations). Open **Access** on the selected server to grant individual membership. To cover a placement, use **Workload access**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
+For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#invitations). Open **Access** on the selected server to grant individual membership. To cover a placement, use **Workload access**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
 
-The [server role guide](../ownership-danger-zone/#per-server-access-in-the-v07-beta) covers game-specific additions, Blocks and ownership. A server Administrator is distinct from a primary panel administrator. For panel role changes, review which credentials people can issue. Removing an issuance permission can leave previously issued credentials usable. Inspect and revoke them separately.
+The [server role guide](../ownership-danger-zone/#per-server-access) covers game-specific additions, Blocks and ownership. A server Administrator is distinct from a primary panel administrator. For panel role changes, review which credentials people can issue. Removing an issuance permission can leave previously issued credentials usable. Inspect and revoke them separately.
 
 ## Users and service accounts
 
@@ -88,6 +88,8 @@ Gameplane defines three built-in roles that cannot be deleted:
 - **Operator**: Manage game servers, backups, templates, and backup schedules. Read access to modules, backup destinations, cluster info, and the permission catalog.
 - **Viewer**: Read-only access across the control panel (servers, backups, templates, modules, cluster info, permissions).
 
+You can edit the **operator** and **viewer** roles. **Reset to default** in the role editor (next release) fills in the permissions and description a role shipped with. The server roles Viewer, Power User, Operator and Administrator have the same button. Nothing changes until you review and save.
+
 ### Custom roles
 
 Create custom roles under **Users & RBAC → Roles** to combine specific permissions. Each permission is either cluster-wide (`Namespaced: false`) or server-namespace-scoped (`Namespaced: true`). Cluster-wide permissions grant access to all namespaces; namespace-scoped permissions can be granted per namespace via role bindings.
@@ -106,6 +108,7 @@ The permission catalog includes:
 - **Global settings:** View and manage global platform settings (authentication, notifications, telemetry, module upload limits).
 - **Network captures:** Enable, start, stop, download, and delete packet captures (only the admin role has this by default).
 - **Themes:** Manage theme sources.
+- **DNS (next release):** Publish server names in a selected DNS zone (only admins by default).
 
 On v0.6.x, owner-only server operations (transferring ownership, editing collaborators, wiping data, deleting the server) require either the server's owner or an admin. Operator-role users keep their other server permissions but cannot perform these four operations on servers they don't own.
 
@@ -121,11 +124,11 @@ Configure identity providers through Helm install-time settings or the dashboard
 
 Add OIDC providers under **Admin Settings → Authentication → Add provider**. Fill in the issuer URL, client ID, and client secret (stored securely in a Kubernetes Secret). The callback URL is automatically derived from your external URL setting. From v0.6.0 the issuer must be an `https://` URL, and so must the authorization and token endpoints it advertises, because the client secret is sent to the token endpoint. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later).
 
-In the **v0.7 beta**, use **Add provider** with a new name and a fresh Secret reference when changing an issuer or client ID. Register the callback, verify sign-in and role mapping in a separate browser session, then retire the old provider. See [OIDC credential changes](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/oidc.md).
+Since v0.7.0, use **Add provider** with a new name and a fresh Secret reference when changing an issuer or client ID. Register the callback, verify sign-in and role mapping in a separate browser session, then retire the old provider. See [OIDC credential changes](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/oidc.md).
 
 Supported providers include Keycloak, Authentik, Google, GitHub, and any RFC-7519 compliant OpenID Connect provider. Detailed setup guides for Keycloak, Authentik, Google, and GitHub follow the same issuer/client ID/secret pattern.
 
-When a user logs in via OIDC for the first time, Gameplane creates a user row. Without role rules the role is `viewer` and admins must promote new OIDC users manually via the dashboard or custom role bindings; with role rules the role comes from the user's IdP groups (see SSO group role rules below).
+When a user logs in via OIDC for the first time, Gameplane creates a user row. With role rules the role comes from the user's IdP groups (see SSO group role rules below). Without role rules, the provider's `defaultRole` decides: a role name gives that role, and an empty value or `deny` refuses new users (since v0.6.5).
 
 The sequence below shows the OIDC sign-in round trip between the browser, the API, and the identity provider.
 
@@ -149,6 +152,18 @@ sequenceDiagram
   A-->>B: Set session and CSRF cookies, 302 to /
 ```
 
+### Skipping the login page (next release)
+
+When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. This is on by default, so an SSO-only install changes after the upgrade. To always show the login page, set the Helm value below. It also covers providers added in the dashboard.
+
+```yaml
+api:
+  oidc:
+    autoRedirect: false
+```
+
+Outside Helm, start the API with `--oidc-auto-redirect=false` or set `GAMEPLANE_OIDC_AUTO_REDIRECT=false`. Signing out ends on the login page and does not sign you out at the identity provider. If the provider is down, open `/login?signed-out` to reach the login page. See [Sign-in and account recovery](../sign-in-recovery/#recover-access-safely) for the way back in.
+
 ### SSO group role rules
 
 <DocsCallout icon="milestone" title="New in v0.5.0">
@@ -162,7 +177,7 @@ Each SSO provider maps IdP groups to roles with an **ordered list of rules**. A 
 - **Exact match.** Group names are matched exactly and case-sensitively against the groups claim. Spaces and punctuation are allowed.
 - **Fallback.** If no rule matches, the fallback role applies: viewer, `deny` (refuse the sign-in), or any role that exists.
 - **Missing roles.** The dashboard refuses to save a rule or fallback that names a role that does not exist, and refuses to delete a role that a rule or fallback uses.
-- **Mapping off.** A provider with no rules keeps roles as they are: new users get viewer and sign-in never changes a role.
+- **Mapping off.** A provider with no rules never changes an existing user's role. New users are refused unless its `defaultRole` names a role (since v0.6.5).
 
 Edit the rules under **Admin Settings → Authentication**, in the provider form or, for the Helm-configured provider, in the role rule override card. The editor adds, removes and reorders rules, warns when a group already appears in an earlier rule, and asks for confirmation before a save gives a group the admin role. For the Helm provider, the dashboard override replaces the whole Helm rule list and fallback. Before an override, the card shows the Helm rules and fallback read-only, with an **Override** button. Clicking **Override** fills the editor with the Helm values. **Reset to Helm default** changes only the draft; click **Save role rules** to apply it. The Helm rules and fallback apply from the next sign-in.
 
@@ -171,7 +186,7 @@ The flowchart below shows how the API picks a role from the user's groups.
 ```mermaid
 flowchart TD
   A["Groups from groupsClaim"] --> B{"Any role rules?"}
-  B -- no --> V["viewer, role never changed at sign-in"]
+  B -- no --> V["existing users keep their role,<br/>new users get defaultRole or are refused"]
   B -- yes --> C{"Next rule: is the user in its group?"}
   C -- yes --> R["That rule's role"]
   C -- "no, more rules" --> C

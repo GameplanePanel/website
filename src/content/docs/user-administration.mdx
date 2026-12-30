@@ -14,11 +14,11 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-## Beta invitations
+## Invitations
 
-In the v0.7 beta, open **Users & RBAC → Invite user**. Choose a panel role explicitly. **Assigned servers only** grants no panel permissions. Choose each server and review its roles or individual permissions before confirming. You can also invite someone without selecting any servers.
+Since v0.7.0, open **Users & RBAC → Invite user**. Choose a panel role explicitly. **Assigned servers only** grants no panel permissions. Choose each server and review its roles or individual permissions before confirming. You can also invite someone without selecting any servers.
 
-An authorized account creator can set the first password. For passwordless invitations, use a one-time setup link. Configure `api.invitations.publicURL` with the public HTTPS origin. Email delivery also requires `api.invitations.smtpSecretName`. Keep the SMTP password in the referenced Secret. See the [installation settings and Secret keys](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/standalone-panel.md#enabling-setup-links).
+An authorized account creator can set the first password. For passwordless invitations, use a one-time setup link. Configure `api.invitations.publicURL` with the public HTTPS origin. Email delivery also requires `api.invitations.smtpSecretName`. Keep the SMTP password in the referenced Secret. See the [installation settings and Secret keys](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/standalone-panel.md#enabling-setup-links).
 
 - **Manual delivery** lets an authorized account creator copy a link and share it privately. With local sign-in disabled or the public origin missing, a manual invitation stays pending.
 - **Email delivery** sends the link directly to the recipient. Check **Account setup** for a delivery failure.
@@ -74,7 +74,7 @@ Role changes affect global authorization; local and OIDC credentials have differ
 Users who log in via OIDC have their role determined by:
 - **Per-provider role rules** configured under **Admin Settings → Authentication**: an ordered list where the first rule whose group the user is in decides the role (any built-in or custom role), re-evaluated on each login
 - **Helm-seeded rules** (`api.oidc.groupsClaim`, `api.oidc.roleRules`, or the older `api.oidc.roleMappings`) for the Helm-configured provider; an admin can override them in the dashboard
-- **Manual assignment** when no rule is configured: new OIDC users get the default role (`viewer`) and an admin promotes them
+- **The provider's default role** when no rule is configured: new users get the role that `defaultRole` names, and are refused when it names none (since v0.6.5). An admin can change a user's role afterwards
 
 **Roles set by hand stay (v0.5.0 and later).** Each SSO user's row shows where their role comes from: **From SSO**, **From SSO (applies at next sign-in)** or **Set by hand**. Changing an SSO user's role on the Users page marks it **Set by hand**, and sign-in no longer changes it. To let the rules manage the role again, choose **Return to SSO control** on the user and confirm: the user keeps their role until their next sign-in, when the rule result applies. Local (password) users have no role source. See [Users, Auth & RBAC](../users-auth-rbac/) for how rules are matched.
 

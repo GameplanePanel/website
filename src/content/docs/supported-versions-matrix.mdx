@@ -59,7 +59,7 @@ CRDs are served as `gameplane.local/v1alpha1`. A field can still change between 
 | Path | Status |
 |---|---|
 | From the previous published release to the current one | Tested end to end with a populated SQLite database and a running server: on arm64 in CI, and on amd64 with the published artifacts before a release goes out |
-| Skipping one or more releases | Only one jump is tested: from v0.3.0 straight to the current build, on amd64 with SQLite. Upgrade one release at a time. |
+| Skipping one or more releases | Two jumps straight to the current build are tested: from v0.3.0 (SQLite, amd64) and from v0.6.2 (SQLite on arm64, and PostgreSQL). Upgrade one release at a time. |
 | A PostgreSQL install from a previous release | Tested end to end on amd64, from the previous published release with a populated database |
 | Downgrade or `helm rollback` across a schema change | Not supported. The API refuses a newer schema unless `--allow-newer-schema` is set (see the component compatibility table). |
 
@@ -71,7 +71,7 @@ The operator starts these images. Mirror all three for air-gapped installs (see 
 
 | Image | Default | Value |
 |---|---|---|
-| Backup, restore and prune workers | `restic/restic:0.19.1` | `operator.resticImage` |
+| Backup, restore and prune workers | `restic/restic:0.20.0` | `operator.resticImage` |
 | Config initializer | `busybox:1.38.0` | `operator.configInitImage` |
 | CRD apply hook | `registry.k8s.io/kubectl:v1.36.3` | `crds.autoApply.image` |
 
@@ -99,8 +99,8 @@ Baseline tool versions for building, extending, and testing Gameplane.
 
 Gameplane follows semantic versioning. Beta releases (`v0.x.0-betaY`) include significant features and are suitable for testing and non-critical deployments. Stable releases (`v1.0.0+`) are production-ready with long-term support.
 
-**Current release:** v0.6.5 (latest published, pre-v1)  
-**Unreleased:** changes since v0.6.5 are listed in [changelog/unreleased](https://github.com/GameplanePanel/Gameplane/tree/master/changelog/unreleased)
+**Current release:** v0.7.0 (latest published, pre-v1)  
+**Unreleased:** changes since v0.7.0 are listed in [changelog/unreleased](https://github.com/GameplanePanel/Gameplane/tree/master/changelog/unreleased)
 
 Since v0.6.5, each release has a `qualification-report.md` attached, with a short version in its notes, listing what CI tested (end-to-end tests, upgrades, image scans and signatures, Kubernetes versions) and what it did not.
 

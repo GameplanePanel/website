@@ -94,7 +94,7 @@ operator:
 api:
   db:
     driver: sqlite                  # sqlite (default) | postgres (experimental)
-    # SQLite is production-tested and recommended for clusters up to ~100 servers
+    # SQLite is production-tested and runs one API Pod
 ```
 
 ### Optional: OIDC authentication at install time
@@ -125,6 +125,8 @@ api:
 The `issuer` must be an `https://` URL: an `http://` issuer fails the chart render. If the identity provider uses a certificate from a private CA, put the CA certificate in a ConfigMap and set `api.trustedCA.configMapName` to its name (see the [Helm values reference](../helm-values-reference/)).
 
 No `bootstrap-admin` run is needed if OIDC is configured; new users inherit their mapped role on first login.
+
+*(Next release)* When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. Set `api.oidc.autoRedirect: false` to keep the login page, or open `/login?signed-out` if the provider is down.
 
 ### Network policies and egress control
 
@@ -196,7 +198,7 @@ Install a tagged release straight from the GitHub Container Registry (GHCR). Rep
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.5 \
+  --version 0.7.0 \
   --namespace gameplane-system --create-namespace \
   --values values.override.yaml
 ```
@@ -307,15 +309,15 @@ Open `https://<ingress.host>` (or the hostname you configured in `ingress.host`)
 
 Create a simple test GameServer to verify the operator is reconciling correctly:
 
-1. From the dashboard, **Servers** → **Create a server**
-2. Choose a module (e.g., Minecraft)
-3. Name it `test-server` and click **Create**
-4. Watch the pod spin up in `kubectl get pods -n gameplane-games`; the server should reach the `Ready` state within 1–2 minutes
+1. Open **Modules** and install a game (e.g., Minecraft)
+2. Open **Servers** → **Create server** and pick that game
+3. Name it `test-server` and finish the wizard
+4. Watch the pod spin up in `kubectl get pods -n gameplane-games`; the server should reach the `Running` phase. The first start downloads the game's files and can take several minutes
 
 <DocsQuickReference
   label="INSTALL CHECK"
   items={[
-    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.6.5 --namespace gameplane-system --create-namespace --values values.override.yaml",
+    "helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version 0.7.0 --namespace gameplane-system --create-namespace --values values.override.yaml",
     "kubectl -n gameplane-system get pods && kubectl get crds | grep gameplane",
     "Log in, select the cluster, and create a test server to verify the operator reconciles",
   ]}
@@ -327,7 +329,7 @@ Every published image (tagged releases and `:edge`), the Helm chart, and officia
 
 ```bash
 cosign verify --key signing/cosign.pub \
-  ghcr.io/gameplanepanel/gameplane/operator:0.6.5
+  ghcr.io/gameplanepanel/gameplane/operator:0.7.0
 ```
 
 The key was rotated in December 2026, so verify v0.2.0-beta.8 through v0.5.0 with `signing/2026-12-03-cosign-legacy.pub`. Releases from v0.2.0-beta.7 and earlier used the retired Ed25519 key and lack transparency log entries — verify those with `signing/2026-07-24-cosign-legacy.pub` and `--insecure-ignore-tlog=true`.
@@ -340,11 +342,11 @@ The Helm chart defaults to pulling images from GitHub Container Registry (`ghcr.
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
-  --version 0.6.5 \
+  --version 0.7.0 \
   --set image.registry=your-private-registry.com
 ```
 
-GHCR packages are private on first publish. The maintainer makes the core packages (`gameplane/operator`, `gameplane/api`, `gameplane/agent`, `gameplane/web`, and `charts/gameplane`) public so anonymous pulls work. For a private install, create a `kubernetes.io/dockerconfigjson` pull secret and set `image.pullSecrets`.
+The published images and charts on GHCR allow anonymous pulls. For a private registry, create a `kubernetes.io/dockerconfigjson` pull secret and set `image.pullSecrets`.
 
 ### API pod crashes or keeps restarting
 

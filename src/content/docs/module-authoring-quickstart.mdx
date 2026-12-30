@@ -154,7 +154,7 @@ Package your module as an OCI artifact and push it to the in-cluster registry:
 make modules-push MODULE_REGISTRY=localhost:5001
 ```
 
-This builds a versioned OCI artifact containing your `module.yaml`, `template.yaml`, `README.md`, and icon, then pushes it to the registry specified by `MODULE_REGISTRY`.
+This builds a versioned OCI artifact containing your `module.yaml`, `template.yaml`, `README.md`, and `icon.png` if there is one, then pushes it to the registry specified by `MODULE_REGISTRY`.
 
 <DocsCallout icon="info" title="Localhost:5001 is for local development only">
   When deploying to a shared cluster, replace `localhost:5001` with your registry's external hostname and use appropriate credentials. See [Modules & Sources](../modules-sources/) for registry configuration.
@@ -186,9 +186,12 @@ apiVersion: gameplane.local/v1alpha1
 kind: GameServer
 metadata:
   name: test-server
+  namespace: gameplane-games
 spec:
   templateRef:
     name: minecraft-java
+  config:
+    EULA: "TRUE" # accepts the Minecraft EULA
 ```
 
 ### 5. Prove readiness
@@ -197,13 +200,13 @@ Verify the server pod starts, the console is reachable, files can be uploaded/do
 
 ```sh
 # Watch the pod come up
-kubectl get pods -w
+kubectl -n gameplane-games get pods -w
 
 # Reach the game port
-kubectl port-forward svc/test-server 25565:25565 &
+kubectl -n gameplane-games port-forward svc/test-server 25565:25565 &
 
 # Check agent heartbeat and file API
-kubectl logs statefulset/test-server -c agent
+kubectl -n gameplane-games logs statefulset/test-server -c agent
 ```
 
 Once these checks pass, your module is ready for distribution and wider testing.

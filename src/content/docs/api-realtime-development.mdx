@@ -37,8 +37,8 @@ Handlers stay close to Kubernetes resources while enforcing session, CSRF, permi
     },
     {
       icon: "lock",
-      label: "Document service accounts",
-      text: "Document external service-account behavior explicitly when available.",
+      label: "Decide on token access",
+      text: "Personal MCP tokens are read-only and reach only the GET routes listed in MCPTokenRoutes.",
     },
   ]}
 />
@@ -47,7 +47,7 @@ Handlers stay close to Kubernetes resources while enforcing session, CSRF, permi
 
 The API supports two authentication flows: **local password** (argon2id hashing) and **OIDC** (via `coreos/go-oidc/v3`). Sessions are stored in the database with CSRF tokens and expire after 12 hours. A password reset ends every session of that account (v0.4.0). Every protected API request runs through the session middleware (`sessions.Authenticate`), which validates the session cookie and populates the request context.
 
-In the **v0.7 beta**, use the verified workload binding and evaluate the operation, its prerequisites and its selectors. Use the same registration, namespace and server UID through dispatch. A fleet inventory permission alone cannot open an event stream. Review the [server permission model](../ownership-danger-zone/#per-server-access-in-the-v07-beta) before implementing a handler.
+Since v0.7.0, use the verified workload binding and evaluate the operation, its prerequisites and its selectors. Use the same registration, namespace and server UID through dispatch. A fleet inventory permission alone cannot open an event stream. Review the [server permission model](../ownership-danger-zone/#per-server-access) before implementing a handler.
 
 On **v0.6.x**, the RBAC middleware (`internal/rbac/`) checks a route permission and can fall back to ownership or collaboration. Administrative duties and sign-in settings have extra checks.
 
@@ -123,7 +123,7 @@ Use the event to refresh the affected server's status or membership. Keep unsave
 
 ### WebSocket console and logs
 
-In the **v0.7 beta**, `logs.live` without effective `logs.history` starts at the end, including when a Block removes history. The panel strips replay options and requires a live-only stream from the agent and gateway. Setup and init logs have additional checks on both HTTP and WebSocket routes.
+Since v0.7.0, `logs.live` without effective `logs.history` starts at the end, including when a Block removes history. The panel strips replay options and requires a live-only stream from the agent and gateway. Setup and init logs have additional checks on both HTTP and WebSocket routes.
 
 Console and pod logs use `/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty`, `/ws/servers/{name}/logs` and `/ws/servers/{name}/logs/pod`. Each handler follows these steps.
 
@@ -160,58 +160,34 @@ Add this inside the relevant `PermGroup` to define the new permission key.
 
 ### Step 2: Implement the handler
 
-Create or edit a file in `api/internal/handlers/` (e.g., `lifecycle.go`, `resources.go`, `audit.go`). Follow this pattern:
+Create or edit a file in `api/internal/handlers/` (e.g., `lifecycle.go`, `resources.go`, `audit.go`). This is the handler behind `POST /servers/{name}:start` and `:stop` in `lifecycle.go`:
 
 ```go
-func (h *handlers) serversEdit(w http.ResponseWriter, r *http.Request) {
-  // 1. Extract scope (cluster, namespace from context)
-  cluster := scope.ClusterFromContext(r.Context())
-  namespace := scope.NamespaceFromContext(r.Context())
-  
-  // 2. Parse input
-  var req UpdateServerRequest
-  if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-    httperr.BadRequest(w, "invalid request body")
-    return
-  }
-  
-  // 3. Validate input
-  if req.Memory < 512 {
-    httperr.BadRequest(w, "memory must be >= 512Mi")
-    return
-  }
-  
-  // 4. Fetch the resource (CRD)
-  server, err := h.kube.GetGameServer(r.Context(), cluster, namespace, chi.URLParam(r, "name"))
-  if err != nil {
-    if apierrors.IsNotFound(err) {
-      httperr.NotFound(w, "server not found")
-    } else {
-      httperr.InternalError(w, err)
-    }
-    return
-  }
-  
-  // 5. Recheck the action on the verified target before dispatch
-  user := auth.UserFromContext(r.Context())
-  if !user.IsAdmin && server.Spec.Owner != user.ID && !slices.Contains(server.Spec.Collaborators, user.ID) {
-    httperr.Forbidden(w, "you do not have access to this server")
-    return
-  }
-  
-  // 6. Mutate and apply
-  server.Spec.Memory = req.Memory
-  _, err = h.kube.UpdateGameServer(r.Context(), server)
-  if err != nil {
-    httperr.InternalError(w, err)
-    return
-  }
-  
-  // 7. Emit audit log (automatic via middleware if audit tags are set)
-  w.Header().Set("Content-Type", "application/json")
-  json.NewEncoder(w).Encode(server)
+func patchSuspend(reg *kube.Registry, suspend bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		k, ok := resolveAccessCluster(w, req, reg)
+		if !ok {
+			return
+		}
+		name := chi.URLParam(req, "name")
+		ns, ok := resolveNS(w, req)
+		if !ok {
+			return
+		}
+		obj, ok := authorizedServer(w, req, k, ns, name)
+		if !ok {
+			return
+		}
+		if err := patchServerSuspend(req.Context(), k, obj, suspend); err != nil {
+			httperr.Write(w, req, err)
+			return
+		}
+		w.WriteHeader(http.StatusAccepted)
+	}
 }
 ```
+
+It resolves the cluster and namespace, takes the server only if it is the one the access check admitted, and reports errors through `httperr`. The audit entry is written by the audit middleware.
 
 ### Step 3: Add the rule and mount the route
 
@@ -229,17 +205,19 @@ r.Post("/servers/{name}:my-new-action", handler)
 
 The global RBAC middleware (applied once in `main.go`) validates permission against the rules table. If the user lacks permission, the middleware returns `403 Forbidden`.
 
+A route under `/servers/{name}` also needs a case in `serverRoute` (`api/internal/rbac/server_routes.go`), which maps it to a server action. Without one, the request is refused. Describe the route in `api/docs/openapi.yaml`.
+
 ### Step 4: Test the route
 
 Add an envtest (integration test) in `api/internal/handlers/<name>_envtest_test.go`, following the existing tests in that folder.
 
-Run the test via `make test-integration`.
+CI runs these tests (`make test-integration`); locally, only check that the code compiles.
 
 <DocsQuickReference
   label="API CHANGE"
   items={[
-    "cd api && go test ./...",
-    "make test-integration",
+    "cd api && go build ./...",
+    "push the branch: CI runs the tests",
     "rg 'Mount|/ws/|/events' api/cmd api/internal",
   ]}
 />

@@ -67,7 +67,10 @@ apiVersion: gameplane.local/v1alpha1
 kind: GameServer
 metadata:
   name: minecraft-prod
+  namespace: gameplane-games
 spec:
+  templateRef:
+    name: minecraft-java   # an installed GameTemplate
   networking:
     expose: LoadBalancer
     addressPool: "public-pool"  # MetalLB or Cilium pool
@@ -77,7 +80,7 @@ spec:
 
 **Address Manager**: Configure the load-balancer integration (`operator.addressManager` in values.yaml):
 - **`metallb`**: Operator requests addresses via Service annotations (`metallb.io/address-pool` and `metallb.io/loadBalancerIPs`). MetalLB IPAddressPool CRs live in `metallb-system` (or `metalLBNamespace` override).
-- **`cilium`**: Operator sets Service label `gameplane.local/lb-pool` (mirror it in your `CiliumLoadBalancerIPPool`'s `spec.serviceSelector`).
+- **`cilium`**: Operator sets Service label `gameplane.local/lb-pool` (mirror it in your `CiliumLoadBalancerIPPool`'s `spec.serviceSelector`) and, for a requested address, the annotation `lbipam.cilium.io/ips`.
 - **`none`** (default): The operator adds no pool or address hints to the Service. The cluster's own load balancer still serves it.
 
 ## Configure TLS and proxy trust
@@ -124,9 +127,9 @@ Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Oth
 **Forwarded headers**: The API reads the visitor's address from `X-Forwarded-For`, and only when the request comes from an address in `api.trustedProxies`. A wrong range gives wrong addresses in the audit log and one shared sign-in limit.
 
 **Backend mTLS**: The API communicates with agents over mTLS:
-- **API → Agent**: The API presents a client certificate (`api.agentMTLS.clientCertRef`) and verifies agents against the operator-managed CA. The API pod mounts only the CA certificate (`ca.crt`) at `/etc/gameplane/agent-ca/`, never the CA key.
+- **API → Agent**: The API presents a client certificate (`api.agentMTLS.clientCertRef`) and verifies agents against the CA that the chart generates (or your own). The API pod mounts only the CA certificate (`ca.crt`) at `/etc/gameplane/agent-ca/`, never the CA key.
 - **API → Database**: For PostgreSQL, put TLS in the connection string with `sslmode=verify-full`, and give a private CA through `api.trustedCA.configMapName`. The chart has no `db.tls` value.
-- **API → Audit Syslog**: Plain HTTP-JSON webhook; the syslog bridge (`audit-syslog-bridge`) forwards to TLS syslog endpoints.
+- **API → Audit Syslog**: Plain HTTP-JSON webhook; the syslog bridge (`audit-syslog-bridge`) forwards to your syslog collector over TCP or UDP, with TLS over TCP if you turn it on.
 
 ## Harden and validate
 

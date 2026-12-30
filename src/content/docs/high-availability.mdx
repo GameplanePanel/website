@@ -31,11 +31,12 @@ Publish replica safety, leader election, migration ownership, session behavior, 
   ]}
 />
 
-Before deploying with redundancy, decide which components will replicate and at what minimum count. The operator replicates safely at 2+ replicas. The API runs 1 replica unless a combined install on PostgreSQL opts into `api.postgresHA.enabled`; game servers themselves are stateless replicas (one per instance) and scale independently.
+Before deploying with redundancy, decide which components will replicate and at what minimum count. The operator and the web front end replicate safely at 2+ replicas. The API runs 1 replica unless a combined install on PostgreSQL opts into `api.postgresHA.enabled`; each game server is a single stateful Pod.
 
 - **Operator component:** Leader-elected across replicas. Safe at 2+ replicas with `operator.replicas` in Helm values. Leader election uses Kubernetes leases; the operator exits on missed lease renewal, triggering a pod restart. A single-node cluster with one operator replica is fault-tolerant only within that node.
 - **API component:** One replica with the `Recreate` strategy by default. The chart rejects any other `api.replicas` value unless `api.postgresHA.enabled` is set, and it accepts that only for a combined install with `api.db.driver=postgres`, a Secret-backed DSN (`api.db.existingSecret`) and at least two replicas, after the HA-capable image has completed a rollout as a single replica. SQLite (default, production-tested) is single-writer on a RWO volume, and a standalone panel always runs one API process. With the opt-in, replicas share sessions, roll one at a time and sit on different nodes; the database itself still needs its own failover plan. Steps: [API rollout and PostgreSQL availability](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#api-rollout-and-postgresql-availability). The API connects to game agents over mTLS, and agents report their status through the Kubernetes API. The API stores accounts, settings and audit logs; loss of the API pod does not interrupt active game servers (they remain running and playable).
-- **Game server pods:** Each GameServer pod is stateless application logic (plus ephemeral logs). World data persists on a PVC backed by your StorageClass. Multiple GameServers are independent replicas; loss of one pod does not affect others. Game servers are typically single-replica per instance; replication happens at the instance level, not the pod level.
+- **Web front end:** Holds no state. Set `web.replicas` to 2 and spread them, or the dashboard is down when its one Pod is.
+- **Game server pods:** Each GameServer runs one Pod of a StatefulSet, with its world on a PVC backed by your StorageClass. It is not replicated: while its node or volume is unavailable, that server is down. Other servers are not affected.
 - **Ingress controller, load balancer, and DNS:** Provided by your Kubernetes distribution and network provider. Gameplane does not manage these; your infrastructure must provide redundancy (e.g., multi-zone load balancer, multiple ingress replicas, DNS failover).
 
 State database requirements and constraints:
@@ -43,8 +44,8 @@ State database requirements and constraints:
 - **PostgreSQL (experimental):** An external, separately administered database (since v0.6.5 the chart can also create it with CloudNativePG). Replication, point-in-time recovery, and connection pooling are PostgreSQL-native concerns. The published api image includes the driver. It is exercised by the CI `api (postgres)` job and the PostgreSQL e2e buckets (`postgres-availability`, `postgres-pitr`, `postgres-ha`) but remains experimental. It is the only driver that allows more than one API replica, through `api.postgresHA.enabled`.
 
 Separate cluster-scoped dependencies from application replicas:
-- The operator, API, and sentinel (wake-on-connect) are control-plane components that manage the cluster. They have their own replicas and heartbeat logic.
-- Game server pods are workload instances. A crashed game pod is restarted by the operator; a crashed control-plane pod is restarted by Kubernetes. They have different failure modes and recovery times.
+- The operator, API and web front end are control-plane components.
+- Game server Pods, and the wake sentinel of a sleeping server, are workload instances. Kubernetes restarts a crashed Pod of either kind; the operator keeps the objects behind game servers correct.
 
 ## Spread dependencies
 
@@ -61,12 +62,12 @@ Place safe replicas and durable dependencies across nodes, zones, and independen
 Running 2+ operator replicas on the same node does not prevent node loss. Spread replicas across failure domains using pod anti-affinity, topology spread constraints, and disruption budgets. Test that loss of any single domain (node, availability zone, data center) leaves you with:
 - Operator can still elect a leader and reconcile changes
 - API database and data remain available
-- Ingress routing and load balancer continue serving game traffic
+- Ingress and load balancers still reach the dashboard and the game Services
 - Backup and storage systems are reachable
 
 Use anti-affinity, topology spread, and appropriate disruption budgets:
-- **Anti-affinity:** Prefer (soft) or require (hard) that replicas land on different nodes. Hard anti-affinity can cause pod pending if insufficient nodes exist. Example: `podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution` spreads operator replicas.
-- **Topology spread:** Distribute pods across topology keys such as `kubernetes.io/hostname` (nodes), `topology.kubernetes.io/zone` (availability zones), or `topology.kubernetes.io/region` (regions). Helm values or overlay patches apply these to system components.
+- **Anti-affinity:** Prefer (soft) or require (hard) that replicas land on different nodes. Hard anti-affinity can cause pod pending if insufficient nodes exist. Example: `podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution` under `operator.affinity` spreads operator replicas.
+- **Topology spread:** Distribute pods across topology keys such as `kubernetes.io/hostname` (nodes), `topology.kubernetes.io/zone` (availability zones), or `topology.kubernetes.io/region` (regions). Set them with the chart's `topologySpreadConstraints` values, as in the [production install](../production-installation/#4-write-the-values-file).
 - **Pod Disruption Budgets (PDB):** Prevent simultaneous eviction of too many replicas during cluster maintenance (node drain, upgrades). The chart's `pdb` blocks default to `maxUnavailable: 1`. Do not set `minAvailable: 1` on a single replica, because that blocks node drains.
 
 Provide redundant edge, database, storage, and backup paths:
@@ -78,7 +79,7 @@ Provide redundant edge, database, storage, and backup paths:
 Reserve failover capacity instead of saturating every node:
 - Do not schedule game pods with resource requests that consume 100% of node capacity. Reserve 10–20% headroom for operator, API, and agent sidecars, plus 10–20% for Kubernetes system daemons. On a node with 8 CPUs, schedule no more than 6 CPUs of game workload.
 - When a node is drained (e.g., during maintenance), game pods evict and reschedule to other nodes. If no capacity exists, pods remain pending. Oversub provisioning capacity beforehand.
-- Pod Disruption Budgets (PDB) prevent simultaneous disruption of control-plane components, but also cause scheduling to fail if eviction would breach the budget. For example, if `minAvailable: 1` on a 2-replica operator and you drain a node with one operator pod, the eviction is allowed (the other replica survives). But if you drain a node with *both* replicas, eviction fails and the node drain blocks until pods are manually deleted or the budget is relaxed.
+- Pod Disruption Budgets (PDB) prevent simultaneous disruption of control-plane components, but also cause scheduling to fail if eviction would breach the budget. For example, with `minAvailable: 1` on a 2-replica operator, draining a node that holds both replicas evicts them one at a time: the second eviction waits until the replacement of the first is ready elsewhere. If no other node can run it, the drain blocks.
 
 ## Test disruption
 

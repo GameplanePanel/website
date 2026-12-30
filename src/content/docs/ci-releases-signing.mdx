@@ -98,7 +98,8 @@ flowchart TD
     V --> TG["oras tag: attach release tags"]
     TG --> CH["chart: helm push, cosign sign, verify"]
     CH --> Q["consumer: qualify-release.yaml as anonymous pull"]
-    Q --> GR["github-release: CHANGELOG section as notes"]
+    Q --> RR["report: release qualification report"]
+    RR --> GR["github-release: CHANGELOG section as notes"]
 ```
 
 <DocsQuickReference

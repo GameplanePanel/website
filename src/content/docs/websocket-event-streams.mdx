@@ -16,14 +16,14 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 
 Use the browser’s panel session cookie and an allowed origin. Include the selected `cluster`, `namespace` and `expectedUID` in the WebSocket URL. Keep them on reconnect. If a server is replaced, reload it and confirm the new identity before opening another socket. Personal MCP tokens cannot open these streams.
 
-| WebSocket | Through v0.6.x | v0.7 beta server actions | Payload |
+| WebSocket | Through v0.6.x | Server actions since v0.7.0 | Payload |
 |---|---|---|---|
 | `/ws/servers/{name}/console` | `servers:console` | `console.send` and `logs.live` | Send commands to the agent console and receive replies. |
 | `/ws/servers/{name}/console-pty` | `servers:console` | `console.send` and `logs.live` | Attach to a PTY-capable workload through Kubernetes. |
 | `/ws/servers/{name}/logs` | `servers:read` | `logs.live` | Follow the configured game log through the agent. |
 | `/ws/servers/{name}/logs/pod` | `servers:read` | `logs.live` | Follow container output through Kubernetes. |
 
-In the beta, the server must be visible. If `logs.history` is missing or Blocked, either log stream starts at the end with zero replay. Asking for `from=start` or setting `tail` cannot restore old lines. A game log stream in this mode requires an updated agent and, on a remote cluster, an updated gateway. The API refuses the stream if the upstream cannot guarantee live-only output.
+Since v0.7.0, the server must be visible. If `logs.history` is missing or Blocked, either log stream starts at the end with zero replay. Asking for `from=start` or setting `tail` cannot restore old lines. A game log stream in this mode requires an updated agent and, on a remote cluster, an updated gateway. The API refuses the stream if the upstream cannot guarantee live-only output.
 
 With history access, `from=start` can include earlier lines. Pod setup and init output also require full baseline read access, just as they do over HTTP. Open streams recheck the rights used to start them.
 
@@ -33,12 +33,12 @@ With history access, `from=start` can include earlier lines. Pod setup and init 
 
 ## Events and lifecycle
 
-In the v0.7 beta, `/events` requires a panel session and one verified cluster and namespace. A visible server, permission to read the server or template collection, or access to a recovery collection can open the stream. Hidden and missing scopes return the same response. `servers:inventory` alone grants HTTP inventory only.
+Since v0.7.0, `/events` requires a panel session and one verified cluster and namespace. A visible server, permission to read the server or template collection, or access to a recovery collection can open the stream. Hidden and missing scopes return the same response. `servers:inventory` alone grants HTTP inventory only.
 
 | Stream | Transport | Access | Description |
 |---|---|---|---|
 | `/events` | SSE | Current read decisions | Invalidate affected views. Re-fetch on reconnect to catch missed changes. |
-| `GET /servers/{name}/logs/download` | HTTP | `logs.download` in the beta, `servers:read` through v0.6.x | Export the game log. This is separate from live and history access. |
+| `GET /servers/{name}/logs/download` | HTTP | `logs.download` since v0.7.0, `servers:read` through v0.6.x | Export the game log. This is separate from live and history access. |
 | `cluster change` | client lifecycle | `scope-aware` | A socket stays bound to the cluster and namespace of the server that opened it, and reconnects retain that target. Leaving the server view closes its streams, so a new view opens fresh sockets in its own scope and never inherits stale state. |
 | `disconnect` | close + UI state | — | Use bounded exponential backoff on reconnect and display stale/disconnected state to the user instead of silently retrying forever. |
 
@@ -79,7 +79,7 @@ Both log sockets send text directly. Split the text on line breaks for display.
 
 ### Server-Sent Events (/events)
 
-Use `EventSource.onmessage` to receive the `text/event-stream` response. Each message has one `data:` line containing `kind`, `eventType` (`ADDED`, `MODIFIED` or `DELETED`) and the authorized `object`. There is no `event:` line. For example, an authorized deletion looks like this in the beta.
+Use `EventSource.onmessage` to receive the `text/event-stream` response. Each message has one `data:` line containing `kind`, `eventType` (`ADDED`, `MODIFIED` or `DELETED`) and the authorized `object`. There is no `event:` line. For example, an authorized deletion looks like this since v0.7.0.
 
 ```text
 data: {"kind":"servers","eventType":"DELETED","object":{"metadata":{"namespace":"gameplane-games","name":"survival","uid":"1f46716c-7163-4c82-8ab5-a92eb934a854"}}}
@@ -102,4 +102,4 @@ Standard RFC 6455 close codes apply:
 | 1013 | Try again later (pod or pod logs unavailable) | Yes, with backoff |
 | 1014 | The API could not reach the agent | Yes, with backoff |
 
-A revoked permission or an expired session closes open streams. The reconnect then fails until you sign in again.
+A revoked permission or an expired session closes open streams. One failed database or Kubernetes read during this access check is retried once (next release). The reconnect then fails until you sign in again.

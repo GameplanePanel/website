@@ -63,6 +63,8 @@ kubectl -n gameplane-system-credentials label secret team-alerts \
 
 Then create the sink row in **Admin Settings → Notifications** with `configRef: team-alerts`. Secrets created outside the dashboard are never deleted through the dashboard (only those with the `managed-by` label are).
 
+(next release) Give each sink its own Secret. Delivery refuses reserved infrastructure Secrets, Secrets owned by a GameServer and console credentials.
+
 ### Secret keys per provider
 
 | Provider | Required keys | Optional keys |
@@ -79,7 +81,7 @@ Every `url` (discord, slack, webhook and ntfy) must be `https://`. Plain `http:/
 
 ## Set the language per destination (v0.4.0)
 
-Each sink can have its own `language`. Discord, email and webhook messages, and test sends to them, are rendered in that language. A sink without one uses the instance default (Admin Settings → Language), which falls back to English. A tag this release does not offer is rejected with `400`. The headline and fixed sentences are translated; the Kubernetes `reason` and `message` of an event stay in English. See [Languages & Translations](../languages/).
+Each sink can have its own `language`. Messages of every sink kind, including test sends, are rendered in that language. A sink without one uses the instance default (Admin Settings → General → Language), which falls back to English. A tag this release does not offer is rejected with `400`. The headline and fixed sentences are translated; the Kubernetes `reason` and `message` of an event stay in English. See [Languages & Translations](../languages/).
 
 ## Select events and test delivery
 
@@ -120,7 +122,7 @@ Sinks with no explicit event filter receive the defaults above (failures + paire
 
 ### Test a sink
 
-Use `POST /admin/notifications/sinks/{name}/test` (permission `config:manage`) to send a synthetic event to the *persisted* sink synchronously:
+Use `POST /admin/notifications/sinks/{name}/test` (permission `config:manage`) to send a synthetic event to the *persisted* sink synchronously (next release: `config:notifications:read` with `config:notifications:test` is enough):
 
 - `200 {"delivered":true}` — success
 - `422` — no `configRef` (Needs secret state)

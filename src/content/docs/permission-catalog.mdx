@@ -13,7 +13,7 @@ covers: ["RBAC", "Permissions", "Role-based access control"]
 import DocsCallout from "../../components/docs/DocsCallout.astro";
 
 <DocsCallout icon="info" title="Choose the catalog for your panel version">
-The tables below cover v0.6.x. For the v0.7 beta, check the [fleet permissions](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/specs/039-per-server-access/contracts/fleet-permissions.md) and [91 server actions](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/specs/039-per-server-access/contracts/permission-catalog.md) separately. Each operation needs all its prerequisites, including the applicable view, path or field. A matching Block takes precedence. See [per-server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) for the role defaults.
+For the complete lists in v0.7.0 and later, check the [fleet permissions](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/specs/039-per-server-access/contracts/fleet-permissions.md) and [91 server actions](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/specs/039-per-server-access/contracts/permission-catalog.md) separately. Each operation needs all its prerequisites, including the applicable view, path or field. A matching Block takes precedence. See [per-server access](../ownership-danger-zone/#per-server-access) for the role defaults.
 </DocsCallout>
 
 ## Server & backup permissions
@@ -60,12 +60,22 @@ These permissions govern individual game servers and their backups. They are nam
 
 These permissions govern cluster-wide resources: templates, modules, nodes, users, and audit configuration. They are cluster-scoped.
 
-| Permission family | Scope | Examples | Typical role |
+| Permission | Scope | Grants | Built-in roles that have it |
 |---|---|---|---|
-| `templates` / `modules` | platform | read · write | Platform engineer |
-| `cluster` / `destinations` | platform | read · write | Operator |
-| `users` / `roles` | organization | read · write | Administrator |
-| `audit` / `config` | organization | read · write | Security admin |
+| `templates:read` | cluster | View game templates | admin, operator, viewer |
+| `templates:write` | cluster | Create, edit, and delete templates | admin, operator |
+| `modules:read` | cluster | View the module catalog and sources | admin, operator, viewer |
+| `modules:manage` | cluster | Install, upgrade, and uninstall modules and sources | admin |
+| `themes:manage` | cluster | Manage theme sources (v0.6.0 and later) | admin |
+| `cluster:read` | cluster | View nodes, version, and storage | admin, operator, viewer |
+| `cluster:manage` | cluster | Manage clusters, node joins, kubeconfigs, and SFTP service tokens | admin |
+| `users:read` | cluster | View users | admin |
+| `users:manage` | cluster | Create, edit, and delete users and their role bindings | admin |
+| `roles:read` | cluster | View roles and the permission catalog | admin, operator, viewer |
+| `roles:manage` | cluster | Create, edit, and delete roles | admin |
+| `audit:read` | cluster | View the audit log | admin |
+| `config:read` | cluster | View global settings | admin |
+| `config:manage` | cluster | Change global settings | admin |
 
 **templates:read** and **templates:write** — View and manage game templates (the blueprints for servers). Writing templates requires cluster-wide permission.
 
@@ -108,7 +118,55 @@ Gameplane ships with three built-in roles:
 | Role | Permissions |
 |---|---|
 | **admin** | `*` (wildcard: full access to all resources, settings, and operations) |
-| **operator** | Read/write servers, backups, schedules, templates; read modules, destinations, cluster, and roles |
+| **operator** | Read/write servers, backups, schedules, templates; use the console; restore backups; read modules, destinations, cluster, and roles |
 | **viewer** | Read-only access to servers, backups, schedules, templates, modules, destinations, cluster, and roles |
 
 Custom roles can be created with any combination of catalog permissions and bound to users per namespace and cluster.
+
+The **operator** and **viewer** roles can be edited. **Reset to default** in the role editor (next release) fills in the permissions they shipped with. Nothing changes until you save.
+
+## Panel permissions new in v0.7.0 (next release)
+
+v0.7.0 keeps the permissions above and adds narrower ones to the role editor. These are all of them, grouped as in the editor.
+
+| Group | New permissions |
+|---|---|
+| Game servers | `servers:inventory`, `servers:create` |
+| Game templates | `templates:use`, `templates:create`, `templates:edit`, `templates:admin`, `templates:delete` |
+| Modules | `modules:catalog:read`, `modules:installed:read`, `modules:install`, `modules:upgrade`, `modules:uninstall`, `modules:author` |
+| Module sources | `moduleSources:read`, `moduleSources:create`, `moduleSources:edit`, `moduleSources:delete`, `moduleSources:upload`, `moduleSources:removeUpload` |
+| Backup destinations | `destinations:use`, `destinations:create`, `destinations:edit`, `destinations:delete`, `destinations:replaceCredential` |
+| DNS | `dns:publish` |
+| Cluster | `cluster:registrations:read`, `cluster:register`, `cluster:remove`, `cluster:configureGateway`, `cluster:joinNode`, `cluster:issueKubeconfig`, `cluster:replaceKubeconfig`, `cluster:health:read`, `cluster:nodes:read`, `cluster:storage:read`, `cluster:usage:read`, `security:rootOverrides:read`, `security:rootOverrides:enable`, `security:rootOverrides:disable` |
+| Users | `users:list`, `users:edit`, `users:delete`, `users:profile:read`, `users:lookup`, `users:invite`, `users:create`, `users:assignRole`, `users:disable`, `users:enable`, `users:resetPassword`, `userTokens:read`, `userTokens:revoke` |
+| Roles | `roles:create`, `roles:edit`, `roles:delete` |
+| Scope assignments | `bindings:read`, `bindings:assign`, `bindings:revoke` |
+| Account SFTP credentials | `userSftp:read`, `userSftp:revokeKey`, `userSftp:revokePassword` |
+| Cluster SFTP service | `sftp:endpoint:read`, `sftp:endpoint:edit`, `sftp:tokens:read`, `sftp:tokens:issue`, `sftp:tokens:revoke` |
+| Scoped roles | `scopeRoles:read`, `scopeRoles:create`, `scopeRoles:edit`, `scopeRoles:delete` |
+| Audit log | `audit:scope:read` |
+| Global settings | `config:general:read`, `config:general:manage`, `config:notifications:read`, `config:notifications:manage`, `config:notifications:test`, `config:notifications:replaceCredential`, `config:notifications:removeCredential`, `config:telemetry:read`, `config:telemetry:manage`, `config:i18n:read`, `config:i18n:manage`, `config:modRegistries:read`, `config:modRegistries:manage`, `config:modRegistries:replaceCredential`, `config:modRegistries:removeCredential`, `config:auth:read` |
+| Network captures | `captures:node:read`, `captures:node:enable`, `captures:node:disable`, `captures:node:start`, `captures:node:stop`, `captures:node:download`, `captures:node:delete`, `captures:server:read`, `captures:server:enable`, `captures:server:disable`, `captures:server:start`, `captures:server:stop`, `captures:server:download`, `captures:server:delete` |
+
+### `dns:publish` (next release)
+
+Giving a server a new hostname in a connected DNS zone, or cloning a server that has one, needs `dns:publish` with that zone selected. After the upgrade only admins have it, so add it to the roles that need it. Pick the permission and its zones under **Users & RBAC → Roles** for the home cluster, or use a role of the other cluster or namespace. Names already published stay, and names outside connected zones are not affected. Restoring into a new server does not need it. The check is in the Gameplane API, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [DNS records](../dns-records/).
+
+## Server actions in v0.7.0 (next release)
+
+Server roles use a separate list of 91 actions. They apply to one server, not to the panel.
+
+| Area | Actions |
+|---|---|
+| Server, events and metrics | `server.view`, `events.view`, `activity.view`, `metrics.view` |
+| Power | `power.start`, `power.stop`, `power.restart`, `power.wake` |
+| Logs and console | `logs.live`, `logs.history`, `logs.download`, `console.send`, `actions.run` |
+| Players | `players.count`, `players.roster`, `players.bans`, `players.operators`, `players.identityDetails`, `players.banDetails`, `players.kick`, `players.ban`, `players.unban` |
+| Allowlist | `allowlist.view`, `allowlist.add`, `allowlist.remove` |
+| Files and SFTP | `files.list`, `files.stat`, `files.read`, `files.download`, `files.create`, `files.mkdir`, `files.write`, `files.upload`, `files.rename`, `files.delete`, `files.archiveDownload`, `files.archiveCreate`, `sftp.connect` |
+| Mods and modpacks | `content.view`, `content.browse`, `content.install`, `content.update`, `content.installUrl`, `content.upload`, `content.remove`, `content.packInstall`, `content.packReplace`, `content.packRemove` |
+| Settings | `settings.<section>.view` and `settings.<section>.edit` for `general`, `version`, `game`, `resources`, `networking`, `environment`, `lifecycle`, `placement` and `security` |
+| Networking extras | `tunnelCredentials.replace`, `tunnelCredentials.remove`, `network.mappings.add`, `network.mappings.edit`, `network.mappings.remove` |
+| Backups and restores | `backups.view`, `backups.create`, `backups.delete`, `backups.download`, `restores.view`, `restores.upload`, `restores.applyExisting`, `restores.createNew` |
+| Schedules | `schedules.view`, `schedules.create`, `schedules.edit`, `schedules.resume`, `schedules.retention`, `schedules.pause`, `schedules.delete`, `schedules.retarget` |
+| Members | `members.view`, `members.invite`, `members.edit`, `members.remove` |

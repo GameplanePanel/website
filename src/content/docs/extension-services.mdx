@@ -15,7 +15,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane ships three optional deployable services, all opt-in and off by default, plus two shared Go safety libraries. Each is independently deployable, testable, and packaged with its own Helm toggle.
+This guide covers three of Gameplane's optional deployable services, all opt-in and off by default, and two of its shared Go safety libraries. Each service is independently deployable, testable, and packaged with its own Helm toggle.
 
 <DocsCallout icon="shield-alert" title="Opt-in safety boundaries">
 Optional services remain opt-in and require independent least-privilege RBAC, bounded I/O, health, metrics, and secret-safe logs.
@@ -94,7 +94,7 @@ A strictly **read-only** [Model Context Protocol](https://modelcontextprotocol.i
 
 **Personal MCP tokens (v0.5.0 and later).** Each signed-in user can create a personal MCP token under **Settings → MCP tokens** (also in the user menu). A token lasts 7, 30, 90 or 365 days, can be revoked at any time, and never grants more than its owner's permissions. Through v0.6.x, admins with `users:read` can see a user's tokens in Users & RBAC, and those with `users:manage` can revoke them.
 
-In the v0.7 beta, reading someone else’s token metadata requires `userTokens:read` or `users:read`. Revocation also needs `userTokens:revoke` or `users:manage` and authority to change that account’s credentials. A personal token cannot open the browser’s event stream or console and log sockets.
+Since v0.7.0, reading someone else’s token metadata requires `userTokens:read` or `users:read`. Revocation also needs `userTokens:revoke` or `users:manage` and authority to change that account’s credentials. A personal token cannot open the browser’s event stream or console and log sockets.
 
 **Panel-only tools (v0.6.2 and later).** In per-user mode the MCP server adds 21 read-only tools that read the panel itself: your own user, clusters and namespaces, live server status, players, mods and available mod versions, game and pod log history, capture metadata, cluster and fleet views, backup destinations, DNS zones and records, the audit log and its chain check, roles, users and the installation details. Personal MCP tokens may call the matching `GET` routes; the panel's own permissions still decide what each user sees, and server files, downloads, streams and credentials stay out of reach. In break-glass mode these tools answer "per-user mode only". The full list is in the [`GameplanePanel/mcp` README](https://github.com/GameplanePanel/mcp/blob/master/README.md#panel-only-tools-per-user-mode).
 
@@ -131,7 +131,7 @@ Put cross-component invariants in small modules only when multiple callers requi
 `netguard` is **not deployed**; it's a Go package linked into the operator, the API and the agent. It implements the SSRF egress dial-guard they use to keep outbound connections away from cluster-internal and cloud-metadata targets:
 
 - **Operator** (`ModuleSource` `git`/`http` fetches and OCI registry dials) — intentionally more permissive; self-hosted registries legitimately live on private/loopback addresses.
-- **API** (OIDC discovery, key fetches and code exchange) also dials through the guard as of v0.4.0.
+- **API** also dials through the guard: OIDC discovery, key fetches and code exchange (as of v0.4.0), notifications, mod registry and Steam lookups, theme sources and remote cluster kubeconfigs.
 - **Agent** (`capabilities.mods.install` downloads) — stricter; mod-download URLs are less trusted.
 
 They dial through a `net.Dialer.Control` hook that blocks the destination at connect time, enforced late enough that DNS rebinding can't slip past a name-based allowlist. See [Security](../security/) for the full threat model.

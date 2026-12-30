@@ -115,7 +115,7 @@ Persist the new key path in your Compose environment before future restarts. Che
 
 The new key is durably published before one database transaction re-encrypts all management credentials. If the command is interrupted or its result is uncertain, keep both files and retry with the same old and new pair. Do not create another new key, and do not restore only one half of a database and key backup.
 
-On Kubernetes, scale the API Deployment to zero, run a maintenance Job with the same database and key volumes, and rotate into a new file under `/keys`. Then set `api.panelKey.fileName` to that file and upgrade. For a read-only Secret, durably provision the new 32-byte key first, add `--new-key-provisioned` to the command, and switch `api.panelKey.existingSecret` or its `secretKey` after success. Keep the old Secret for retained backups. Changing the mounted key without running the rotation command cannot decrypt existing records.
+On Kubernetes, scale the API Deployment to zero, run a maintenance Job with the same database and key volumes, and rotate into a new file under `/keys`. Then set `api.panelKey.fileName` to that file and upgrade. For a read-only Secret, durably provision the new 32-byte key first, add `--new-key-provisioned` to the command, and switch `api.panelKey.existingSecret` or its `secretKey` after success. Keep the old Secret for retained backups. Changing the mounted key without running the rotation command cannot decrypt existing records. From v0.7.0 (next release), a Helm key rotation also needs maintenance mode and a new recovery checkpoint: follow [Rotate a Helm key](https://github.com/GameplanePanel/Gameplane/blob/master/docs/standalone-panel.md#rotate-a-helm-key).
 
 ## Run the central panel on Kubernetes
 
@@ -166,6 +166,8 @@ jq -n --rawfile kubeconfig remote-kubeconfig.yaml \
     --data-binary @- "$PANEL_URL/clusters"
 ```
 
+You can also register with the **Register cluster** button on the Clusters page. Gateway credentials are still configured through the API.
+
 The panel stores the registration and credentials in its database. There is no `Cluster` resource or Kubernetes Secret to create. It polls remote Kubernetes connectivity every 30 seconds. Selecting a registration routes game operations to that target and never falls back to the central host.
 
 Destinations are checked when they are dialled. Loopback, link-local, cloud metadata, unspecified, multicast and address-translation bypass addresses are refused; private workload addresses remain supported. To narrow the allowed networks, set `api.remoteAllowedCIDRs` in Helm, or `GAMEPLANE_REMOTE_ALLOWED_CIDRS` (or `--remote-allowed-cidrs`) for the API. The policy covers Kubernetes API and gateway destinations, cannot override the blocked classes, requires DNS names to resolve entirely inside the allowed ranges, and takes effect after an API restart.
@@ -187,6 +189,8 @@ jq -n --rawfile kubeconfig replacement-kubeconfig.yaml '{kubeconfig:$kubeconfig}
 A successful request returns 204. It keeps the registration identity, gateway settings and user grants, and reloads the workload client. The API checks the configuration before storing it, but success does not confirm connectivity or remote RBAC. Verify the cluster and its required operations before revoking the old credential. Requests already in flight can finish with the old client. Overlapping rotations return a conflict, so reload before retrying. Do not delete and re-register a cluster just to replace its kubeconfig.
 
 ## Grant workload access
+
+**v0.7.0 (next release):** the built-in primary panel administrator covers new registrations. To delegate, open the cluster's **Access** tab, choose the whole cluster or a game namespace, pick or create a role and choose **Assign role**. See [ownership and server access](../ownership-danger-zone/). The steps below are for v0.6.x.
 
 Registration grants no workload access, including to the bootstrap admin. Its initial role administers the central panel, so do not remove it to add remote access. In **Users**, open the **Roles** tab and create a custom role with the target permissions you need:
 
@@ -222,6 +226,8 @@ jq -n --rawfile caCert gateway-ca.crt \
 The gateway's `clusterID` must equal the registration name (`remote-1`), and its `peerURI` must match the client certificate's URI SAN. The server certificate must match the endpoint hostname. Use a trust root separate from the target's local agent CA. Repeat `PUT` to rotate credentials. `DELETE` on the same endpoint removes gateway access and keeps the registration. Responses never return private keys. See the [remote agent gateway guide](../remote-agent-gateway/) for network and certificate requirements.
 
 ## Upgrade
+
+**The first upgrade to v0.7.0 (next release) resets per-server access.** Do not use the routine restart below for it. Follow the [fenced upgrade procedure](https://github.com/GameplanePanel/Gameplane/blob/master/docs/upgrades/per-server-access.md) first.
 
 Stop the Compose services and back up the database and key separately before upgrading. From the repository root, check out the new release or commit and rebuild both panel images:
 
