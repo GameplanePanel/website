@@ -14,9 +14,9 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import DocsSectionList from "../../components/docs/DocsSectionList.astro";
 import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-## Per-server access in the v0.7 beta
+## Per-server access
 
-The beta replaces the collaborator list with server roles and individual permissions. For v0.6.x installations, use the [collaborator instructions below](#owner-and-collaborator-access). Before moving to the beta, follow the [fenced upgrade procedure](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md). The cutover removes previous collaborator and supplemental grants, including those on offline clusters.
+v0.7.0 replaces the collaborator list with server roles and individual permissions. For v0.6.x installations, use the [collaborator instructions below](#owner-and-collaborator-access). Before moving to v0.7.0, follow the [fenced upgrade procedure](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md). The cutover removes previous collaborator and supplemental grants, including those on offline clusters.
 
 ### Give someone access to one server
 
@@ -24,7 +24,7 @@ The beta replaces the collaborator list with server roles and individual permiss
 2. Choose one or more named roles or select individual permissions. Check the cluster, namespace and server in the preview. A direct grant stays on that server's unique ID, even if another server later takes its name.
 3. Review what will change, then confirm. Check the member's effective access. For example, someone who can restart Survival should still be unable to see an unassigned sibling in the same namespace.
 
-To create an account here, explicitly select **Create account with Assigned servers only**. The box starts clear. Choose [Invite user](../user-administration/#beta-invitations) in **Users & RBAC** to assign a different panel role or select several servers.
+To create an account here, explicitly select **Create account with Assigned servers only**. The box starts clear. Choose [Invite user](../user-administration/#invitations) in **Users & RBAC** to assign a different panel role or select several servers.
 
 ### Choose the narrowest role
 
@@ -37,7 +37,7 @@ Each shipped role includes the preceding role's actions. The counts below descri
 | Operator | 17 | File operations on reviewed paths and editing the server description |
 | Administrator | 91 | The rest of the server catalog, including member management, SFTP and restore actions, subject to each action's prerequisites |
 
-Only a primary panel administrator can change the shared definitions. Editing a role affects people who already hold it. Retiring a custom role prevents new assignments and preserves existing ones. Check the [action and selector catalog](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/specs/039-per-server-access/contracts/permission-catalog.md#default-base-server-roles) before granting console input or access to write files.
+Only a primary panel administrator can change the shared definitions. Editing a role affects people who already hold it. Retiring a custom role prevents new assignments and preserves existing ones. Check the [action and selector catalog](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/specs/039-per-server-access/contracts/permission-catalog.md#default-base-server-roles) before granting console input or access to write files.
 
 ### Find where access comes from
 
@@ -53,7 +53,7 @@ If a preview reports partial coverage, check the cluster connection, namespace a
 
 To pass on a [named quick action](../server-operations/#quick-actions-template-defined), you need the reviewed action and each of its prerequisites. For example, a delegate sharing Factorio's **Kick player** needs that exact selection, `server.view`, `players.kick` and `players.roster`. A Block on the roster prevents the handoff. A metric that reports the number of players also requires `players.count`. Assign the recipient's prerequisites separately.
 
-For one server, the panel checks its current template. A cluster or namespace role can also cover future servers. If the panel cannot verify the prerequisites from an older beta approval, ask a primary panel administrator to open **Users → Server Role Library → Game Template Roles**, choose the permission and select **Reapprove permission**. Review the affected people before confirming. Then retry the role preview.
+For one server, the panel checks its current template. A cluster or namespace role can also cover future servers. If the panel cannot verify the prerequisites from an approval made on a v0.7.0 beta, ask a primary panel administrator to open **Users → Server Role Library → Game Template Roles**, choose the permission and select **Reapprove permission**. Review the affected people before confirming. Then retry the role preview.
 
 ### Transfer or remove a server
 

@@ -19,8 +19,8 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
   A world backup only captures game data. To recover from a platform-wide outage (cluster loss, database corruption, credential compromise), you must also capture and restore Gameplane's own state: release versions, configuration, CRDs, database, encryption keys, identity providers, repository credentials, DNS, TLS certificates, and ownership records.
 </DocsCallout>
 
-<DocsCallout icon="shield-alert" title="Recovering the panel on the v0.7 beta">
-  Keep all readers, sign-ins and writers fenced. Follow [the beta recovery procedure](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#restore-under-a-fence) before restoring or starting an API. Use a matching SQL and workload backup and a version 2 checkpoint from the current binary, kept independently of the backup. The v0.6.x rebuild commands below do not perform these checks.
+<DocsCallout icon="shield-alert" title="Recovering the panel on v0.7.0 and later">
+  Keep all readers, sign-ins and writers fenced. Follow [the recovery procedure](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#restore-under-a-fence) before restoring or starting an API. Use a matching SQL and workload backup and a version 2 checkpoint from the current binary, kept independently of the backup. The v0.6.x rebuild commands below do not perform these checks.
 </DocsCallout>
 
 Releases from v0.4.0 are published under `ghcr.io/gameplanepanel`, which this page uses; v0.3.0 and earlier releases stay under `ghcr.io/valgulnecron`.
@@ -154,7 +154,7 @@ flowchart TD
 
 Use this when the cluster and the panel work and one server's files are damaged, deleted or need to go back in time.
 
-In the v0.7 beta the panel checks `backups.view` and `backups.download` on the source. A Restic overwrite also requires `restores.view` and `restores.applyExisting` on the target, even when it is the same server. A CSI restore to a new server requires `restores.view` and `restores.createNew` at the source and permission to provision at the new placement. The creator owns the new server. Capture starts off.
+Since v0.7.0, the panel checks `backups.view` and `backups.download` on the source. A Restic overwrite also requires `restores.view` and `restores.applyExisting` on the target, even when it is the same server. A CSI restore to a new server requires `restores.view` and `restores.createNew` at the source and permission to provision at the new placement. The creator owns the new server. Capture starts off.
 
 1. In the dashboard open the server's **Backups** tab, or the **Backups** page.
 2. Pick a finished backup and choose **Restore**. For a restic backup the server is stopped, its data is replaced, and files created after the snapshot are removed. For a CSI volume snapshot the restore creates a new server and never touches the original.
@@ -177,7 +177,7 @@ The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot 
 
 By default, Gameplane takes a safety snapshot of the target's current data before a Restic overwrite. It records the snapshot ID in `status.preRestoreSnapshot` and tags the snapshot `gameplane-pre-restore`. The repository needs write access.
 
-- **Panel restore in the v0.7 beta**. The target's approved destination receives the safety snapshot. Check its backup policy and the operator's permission to create a backup there. Without a policy, the panel selects the first usable labelled destination by name in that namespace. If the panel cannot list destinations, configure an explicit destination. An unverifiable or replaced destination stops the overwrite.
+- **Panel restore since v0.7.0. The target's approved destination receives the safety snapshot. Check its backup policy and the operator's permission to create a backup there. Without a policy, the panel selects the first usable labelled destination by name in that namespace. If the panel cannot list destinations, configure an explicit destination. An unverifiable or replaced destination stops the overwrite.
 - **Panel restore on v0.6.x or a direct Kubernetes Restore without panel approvals**. The source backup's repository receives the safety snapshot. For a cross-server restore, verify that the source repository may hold the target's data.
 - For a client upload, see [archive staging and confirmation](../backup-archives/#upload-and-restore).
 
@@ -197,7 +197,7 @@ Existing Backup objects still exist in the cluster but their snapshots are gone,
 
 ## Rebuild in dependency order
 
-The commands here describe the v0.6.x rebuild. On the v0.7 beta, preserve the current fence and use the [verified restore sequence](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#restore-under-a-fence). Include the GameServer annotations, immutable template and permission history ConfigMaps and module provenance records in the workload backup. A server recreated with the same name has a new UID.
+The commands here describe the v0.6.x rebuild. On v0.7.0 and later, preserve the current fence and use the [verified restore sequence](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#restore-under-a-fence). Include the GameServer annotations, immutable template and permission history ConfigMaps and module provenance records in the workload backup. A server recreated with the same name has a new UID.
 
 A platform-wide rebuild must follow this sequence:
 
@@ -327,7 +327,7 @@ A platform-wide rebuild must follow this sequence:
 
 ## Check access before opening the panel
 
-**On the v0.7 beta**, a pre-reset backup requires another fenced dry run and activation. For a post-reset backup, run `access-reset verify-recovery` against the independent checkpoint and verify the workload identities, retained audit history and event visibility. Keep any mismatch fenced. Regenerating a checkpoint on an unverified restore cannot prove that later revocations survived. Never run a pre-cutover binary against an activated database. See the [beta upgrade steps](../upgrades-migrations/#moving-to-the-v07-beta) for reopening and reviewing access.
+**On v0.7.0 and later**, a pre-reset backup requires another fenced dry run and activation. For a post-reset backup, run `access-reset verify-recovery` against the independent checkpoint and verify the workload identities, retained audit history and event visibility. Keep any mismatch fenced. Regenerating a checkpoint on an unverified restore cannot prove that later revocations survived. Never run a pre-cutover binary against an activated database. See the [upgrade steps](../upgrades-migrations/#upgrading-to-070) for reopening and reviewing access.
 
 **On v0.6.x**, an old database backup can bring back users, grants and sessions removed after the backup. Before serving traffic, remove stale accounts and grants and invalidate restored sessions and share links. Follow [database loss and recovery order](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#database-loss-and-recovery-order), steps 3 and 4. Then start the v0.6.x API.
 
@@ -336,7 +336,7 @@ kubectl -n gameplane-system scale deployment gameplane-api --replicas=1
 kubectl -n gameplane-system rollout status deployment/gameplane-api
 ```
 
-Check each server's owner after restoring both the objects and the database. For v0.6.x check collaborators by user ID. For the beta review server roles, Blocks and unresolved assignments on the current server UIDs.
+Check each server's owner after restoring both the objects and the database. For v0.6.x check collaborators by user ID. On v0.7.0 and later review server roles, Blocks and unresolved assignments on the current server UIDs.
 
 ## Restore worlds without the Backup objects (v0.6.0 and later)
 

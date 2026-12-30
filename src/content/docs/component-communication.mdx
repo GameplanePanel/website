@@ -252,7 +252,7 @@ All connections in this group use TLS 1.2 or newer. The operator issues a server
 | Encryption | mTLS |
 | Authentication | Client certificate from the agent CA. The user's cookie, token and CSRF header are not forwarded |
 
-#### Agent routes in the v0.7 beta
+#### Agent routes
 
 For a user operation on a game server, the API or remote gateway prefixes the agent path with `/v1/targets/{uid}`. The agent compares that UID with its own. A new server with the same name cannot receive the old request.
 
@@ -265,7 +265,7 @@ For a user operation on a game server, the API or remote gateway prefixes the ag
 | `/scoped/files/…` | File operations use the caller's authorized paths and effects on this server. |
 | `/scoped/content/v1/mods` | Listing and removal use this path. Installation and upload use its `/install` and `/upload` endpoints. |
 
-Upgrade the gateway and the agents in existing game pods before reopening the panel. An older peer missing a required route leaves the operation unavailable. See [the beta upgrade checks](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/upgrades/per-server-access.md#before-the-window) and [quick action permissions](../server-operations/#quick-actions-template-defined).
+Upgrade the gateway and the agents in existing game pods before reopening the panel. An older peer missing a required route leaves the operation unavailable. See [the upgrade checks](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#before-the-window) and [quick action permissions](../server-operations/#quick-actions-template-defined).
 
 #### Agent routes in v0.6.x
 

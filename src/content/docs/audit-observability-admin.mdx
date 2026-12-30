@@ -20,9 +20,9 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 The audit log records who made a request, what it affected, the result and when it happened. Each new event includes the previous event's hash. Verification detects missing or changed rows while the recorded boundaries remain trustworthy. Keep an independent copy outside the database. A person able to rewrite the database could also change those boundaries.
 
-In the v0.7 beta, `audit:read` grants panel-wide audit access. A reviewer with only `audit:scope:read` uses `GET /scope-audit` for the authorized cluster or namespace. That view filters events before it counts or paginates them.
+Since v0.7.0, `audit:read` grants panel-wide audit access. A reviewer with only `audit:scope:read` uses `GET /scope-audit` for the authorized cluster or namespace. That view filters events before it counts or paginates them.
 
-By default Gameplane keeps all events. A positive `api.audit.retentionDays` enables a daily sweep. In the beta the API walks event IDs in order and deletes only the verified sequence at the beginning. An unexpired or unreadable timestamp protects that event and all later IDs, even if some later events have older timestamps. Recorded times stay unchanged. A failed chain check leaves the events, their scope index and the checkpoint intact.
+By default Gameplane keeps all events. A positive `api.audit.retentionDays` enables a daily sweep. Since v0.7.0 the API walks event IDs in order and deletes only the verified sequence at the beginning. An unexpired or unreadable timestamp protects that event and all later IDs, even if some later events have older timestamps. Recorded times stay unchanged. A failed chain check leaves the events, their scope index and the checkpoint intact.
 
 From v0.6.0, enable `api.audit.retentionKeepUndelivered` to keep undelivered events while the durable webhook is active. The default is off.
 

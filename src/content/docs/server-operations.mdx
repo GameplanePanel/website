@@ -109,18 +109,18 @@ Most lifecycle actions return HTTP 202 (Accepted), indicating the operator will 
 **Configuration copying (HTTP 200):**
 - **Clone** (`POST /servers/{name}:clone`) creates a server with the requested `newName` from the source configuration. It inherits `spec.suspend`, so a running source can produce a running clone. World data stays on the source.
 
-In the v0.7 beta, the creator owns the new server. The panel checks source access, provisioning, placement and template rights. An inline backup policy also needs the applicable schedule, job and destination rights at the new placement. The clone starts with capture and node diagnostics off and gets no control pins from the source. Enable capture explicitly on the new server if needed.
+Since v0.7.0, the creator owns the new server. The panel checks source access, provisioning, placement and template rights. An inline backup policy also needs the applicable schedule, job and destination rights at the new placement. The clone starts with capture and node diagnostics off and gets no control pins from the source. Enable capture explicitly on the new server if needed.
 
 ### Quick actions (template-defined)
 
 Quick actions send a command or sequence to the running game over RCON or standard input. Check the action's purpose and supply any required parameters.
 
-In the **v0.7 beta**, access depends on your permissions on that server.
+Since v0.7.0, access depends on your permissions on that server.
 
 - With **full console access** (`server.view`, `console.send` and `logs.live`), you can run all valid quick actions from a verified installed Module. This includes primary panel administrators. You need no separate `actions.run` grant or roster integration. Check the game's current player ID or connection number before acting.
-- For **narrower access**, a primary panel administrator can approve the module's declarations or [publish an eligible action individually](../runtime-capabilities-actions/#propose-a-named-action-in-the-v07-beta). Assign the exact `actions.run` permission to a custom role or server member with `server.view` and the required views and effects. A delegated Kick also needs `players.kick` and roster access. The panel checks a fresh roster for delegated kicks and bans and for moderation on the **Players** tab.
+- For **narrower access**, a primary panel administrator can approve the module's declarations or [publish an eligible action individually](../runtime-capabilities-actions/#propose-a-named-action). Assign the exact `actions.run` permission to a custom role or server member with `server.view` and the required views and effects. A delegated Kick also needs `players.kick` and roster access. The panel checks a fresh roster for delegated kicks and bans and for moderation on the **Players** tab.
 
-Both paths check the server UID, action definition, parameters, transport, credentials and explicit [Blocks](../ownership-danger-zone/#per-server-access-in-the-v07-beta). If a button is missing, check the [template mapping](../runtime-capabilities-actions/#actions-and-status), running game pod and your access.
+Both paths check the server UID, action definition, parameters, transport, credentials and explicit [Blocks](../ownership-danger-zone/#per-server-access). If a button is missing, check the [template mapping](../runtime-capabilities-actions/#actions-and-status), running game pod and your access.
 
 When [sharing a game action through a role](../ownership-danger-zone/#share-a-game-action-through-a-role), check your own permissions and the recipient's access separately. Full console access alone does not let you pass on a named action.
 
@@ -132,7 +132,7 @@ When [sharing a game action through a role](../ownership-danger-zone/#share-a-ga
 
 ## Ownership and safety
 
-Treat transfers and destructive actions as audited workflows with a recovery path. See [server access](../ownership-danger-zone/#per-server-access-in-the-v07-beta) for the v0.7 beta. Confirm the server's identity and check effective access before each change. Edit generated backup schedules in **Server Settings**. New, cloned and CSI-restored servers start with packet capture off. Enable it explicitly on the new server.
+Treat transfers and destructive actions as audited workflows with a recovery path. See [server access](../ownership-danger-zone/#per-server-access) for v0.7.0 and later. Confirm the server's identity and check effective access before each change. Edit generated backup schedules in **Server Settings**. New, cloned and CSI-restored servers start with packet capture off. Enable it explicitly on the new server.
 
 ### Safe change checklist
 

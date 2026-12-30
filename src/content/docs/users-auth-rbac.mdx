@@ -20,11 +20,11 @@ Gameplane's authentication and authorization system combines local user accounts
 Keep a local admin session open while testing the identity provider, and verify redirect URIs, claims, groups, and mapped permissions in a private session before enforcing SSO-only behavior.
 </DocsCallout>
 
-## Workload access in the v0.7 beta
+## Workload access
 
-For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#beta-invitations). Open **Access** on the selected server to grant individual membership. To cover a placement, use **Workload access**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
+For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#invitations). Open **Access** on the selected server to grant individual membership. To cover a placement, use **Workload access**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
 
-The [server role guide](../ownership-danger-zone/#per-server-access-in-the-v07-beta) covers game-specific additions, Blocks and ownership. A server Administrator is distinct from a primary panel administrator. For panel role changes, review which credentials people can issue. Removing an issuance permission can leave previously issued credentials usable. Inspect and revoke them separately.
+The [server role guide](../ownership-danger-zone/#per-server-access) covers game-specific additions, Blocks and ownership. A server Administrator is distinct from a primary panel administrator. For panel role changes, review which credentials people can issue. Removing an issuance permission can leave previously issued credentials usable. Inspect and revoke them separately.
 
 ## Users and service accounts
 
@@ -124,7 +124,7 @@ Configure identity providers through Helm install-time settings or the dashboard
 
 Add OIDC providers under **Admin Settings → Authentication → Add provider**. Fill in the issuer URL, client ID, and client secret (stored securely in a Kubernetes Secret). The callback URL is automatically derived from your external URL setting. From v0.6.0 the issuer must be an `https://` URL, and so must the authorization and token endpoints it advertises, because the client secret is sent to the token endpoint. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later).
 
-In the **v0.7 beta**, use **Add provider** with a new name and a fresh Secret reference when changing an issuer or client ID. Register the callback, verify sign-in and role mapping in a separate browser session, then retire the old provider. See [OIDC credential changes](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/oidc.md).
+Since v0.7.0, use **Add provider** with a new name and a fresh Secret reference when changing an issuer or client ID. Register the callback, verify sign-in and role mapping in a separate browser session, then retire the old provider. See [OIDC credential changes](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/oidc.md).
 
 Supported providers include Keycloak, Authentik, Google, GitHub, and any RFC-7519 compliant OpenID Connect provider. Detailed setup guides for Keycloak, Authentik, Google, and GitHub follow the same issuer/client ID/secret pattern.
 

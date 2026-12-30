@@ -13,13 +13,13 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 
 Gameplane serves the dashboard and its API from the same origin. Authenticated browser requests use a session cookie. Send the CSRF token on mutations.
 
-<DocsCallout icon="info" title="Migrating a v0.6.x client to the v0.7 beta">
-The route tables below describe v0.6.x. Authorized calls to `PUT /servers/{name}:collaborators` now return **410 Gone**. Hidden servers stay hidden. Read `GET /servers/{name}/access` for the verified target, preview changes through `POST /servers/{name}/access/members/preview`, then submit the matching decision to the members endpoint. A new account requires an explicit panel role. See the [beta API contract](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/api/docs/openapi.yaml) and [server guide](../ownership-danger-zone/#per-server-access-in-the-v07-beta).
+<DocsCallout icon="info" title="Migrating a v0.6.x client to v0.7.0">
+On v0.7.0 and later, authorized calls to `PUT /servers/{name}:collaborators` now return **410 Gone**. Hidden servers stay hidden. Read `GET /servers/{name}/access` for the verified target, preview changes through `POST /servers/{name}/access/members/preview`, then submit the matching decision to the members endpoint. A new account requires an explicit panel role. See the [API contract](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/api/docs/openapi.yaml) and [server guide](../ownership-danger-zone/#per-server-access).
 </DocsCallout>
 
-## Review and run a quick action in the v0.7 beta
+## Review and run a quick action
 
-The [Save World example](../runtime-capabilities-actions/#propose-a-named-action-in-the-v07-beta) has two IDs. A primary panel administrator reviews the permission `quick:save-world`. A user running the action sends `save-world`.
+The [Save World example](../runtime-capabilities-actions/#propose-a-named-action) has two IDs. A primary panel administrator reviews the permission `quick:save-world`. A user running the action sends `save-world`.
 
 1. Read `GET /access/templates/{template}` on the selected cluster. Check `candidate.quickActions` for the suggested permission. If the module already declares it, use the declared permission ID. To review a server's pinned template, include `namespace` and `server`.
 2. Post `{"operation":"publish-permission","id":"quick:save-world"}` to `/access/templates/{template}/preview`. Keep the same placement and pass `expectedTemplateUid` from the first response. For a pinned template, also pass `expectedServerUid`.

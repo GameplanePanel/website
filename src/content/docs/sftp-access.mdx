@@ -15,22 +15,22 @@ SFTP access ships in v0.5.0.
 
 Gameplane can serve your game servers' files over SFTP, so you can upload worlds and mods and download backups with FileZilla, WinSCP or the `sftp` command. SFTP is optional and off by default. Every login and file operation goes through the Gameplane API as the signed-in user, and the SFTP pod keeps no game data. Permissions, ownership and the audit log match the Files tab.
 
-## Per-server SFTP in the v0.7 beta
+## Per-server SFTP
 
-Use a compatible API, SFTP daemon, agent and remote gateway. A server appears when you can view it, have `sftp.connect` and can list at least one path. A targeted login stays on that server's UID. If the server is replaced under the same name, review the [server assignment](../ownership-danger-zone/#per-server-access-in-the-v07-beta) and reconnect.
+Use a compatible API, SFTP daemon, agent and remote gateway. A server appears when you can view it, have `sftp.connect` and can list at least one path. A targeted login stays on that server's UID. If the server is replaced under the same name, review the [server assignment](../ownership-danger-zone/#per-server-access) and reconnect.
 
 - Opening a file for reading over SSH requires both `files.read` and `files.download`. The Files tab can permit reading a file without permitting a download.
 - Uploads need permission to upload and to create or overwrite the selected file. Creating folders requires `files.mkdir`. A move checks both paths, including the source deletion and any overwrite. A Block still applies inside an allowed folder.
 - A cached listing can supply metadata for five seconds. A separate `stat` or `lstat` still checks permission against the live server UID. When the names or server IDs change during a directory refresh, reopen the folder.
 - Access is checked again within five seconds during a transfer. After two seconds idle, the daemon checks before returning buffered bytes. A new range request performs its own check.
 
-See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/sftp.md#permissions) for individual path requirements.
+See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/sftp.md#permissions) for individual path requirements.
 
-### Local service token in the v0.7 beta
+### Local service token
 
 For GitOps or offline renders, set `sftp.serviceTokenSecret` to the name of a Secret in the release namespace. Have your secret manager provide its `token` key before the API or SFTP pods start. Keep `sftp.apiURL` empty on the local cluster. If the Secret already uses the reserved name `gameplane-sftp-service-token`, leave `sftp.serviceTokenSecret` empty and set `sftp.useExistingLocalServiceToken=true` instead. Keep the value of the token outside Git and Helm values. With neither option set, Helm generates the token and an offline render can change it every time.
 
-Check the Secret before upgrading. Earlier builds could discard a revocation after 30 days. Rotate any token you cannot verify. In the beta a revoked token stays revoked after a restart. Keep the current Secret on rollback or generate a fresh one. See [how to generate and rotate the token](https://github.com/GameplanePanel/Gameplane/blob/8667df8fb25f5214c2749438d88f2a97bdc0d52a/docs/sftp.md#local-service-token).
+Check the Secret before upgrading. Earlier builds could discard a revocation after 30 days. Rotate any token you cannot verify. Since v0.7.0 a revoked token stays revoked after a restart. Keep the current Secret on rollback or generate a fresh one. See [how to generate and rotate the token](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/sftp.md#local-service-token).
 
 ## Turn it on
 
@@ -58,7 +58,7 @@ Other values:
 - `sftp.maxSessionsPerUser` (default `4`) and `sftp.maxTransfersPerUser` (default `8`).
 - `files.maxUploadSize` (default `20Gi`): the largest single file one upload can send, through SFTP and the dashboard. It takes Kubernetes quantities (`Ki`, `Mi`, `Gi`, `Ti`, `K`, `M`, `G`, `T`) or a plain byte count. The agent refuses a file that would not fit in the free space while leaving 64 MiB free. That margin is a best-effort safeguard; see [Security](../security/#live-sessions-and-transfers-v060-and-later).
 
-The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. Set `sftp.hostKeySecret` for GitOps or offline renders. In the v0.7 beta, also supply the [local service token](#local-service-token-in-the-v07-beta) outside Helm.
+The chart creates a Secret named `gameplane-sftp-host-key` with the SSH host key. It is kept on uninstall, so clients do not see a changed key after an upgrade. To bring your own key, set `sftp.hostKeySecret` to a Secret with a `host_key` entry in PEM format. Set `sftp.hostKeySecret` for GitOps or offline renders. Since v0.7.0, also supply the [local service token](#local-service-token) outside Helm.
 
 Check that the pod is running:
 
@@ -74,7 +74,7 @@ Each user manages their own SFTP access under **Settings, SFTP**. SSO users do t
 
 **SSH keys.** Click **Add key** and paste one public key on one line, starting with `ssh-ed25519`, `ecdsa-sha2-` or `ssh-rsa`. Keys must be ed25519, ECDSA (nistp256, nistp384 or nistp521) or RSA with at least 3072 bits. You can keep up to 20 keys. A key cannot be added to two accounts. Removing a key closes any session that used it.
 
-**Generated password.** Click **Generate password**, choose a length from 20 to 40, and copy it. The password is shown once, because Gameplane stores only a hash. It does not expire. In the beta, the dashboard checks the creation time and length against your current profile before showing the password. If it cannot confirm the new password, check your API version, refresh and generate another. The first request may already have replaced the old password.
+**Generated password.** Click **Generate password**, choose a length from 20 to 40, and copy it. The password is shown once, because Gameplane stores only a hash. It does not expire. Since v0.7.0, the dashboard checks the creation time and length against your current profile before showing the password. If it cannot confirm the new password, check your API version, refresh and generate another. The first request may already have replaced the old password.
 
 You have one password at a time. **Regenerate** replaces it, and the old one stops working at the next login. **Revoke** removes it and closes the sessions that used it.
 
@@ -107,7 +107,7 @@ Since v0.6.4, `ls -l` shows each entry's owner and group. New files and folders 
 
 Where ownership changes are available, the agent hands its entries to the game user when the server or its file service starts. After you change the game user, the next start moves the previous user's files to the new one. Under Restricted admission, starting file access while the game is stopped gives the filesystem group read and write access on volumes where Kubernetes applies `fsGroup`. This excludes `hostPath` volumes.
 
-`chown` and `chgrp` require a pod outside Restricted admission (`podSecurity.enforceRestricted=false`) and a template with `runAsUser`. In the beta, both actions require `files.read` and `files.write` across the volume because other hard links to the same inode may lie outside the selected directory. Through v0.6.x they require `servers:write`. OpenSSH changes one entry at a time. The agent accepts the game's user and group, the filesystem group and the agent's own IDs. Root and unrelated IDs receive "Permission denied". Restricted pods return "Bad message". Enabling the agent's `CHOWN` capability restarts game servers once after the operator upgrade.
+`chown` and `chgrp` require a pod outside Restricted admission (`podSecurity.enforceRestricted=false`) and a template with `runAsUser`. Since v0.7.0, both actions require `files.read` and `files.write` across the volume because other hard links to the same inode may lie outside the selected directory. Through v0.6.x they require `servers:write`. OpenSSH changes one entry at a time. The agent accepts the game's user and group, the filesystem group and the agent's own IDs. Root and unrelated IDs receive "Permission denied". Restricted pods return "Bad message". Enabling the agent's `CHOWN` capability restarts game servers once after the operator upgrade.
 
 ## What works like OpenSSH
 
@@ -134,7 +134,7 @@ The username chooses where the session starts.
 
 Both forms use the same password or key and the same permission checks. You only see the servers you can read.
 
-`alice` is your SFTP username under **Settings → SFTP**. The panel username also works. With an email address, OpenSSH splits at the last `@`. For example, `sftp -P 2222 alice@example.com+survival@sftp.example.com` selects Survival. In the beta, an email tag such as `alice+games@example.com` stays part of the account name.
+`alice` is your SFTP username under **Settings → SFTP**. The panel username also works. With an email address, OpenSSH splits at the last `@`. For example, `sftp -P 2222 alice@example.com+survival@sftp.example.com` selects Survival. Since v0.7.0, an email tag such as `alice+games@example.com` stays part of the account name.
 
 On v0.6.x, the following permissions apply.
 
@@ -148,7 +148,7 @@ Any refused login (wrong password, revoked key, no access to the server in the u
 
 ## Remote clusters
 
-Each cluster has its own SFTP endpoint, address and host key. In the v0.7 beta, verify that the user can connect to the intended servers on that registration. When upgrading from v0.6.x, re-enroll every remote endpoint with a new service token and save the verified address and host key again before opening access. Keep `sftp.useExistingLocalServiceToken` off on remote clusters.
+Each cluster has its own SFTP endpoint, address and host key. Since v0.7.0, verify that the user can connect to the intended servers on that registration. When upgrading from v0.6.x, re-enroll every remote endpoint with a new service token and save the verified address and host key again before opening access. Keep `sftp.useExistingLocalServiceToken` off on remote clusters.
 
 An admin sets up a remote endpoint under **Clusters**, in the cluster's SFTP drawer:
 
@@ -177,7 +177,7 @@ You can edit the files of a stopped server over SFTP, and the Files tab shows th
 
 ## Revoking access
 
-Revoking a key or password prevents new logins with that credential. Suspending or deleting an account also prevents new logins. An idle SSH connection can take longer to close than an active file transfer. The beta rechecks each request and stops affected transfers within five seconds.
+Revoking a key or password prevents new logins with that credential. Suspending or deleting an account also prevents new logins. An idle SSH connection can take longer to close than an active file transfer. v0.7.0 and later recheck each request and stop affected transfers within five seconds.
 
 Use the person's entry in **Users** to inspect and revoke credentials you manage.
 
@@ -191,7 +191,7 @@ Use the person's entry in **Users** to inspect and revoke credentials you manage
 
 **The host key changed warning.** Compare the fingerprint with your profile page. If it differs, the endpoint's key changed, for example after the `gameplane-sftp-host-key` Secret was deleted. Do not accept the new key until an admin confirms it.
 
-**"Permission denied" on upload or rename.** The server folder itself is protected. Through v0.6.x, check `servers:write`. In the v0.7 beta, check the Files permissions for the selected server and each affected path. Upload needs `files.upload` plus create or write access and `files.mkdir` for each missing parent. Rename needs `files.rename` on both paths, permission to remove the source, and permission to create the destination. A directory move checks the entire tree. Reconnect if the server was recreated.
+**"Permission denied" on upload or rename.** The server folder itself is protected. Through v0.6.x, check `servers:write`. Since v0.7.0, check the Files permissions for the selected server and each affected path. Upload needs `files.upload` plus create or write access and `files.mkdir` for each missing parent. Rename needs `files.rename` on both paths, permission to remove the source, and permission to create the destination. A directory move checks the entire tree. Reconnect if the server was recreated.
 
 **An upload stops with "file too large".** The file is bigger than `files.maxUploadSize`. Raise the value with `helm upgrade --reuse-values`.
 

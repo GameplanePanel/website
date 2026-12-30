@@ -236,7 +236,7 @@ Fleets with a positive `operator.wakeStartLimit` use this evidence to decide whe
 
 ### Capabilities (actions, quiesce, lifecycle, mods, players)
 
-`spec.capabilities` describes what the game supports. The operator, API and agent use these declarations to choose a transport and check which operations are available. In the v0.7 beta, `spec.serverAccess` proposes the permissions for a primary panel administrator to review.
+`spec.capabilities` describes what the game supports. The operator, API and agent use these declarations to choose a transport and check which operations are available. Since v0.7.0, `spec.serverAccess` proposes the permissions for a primary panel administrator to review.
 
 Key sub-specs:
 
@@ -244,7 +244,7 @@ Key sub-specs:
 - `players.query` — Reads the online player count from a server query protocol instead of the console, for games whose console cannot list players or has none. `protocol: a2s` is Valve's Steam server query (A2S_INFO), which most Steam dedicated servers answer. `port` is the UDP query port and must be declared in `spec.ports`. The agent sends the query inside the pod, so the port does not need to be advertised. The count drives the dashboard's player count and idle sleep: a server with no player count never sleeps. Bots are not counted. When `query` is set, it is the only source of the count. The Players tab's list and moderation still use the console.
 - `quiesce` — Pause and resume game writes around a backup: `quiesce[]` runs before snapshot, `unquiesce[]` runs after.
 - `lifecycle.stop` — Graceful shutdown sequence, such as `["stop"]` for Minecraft Java. The operator runs it over RCON or a PTY game's standard input before scaling the server down.
-- `actions[]` — Declare [quick actions](../runtime-capabilities-actions/#actions-and-status) with a single `command` or a `commands` sequence. In the v0.7 beta, verified Module installations offer eligible actions for individual review. Explicit `serverAccess` permissions for an action replace its suggestion. Manual templates need explicit declarations for delegation.
+- `actions[]` — Declare [quick actions](../runtime-capabilities-actions/#actions-and-status) with a single `command` or a `commands` sequence. Since v0.7.0, verified Module installations offer eligible actions for individual review. Explicit `serverAccess` permissions for an action replace its suggestion. Manual templates need explicit declarations for delegation.
 - `status` — Game-specific live metrics shown on the Overview tab, read via RCON command and parsed by named-group regex.
 - `mods` — Declares the mod/plugin directory and install policy. Supports a single shared path, per-(version+loader) mod volumes, or ID-based mods (where the server downloads its own).
 

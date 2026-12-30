@@ -30,7 +30,6 @@ contains it.
 
 ## In progress
 
-- **Per-server access and finer permissions** ([#1063](https://github.com/GameplanePanel/Gameplane/issues/1063), [PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)): server roles that give each person exactly the actions they need on one server, invitations, and blocks. It replaces today's access model, so upgrading will need an access reset. It is in testing as the v0.7.0 beta pre-releases.
 - **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups ship since v0.6.5 as an experimental option; making it the default is still open.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
 - **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as monitoring, DNS and SFTP move into add-on charts of their own, to keep the main chart small. The pull requests are in review, starting with [PR #1437](https://github.com/GameplanePanel/Gameplane/pull/1437).
@@ -43,17 +42,13 @@ contains it.
 
 v1 waits for these:
 
-- **Per-server access.** The new access model has to land before v1, because
-  existing installs must reset access when they upgrade to it
-  ([PR #1237](https://github.com/GameplanePanel/Gameplane/pull/1237)).
 - **Reliable backup recovery.** [PR #1363](https://github.com/GameplanePanel/Gameplane/pull/1363), released in v0.6.5, fixed the bugs the
   recovery drills found. Two gaps stay open: restores can fail on
   storage that ignores `fsGroup`, such as the k3s default `local-path`, for
   the official modules that do not name the user their game runs as; and
   nothing checks a backup repository for damage.
 - **HTTPS only for the remaining outside addresses.** Backup repositories and
-  module and theme sources can still be set to plain HTTP. This follows
-  per-server access.
+  module and theme sources can still be set to plain HTTP.
 
 ---
 
@@ -192,6 +187,16 @@ Total: 35 modules. Five of them (Minecraft Bedrock, Conan Exiles, Unturned, Core
 ---
 
 ## Shipped releases
+
+### Shipped in v0.7.0 (2026-12-30)
+
+- Per-server access: server roles, Blocks and invitations replace the old access model. Upgrading from 0.6.x needs an [access reset](../upgrades-migrations/#upgrading-to-070).
+- Admins can approve single quick actions for people without console access.
+- A warning and a backup before a game version change that can damage the world.
+- Publishing a server name in a DNS zone needs its own permission.
+- Counter-Strike 2 Workshop collections can be installed.
+
+Full list: [changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md).
 
 ### Shipped in v0.6.5 (2026-12-27)
 

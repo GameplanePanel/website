@@ -227,13 +227,13 @@ spec:
 
 ### Per-server access control
 
-In the v0.7 beta, check effective access for the selected server. Each field has separate view and edit checks. Saving also requires permission for the effects of a change. A Block can remove access inherited from another role. See the [Permission Catalog](../permission-catalog/).
+Since v0.7.0, check effective access for the selected server. Each field has separate view and edit checks. Saving also requires permission for the effects of a change. A Block can remove access inherited from another role. See the [Permission Catalog](../permission-catalog/).
 
 Edit an inline backup policy in **Server Settings**. The generated `<name>-auto` schedule is read-only in Schedules. The panel checks schedule, job and destination access before saving. Capture retention has its own protected checks. Use the dedicated capture controls to enable or disable collection.
 
 ### Safety boundaries: Ownership and danger zone
 
-In the beta, each operation requires effective `server.view` and either ownership or primary panel administrator authority. A server Administrator role alone does not grant these operations.
+Since v0.7.0, each operation requires effective `server.view` and either ownership or primary panel administrator authority. A server Administrator role alone does not grant these operations.
 
 1. **Transfer ownership** to an eligible account. Review the former owner’s independent grants, which can still provide access after transfer.
 2. **Wipe data** to erase the world volume. Check the target identity and verify that you can restore a backup before confirming.
