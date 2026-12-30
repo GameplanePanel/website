@@ -56,7 +56,7 @@ const rows: CompareRow[] = [
   },
   {
     dimension: "Access control & authentication",
-    gameplane: "Local argon2id or OIDC (Keycloak, Authentik, Google, Okta, Entra ID) with group-to-role rules; admin, operator, viewer and custom roles, bound cluster-wide or per namespace. No built-in 2FA.",
+    gameplane: "Local argon2id or OIDC (Keycloak, Authentik, Google, Okta, Entra ID) with group-to-role rules; admin, operator, viewer and custom roles, bound cluster-wide or per namespace. Since v0.7.0 each server also has its own members, with server roles, individual permissions, blocks and invitations. No built-in 2FA.",
     pterodactyl: "Per-server subusers with granular permissions, plus root administrators; two-factor by authenticator app or security key, optionally required for admins or all users; passkey sign-in. Single sign-on through WHMCS; no generic OIDC provider documented.",
     amp: "Role-based access control; two-factor sign-in; OIDC single sign-on in Advanced and Enterprise editions (AMP 3 is announced to include it in all editions).",
     agones: "not applicable (Agones is a Kubernetes operator library)",
