@@ -54,6 +54,10 @@ GameServer conditions align with the Kubernetes Condition API (`metav1.Condition
 | **Healthy** | Liveness/readiness probes pass | True / False |
 | **AddressAssignment** | External address allocated (LoadBalancer mode) | True / False / Unknown |
 | **TunnelReady** | Tunnel Deployment is ready, its provider config is complete (ports mapped, credentials present), and the relay has confirmed its registrations; present only while a tunnel is enabled. From v0.3.0, reason `TunnelCredentialRefused` means the credential Secret is not owned by the GameServer. From v0.4.0, reason `AwaitingAddress` means no address is assigned yet, and `RelayConnectionUnknown` means the provider cannot confirm its connection (the pinned Playit client) | True / False / (absent) |
+| **SecurityAllowed** | `False` when the template or a root override is refused under Restricted pod security, so no Pod is created | True / False |
+| **PortAllocation** | `False` when the port pool has no free port | True / False / (absent) |
+| **ModpackReady** | Progress of the current modpack install | True / False / (absent) |
+| **DNSPublished** | Every DNS record of the server is published | True / False / (absent) |
 | **DataWipe** | Wipe-data job succeeded | True / False / (absent) |
 | **RecoveryIntervention** | Backup or restore cleanup is unresolved, such as a save-on that has not been confirmed. The GameServer keeps its workload fence and current power intent while it is set (v0.6.0 and later). Reason `ProvenanceUnavailable` means the original operation metadata is unavailable, so an administrator must inspect the server and its active workers | True / (absent) |
 
@@ -123,7 +127,7 @@ A remote Cluster's phase reflects the last Kubernetes API health check. It does 
 | **Healthy** | Last API connectivity check succeeded |
 | **Unhealthy** | Last check failed (unreachable, misconfigured, etc.) |
 
-The operator runs a health check every 2 minutes; see `status.lastCheckTime` for the check timestamp.
+The operator runs a health check every 2 minutes, and (next release) as soon as the cluster's kubeconfig Secret appears or changes. See `status.lastCheckTime` for the check timestamp.
 
 ---
 

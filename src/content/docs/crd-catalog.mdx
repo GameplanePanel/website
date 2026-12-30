@@ -23,6 +23,7 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 | GameTemplate | Cluster | gtmpl | Reusable game/runtime blueprint from a module. |
 | Backup | Namespaced | bk | One-shot snapshot of server data. |
 | BackupSchedule | Namespaced | bks | Cron policy, destination, and retention. |
+| Restore | Namespaced | rs | One-shot restore into new or existing server. |
 | BackupExport | Namespaced | bkx | One download of a backup archive; streams the snapshot once. |
 | NetworkCapture | Namespaced | cap | Packet-capture record for a server (available since v0.3.0). |
 
@@ -30,7 +31,6 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 
 | Kind | Scope | Short name | Purpose |
 |---|---|---|---|
-| Restore | Namespaced | rs | One-shot restore into new or existing server. |
 | Module | Cluster | mod | Installed immutable module bundle and template owner. |
 | ModuleSource | Cluster | msrc | Registry, Git, HTTP, local, or upload source. |
 | Cluster | Cluster | cls | Registered target-cluster identity and health. |
@@ -38,7 +38,7 @@ Every Gameplane custom resource lives in the `gameplane.local/v1alpha1` API grou
 | DNSRecordSet | Namespaced | dnsrs | The DNS records one owner wants published (v0.6.0 and later). |
 
 <DocsCallout icon="info" title="Spec vs. status ownership">
-  Clients write `spec` and `metadata`; controllers own `phase`, `conditions`, `observedFields`, `timestamps`, `digests`, and `results`. Changes always flow from spec → reconciler → status, never the reverse.
+  Clients write `spec` and `metadata`; controllers own `phase`, `conditions`, `observedGeneration`, `timestamps`, `digests`, and `results`. Changes always flow from spec → reconciler → status, never the reverse.
 </DocsCallout>
 
 ## Understanding scope

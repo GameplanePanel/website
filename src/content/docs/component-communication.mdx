@@ -243,7 +243,7 @@ The API reads and writes Gameplane resources, watches them for `/events`, stream
 | Encryption | HTTPS |
 | Authentication | ServiceAccount token |
 
-The operator watches Gameplane resources and creates what they describe: StatefulSets, Services, volumes, certificates, Jobs and network policies. It writes the result to each resource's `status`. **The API and the operator never call each other.** The Kubernetes API is the only place where they meet. In a combined installation the operator also checks the health of each registered remote cluster every 2 minutes, with that cluster's kubeconfig.
+The operator watches Gameplane resources and creates what they describe: StatefulSets, Services, volumes, certificates, Jobs and network policies. It writes the result to each resource's `status`. **The API and the operator never call each other.** The Kubernetes API is the only place where they meet. In a combined installation the operator also checks the health of each registered remote cluster every 2 minutes, with that cluster's kubeconfig. From the next release it also checks a cluster again as soon as its kubeconfig Secret appears or changes.
 
 ## Control plane to game pods
 
@@ -258,6 +258,23 @@ After an upgrade from v0.7.1 or older, a server keeps its old certificate until 
 | Address | `<server>-agent.<namespace>.svc.cluster.local:8090` |
 | Encryption | mTLS |
 | Authentication | The certificate of `api`. The user's cookie, token and CSRF header are not forwarded |
+
+#### Agent routes
+
+For a user operation on a game server, the API or remote gateway prefixes the agent path with `/v1/targets/{uid}`. The agent compares that UID with its own. A new server with the same name cannot receive the old request.
+
+| Agent path after the UID | What the panel checks |
+|---|---|
+| `GET /logs/live` | A live-only reader starts at the end of the stream without replay. |
+| `POST /scoped/actions/run` | The RCON action ID, definition and parameters must match. A stdin action uses Kubernetes pod attach. |
+| `GET /scoped/players` | Delegated Kick and Ban and moderation on the Players tab require a fresh roster for online targets. |
+| `GET /scoped/status/v1` | Each selected metric carries its definition. Count readouts also require `players.count`. |
+| `/scoped/files/…` | File operations use the caller's authorized paths and effects on this server. |
+| `/scoped/content/v1/mods` | Listing and removal use this path. Installation and upload use its `/install` and `/upload` endpoints. |
+
+Upgrade the gateway and the agents in existing game pods before reopening the panel. An older peer missing a required route leaves the operation unavailable. See [the upgrade checks](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#before-the-window) and [quick action permissions](../server-operations/#quick-actions-template-defined).
+
+#### Agent routes in v0.6.x
 
 | Routes on the agent | Format | Purpose |
 |---|---|---|
@@ -469,9 +486,9 @@ An audit event has `ts`, `actor`, `method`, `path` and `status`, plus `target`, 
 
 | Opened by | API |
 |---|---|
-| Address | A SQLite file on the API's volume, or your PostgreSQL server |
-| Encryption | SQLite has no network connection. For PostgreSQL, the connection string decides: use `sslmode=verify-full` |
-| Authentication | The user and password in the connection string |
+| Address | A SQLite file on the API's volume (the default), the PostgreSQL cluster the chart creates with CloudNativePG, or your own PostgreSQL server |
+| Encryption | SQLite has no network connection. The chart's own PostgreSQL is verified with `verify-full`. For your own server, the connection string decides: use `sslmode=verify-full` |
+| Authentication | A database user and password, from the connection string or the chart's Secret |
 
 Accounts, sessions, settings and the audit log are stored here. Game servers and backups are not: they are Kubernetes resources. See [Database configuration](../database-configuration/).
 

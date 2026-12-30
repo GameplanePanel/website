@@ -27,7 +27,7 @@ The sidecar serves authenticated operational endpoints with health and metrics a
 
 <DocsSectionList
   items={[
-    { icon: "folder", label: "Files", text: "List, read, download, upload, write, mkdir, delete operations rooted at /data with traversal-safe bounds." },
+    { icon: "folder", label: "Files", text: "List, read, download, upload, write, mkdir, rename, archive and delete operations rooted at /data with traversal-safe bounds." },
     { icon: "check", label: "Logs", text: "Tail game container logs over WebSocket, streaming from start or end." },
     { icon: "terminal", label: "Console", text: "Duplex WebSocket for RCON command execution and response streaming." },
     { icon: "users", label: "Players", text: "Query online count, names, ban lists, and run moderation actions (kick, ban, unban)." },
@@ -100,7 +100,7 @@ Update OpenAPI, handlers, API proxy, safety libraries, and protocol tests as one
 4. **Update the OpenAPI contract** (`agent/openapi.yaml`):
    - Document the new behavior in endpoint descriptions, if it differs from the standard RCON contract
 
-5. **Run the test suite** (`cd agent && go test ./...`):
+5. **Push the branch so CI runs the tests** (locally, only `go build ./...`):
    - Unit tests exercise protocol parsing, edge cases, and error handling
    - E2E tests (`test/e2e/`) verify the new protocol with a real game server on Kind
 
@@ -123,7 +123,7 @@ Module capabilities are the contract between the operator and the agent. To add 
 <DocsQuickReference
   label="AGENT CONTRACT"
   items={[
-    "cd agent && go test ./...",
+    "cd agent && go build ./...",
     "agent/openapi.yaml   # contract source",
     "GET /healthz · GET /metrics · WSS /console",
   ]}
@@ -132,7 +132,7 @@ Module capabilities are the contract between the operator and the agent. To add 
 ### Safety invariants
 
 - **Every request is authenticated:** No request is read before the caller's certificate is checked.
-- **Path confinement is consolidated:** `ConfinePath(rootDir, untrustedName)` is the single validation point for all filesystem operations. It rejects `..`, `/`, symlink escape, and confines all operations within rootDir.
+- **Paths are confined:** file operations resolve every path inside the data root (`agent/internal/files`), and mod installs check names with `ConfinePath` (`agent/internal/mods`). Both reject `..` and symlink escapes.
 - **Partial uploads never linger:** Write to temp file, rename to target only on success. Failed writes don't truncate pre-existing files.
 - **RCON connection errors are graceful:** Lost RCON → `502 Bad Gateway`, not a crash. Handlers catch and return appropriate status.
 - **Module capabilities drive behavior:** New games require no agent code change — they declare their capabilities in the module's template.

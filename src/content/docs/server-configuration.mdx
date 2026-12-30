@@ -46,6 +46,22 @@ spec:
 Before upgrading or downgrading versions, check the template's documentation and any compatibility notes in the module README. Some versions may have breaking changes to config fields or saved data formats.
 </DocsCallout>
 
+### Risky version changes (next release)
+
+In **Settings → Version**, saving asks for confirmation when the new version can damage the world:
+
+- it is an older game version than the current one;
+- it uses another loader, in either direction, for example Vanilla to Paper;
+- it cannot be compared with the current one, for example a snapshot.
+
+A newer version on the same loader is saved without a question.
+
+**Back up first** is ticked when a backup is possible. Gameplane stops the server, takes a backup and changes the version only after the backup has succeeded. If the backup fails, or you cancel or leave the page, the version stays the same. The backup goes to the destination of the server's own schedule, or else to the first destination by name. To change without a backup, you must tick **I understand this can break the world**.
+
+To go back after a bad change, stop the server, select the previous version, restore the `<server>-version-change-…` backup from the **Backups** tab, then start the server.
+
+The warning does not cover changes made with `kubectl`, GitOps or the API, a [modpack](../mods-modpacks/) that also changes the version, or an image override. It compares only with the current version, not the newest one the world has run.
+
 ### Compute resources
 
 Set Kubernetes resource requests and limits to ensure predictable pod scheduling and QoS.
@@ -211,15 +227,17 @@ spec:
 
 ### Per-server access control
 
-The dashboard and API enforce role-based access control on a per-GameServer basis. Owners and admins can modify any setting; other users are blocked by the operator unless their role grants `servers:write`. See the [Permission Catalog](../permission-catalog/) for the full matrix of role capabilities.
+Since v0.7.0, check effective access for the selected server. Each field has separate view and edit checks. Saving also requires permission for the effects of a change. A Block can remove access inherited from another role. See the [Permission Catalog](../permission-catalog/).
+
+Edit an inline backup policy in **Server Settings**. The generated `<name>-auto` schedule is read-only in Schedules. The panel checks schedule, job and destination access before saving. Capture retention has its own protected checks. Use the dedicated capture controls to enable or disable collection.
 
 ### Safety boundaries: Ownership and danger zone
 
-Three destructive operations require explicit safeguards:
+Since v0.7.0, each operation requires effective `server.view` and either ownership or primary panel administrator authority. A server Administrator role alone does not grant these operations.
 
-1. **Transfer ownership:** Only the current owner or an admin can transfer a server to another user. Transferring a server is irreversible on the dashboard; consider disabling transfer and handling ownership changes via direct user communication or GitOps.
-2. **Wipe data:** Clears the persistent volume used by the game (worlds, saves, configs). The operator runs a background Job to safely delete all files, then acknowledges the operation on the status. A failed wipe is non-recoverable via the Job (e.g., permissions).
-3. **Delete:** Removes the GameServer, its StatefulSet, and all associated resources, including data. Deletion is immediate once confirmed; backups are your only recovery path.
+1. **Transfer ownership** to an eligible account. Review the former owner’s independent grants, which can still provide access after transfer.
+2. **Wipe data** to erase the world volume. Check the target identity and verify that you can restore a backup before confirming.
+3. **Delete** to remove the GameServer. Check the volume retention and storage reclaim policies before relying on either recovery or permanent erasure.
 
 <DocsCallout icon="info" title="Establish a backup routine first.">
 Before a user or operator deletes a server, ensure a recent backup exists. Enable [Backups & Recovery](../backups-recovery/) and set up a backup destination (S3, Azure Blob, or on-cluster Restic) as part of your operational runbook.
@@ -236,7 +254,7 @@ Before a user or operator deletes a server, ensure a recent backup exists. Enabl
 
 ## See also
 
-- [General Server Settings](../general-server-settings/) — CPU, memory, environment variables in detail.
+- [General Server Settings](../general-server-settings/) — Name, description, labels, and image override.
 - [Template-specific Configuration](../template-configuration/) — Game-specific config fields from the template's ConfigSchema.
 - [Lifecycle & Health Probes](../lifecycle-probes/) — Deep dive on startup, readiness, liveness, and graceful shutdown.
 - [Ownership & Danger Zone](../ownership-danger-zone/) — Transfer, wipe, and deletion workflows.

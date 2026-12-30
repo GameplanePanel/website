@@ -21,7 +21,7 @@ The notification system emits six event types across three resource categories. 
 
 | Event | Resource | When triggered | On by default |
 |---|---|---|---|
-| `server.unhealthy` | GameServer | Health check fails or agent heartbeat lost | ✓ |
+| `server.unhealthy` | GameServer | Server enters `Failed` phase or its agent heartbeat stops | ✓ |
 | `server.recovered` | GameServer | A previously-unhealthy server becomes healthy again | ✓ |
 | `backup.failed` | Backup | Backup enters Failed phase | ✓ |
 | `backup.succeeded` | Backup | Backup enters Succeeded phase | — |
@@ -48,8 +48,8 @@ Every payload contains these fields:
   "name": "survival-1",
   "namespace": "gameplane-games",
   "instance": "prod",
-  "reason": "Liveness probe failure",
-  "message": "Pod has been in an unhealthy state for 5 minutes"
+  "reason": "AgentStale",
+  "message": "the agent stopped reporting heartbeats; the server may have hung or crashed"
 }
 ```
 
@@ -80,7 +80,7 @@ Webhook payloads also carry three additive fields from v0.4.0. Every field above
 
 ## Delivery by sink type
 
-Each sink kind formats the event data for its platform while preserving the core fields. The delivery behavior (retries, observability) is consistent across all types. Discord, email and webhook messages are rendered in the destination's language (v0.4.0); see [Notification Sinks](../notification-sinks/).
+Each sink kind formats the event data for its platform while preserving the core fields. The delivery behavior (retries, observability) is consistent across all types. Messages of every sink kind are rendered in the destination's language (v0.4.0); see [Notification Sinks](../notification-sinks/).
 
 | Adapter | Credential | Payload format | Observability |
 |---|---|---|---|
@@ -135,19 +135,19 @@ Returns one of:
 - `200 {"delivered":true}` — success
 - `404` — sink not found
 - `422` — sink has no credential Secret configured
-- `502` — delivery failed (detailed error in response body)
+- `502` — delivery failed. The response body holds the cause (next release: only a general message)
 
 The endpoint is rate-limited (~12 per minute per IP) to prevent abuse.
 
 ## Sink configuration
 
-Sinks are stored in the database but their credentials are always stored in Kubernetes Secrets, never in the database. Each sink references a Secret by name (`configRef`).
+Sinks are stored in the database. On a Kubernetes install their credentials are in Kubernetes Secrets, not in the database; a standalone panel keeps them encrypted in its own credential store. Each sink references its credential by name (`configRef`).
 
 <DocsQuickReference
   label="SECRET LABELS"
   items={[
     "gameplane.local/notification-sink=true (required for API read/write)",
-    "gameplane.local/managed-by=gameplane-api (prevents deletion via dashboard if absent)",
+    "gameplane.local/managed-by=gameplane-api (only Secrets with this label can be deleted from the dashboard)",
   ]}
 />
 
@@ -183,14 +183,14 @@ Or use the dashboard form to create it directly — the API stores the credentia
 Watch the delivery metrics at `/metrics` under `gameplane_notify_deliveries_total`:
 
 ```
-gameplane_notify_deliveries_total{kind="discord|slack|smtp|webhook|ntfy",
+gameplane_notify_deliveries_total{kind="discord|slack|smtp|webhook|ntfy|queue",
                                   result="sent|failed|dropped|skipped_no_secret"}
 ```
 
 - `sent` — successful delivery
 - `failed` — delivery attempted but failed (check logs for details)
 - `dropped` — event dropped because the queue was full
-- `skipped_no_secret` — sink enabled but `configRef` Secret does not exist
+- `skipped_no_secret` — sink enabled but it has no `configRef`. A `configRef` that names a missing Secret counts as `failed`
 
 A growing `failed` or `dropped` delta means alerts are not arriving. Check the API logs and verify each sink's credential Secret exists and contains the correct keys for its kind.
 

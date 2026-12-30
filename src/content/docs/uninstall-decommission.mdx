@@ -17,6 +17,10 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
 Removing Gameplane requires careful inventory, explicit decisions on every retained resource, and an uninstall order that respects Kubernetes finalizers and state cleanup. This guide covers retention decisions, safe uninstall sequencing, and verification that no orphaned resources or costs remain.
 
+<DocsCallout icon="shield-alert" title="These deletes destroy data">
+Deleting a GameServer deletes its `<server>-data` volume claim, and with it the world unless the volume's reclaim policy is `Retain`. Deleting a restic Backup object also removes its snapshot from the repository. Deleting a namespace or a CRD deletes everything in it.
+</DocsCallout>
+
 <DocsCallout icon="shield-alert" title="Freeze GitOps and schedules before uninstalling">
 Freeze GitOps reconciliation and stop all automated schedules (BackupSchedule, webhook reconciliation, notification sinks) before uninstalling or they may recreate resources while the environment is being decommissioned.
 </DocsCallout>
@@ -49,10 +53,10 @@ Inventory platform and game state, classify every item, and obtain owner approva
 
 Before removing anything, export or back up irreplaceable state:
 
-- **Game server worlds and data:** Trigger a final backup for every active GameServer via the Backup CRD or dashboard. Export `spec.storage.data` volumes to external storage if they contain user-created content or mods.
+- **Game server worlds and data:** Trigger a final backup for every active GameServer via the Backup CRD or dashboard. For a copy that does not depend on the restic repository, [download the backup as an archive](../backup-archives/).
 - **Database:** Export audit logs and user credentials. For SQLite, the PVC `gameplane-api-data` contains `gameplane.db`; for PostgreSQL, dump the database with `pg_dump`.
-- **Module sources and credentials:** Document all `ModuleSource` custom registries and their pull-secret names (usually a `kubernetes.io/dockerconfigjson` Secret). Note the `uploads` ModuleSource (created when `uploadModuleSource.enabled` is set) and, if it points at a mounted directory via `operator.localModules.{hostPath,existingClaim}`, back up that volume before uninstalling.
-- **OIDC and webhook credentials:** Export `Secret` objects in `gameplane-system` namespace (OIDC client secret, webhook signing keys, etc.). These will be deleted when the namespace is removed.
+- **Module sources and credentials:** Document all `ModuleSource` custom registries and their pull-secret names (usually a `kubernetes.io/dockerconfigjson` Secret). Bundles uploaded through the dashboard (the `uploads` ModuleSource) are ConfigMaps in `gameplane-system`, so keep the original packages. If you use a `local` ModuleSource with `operator.localModules.{hostPath,existingClaim}`, back up that volume too.
+- **OIDC and webhook credentials:** Export the `Secret` objects you need from `gameplane-system` and from the credential namespace (`gameplane-system-credentials` by default): OIDC client secrets, webhook tokens and so on. They are gone once their namespace is deleted.
 - **Cluster registrations:** Document any registered remote `Cluster` CRDs and their kubeconfig Secrets for re-registration or archival.
 
 ### Retention approval
@@ -72,72 +76,90 @@ Quiesce writes and remove controllers and dependencies in an order that allows f
     {
       icon: "info",
       label: "Resolve stuck resources",
-      text: "If any resource is stuck: a stuck GameServer shows a Ready condition with reason PVCProvisioningFailed; a stuck Backup shows status.phase: Failed (check operator logs, retry if transient, or force-delete if orphaned).",
+      text: "Backups, Restores, Modules, network captures and DNS objects carry finalizers that the operator or the DNS hub clears. Keep both running until the objects you delete are gone.",
     },
     {
       icon: "check",
-      label: "Make explicit decisions about CRDs",
-      text: "Decide what to do with each resource type: delete all GameServers and Backups (contents may be lost), archive Backup CRDs for later restore, or export all Game worlds first. For Module and ModuleSource: delete them, or keep them for re-import on a new cluster.",
+      label: "Decide before you delete",
+      text: "For every GameServer and Backup, decide whether its world or snapshot must survive. Objects you keep stay in the cluster after helm uninstall.",
     },
     {
       icon: "info",
-      label: "Remove infrastructure layers",
-      text: "Delete RBAC ClusterRoles and ClusterRoleBindings, any custom NetworkPolicy objects in `gameplane-games`, Services and Ingress (especially the ingress.host entry and any associated TLS certificates), DNS records (remove CNAME or A records for gameplane.your-domain), and load-balancer Service type (if used) or equivalent.",
+      label: "Remove what Helm keeps",
+      text: "helm uninstall keeps the CRDs, the games namespace, the ModuleSources, the credential namespaces and the database volumes. Also remove DNS records and certificates you made yourself.",
     },
   ]}
 />
 
 ### Uninstall sequence
 
-Follow this order to allow finalizers to complete:
-
-1. **Stop the API:** Set the API Deployment replicas to 0 so that nobody creates new resources. Keep the operator running: it has to clear finalizers in the next steps.
+1. **Stop the API:** Set the API Deployment replicas to 0 so that nobody creates new resources. Keep the operator running.
 
    ```bash
    kubectl -n gameplane-system scale deployment gameplane-api --replicas=0
    ```
 
-   Existing in-flight operations (e.g., restic Backup Jobs) may still be running.
-
-2. **Wait for in-flight operations:** Wait for all Backup and Restore Jobs to complete or be explicitly deleted:
+2. **Pause schedules, let running jobs finish, then stop the servers:**
 
    ```bash
+   kubectl -n gameplane-games patch backupschedule <name> --type merge -p '{"spec":{"suspend":true}}'
    kubectl -n gameplane-games get jobs
-   kubectl delete -n gameplane-games jobs --all
+   kubectl -n gameplane-games patch gameserver <name> --type merge -p '{"spec":{"suspend":true}}'
    ```
 
-   Quiesce any running GameServers and wait for pods to stop (or delete them forcefully).
+   Wait for Backup and Restore jobs to finish. Deleting a running restore job can leave a half-restored world.
 
-3. **Delete GameServers and Backups:** GameServers delete immediately (no finalizer); a quiesced Backup (`spec.quiesce: true`) has a finalizer that blocks deletion until the operator sends the matching unquiesce — wait for that to clear before assuming it's stuck.
+3. **Protect the worlds you keep.** Either leave those GameServer objects in place (skip them in the next step), or set the reclaim policy of each of their volumes to `Retain`:
 
    ```bash
-   kubectl delete gameservers -A
-   kubectl delete backups -A
+   kubectl -n gameplane-games get pvc -o custom-columns=NAME:.metadata.name,VOLUME:.spec.volumeName
+   kubectl patch pv <volume> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+   ```
+
+   A retained volume survives, but its claim is deleted with the GameServer. To use it again, clear the volume's `claimRef`, create a claim for it and [re-attach it](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#re-attach-retained-data).
+
+4. **Delete the objects you do not keep,** while the operator still runs:
+
+   ```bash
+   # Deletes each server's volume claim too
+   kubectl -n gameplane-games delete gameserver <name>
+   # Removes this backup's snapshot from the restic repository
+   kubectl -n gameplane-games delete backup <name>
    kubectl delete restores,networkcaptures -A
-   kubectl delete modules --all
    ```
 
-   With DNS records on, also delete the `DNSZone` objects (`kubectl delete dnszones --all`) while the DNS hub still runs.
+   To keep the snapshots in the repository, do not delete the Backup objects here. A volume-snapshot Backup owns its `VolumeSnapshot`, which goes with it.
 
-   If a resource is stuck with `DeletionTimestamp` set, check the operator logs for the finalizer handler's error, fix the underlying issue (e.g., orphaned cloud resource), and remove the finalizer manually only as a last resort (only for Backups with `spec.quiesce: true`):
+   Once no GameServer uses a module, you can run `kubectl delete modules --all`. With DNS records on, also delete the `DNSZone` objects (`kubectl delete dnszones --all`) after the servers, while the DNS hub still runs. Repeat for each extra game namespace. Wait until the deleted objects are gone before the next step: removing a snapshot takes a job in the cluster.
 
-   ```bash
-   kubectl patch backup <name> -p '{"metadata":{"finalizers":[]}}' --type merge
-   ```
-
-4. **Delete Helm release:** Uninstall the chart. CRDs are **not** deleted automatically (see "CRD retention" below).
+5. **Delete the Helm release.** CRDs are **not** deleted.
 
    ```bash
    helm uninstall gameplane -n gameplane-system
    ```
 
-5. **Delete the gameplane-system namespace:** Removes API, operator, and all related resources. Also delete the credential namespaces that Helm keeps (`gameplane-system-credentials`, and `gameplane-system-credentials-dns*` if DNS was on).
+6. **Clear the finalizers of what is left.** Without the operator, a later delete of these objects, their namespace or their CRD hangs. Removing a finalizer does not delete anything, and a restic snapshot stays in the repository:
+
+   ```bash
+   kubectl -n gameplane-games get backups,restores -o name \
+     | xargs -r -I{} kubectl -n gameplane-games patch {} --type merge -p '{"metadata":{"finalizers":null}}'
+   ```
+
+   Do the same for any `modules`, `networkcaptures`, `dnszones` or `dnsrecordsets` still listed.
+
+7. **Delete or retain the games namespace.** `helm uninstall` keeps it. Deleting it deletes every GameServer, Backup and volume claim in it. Volumes that are not set to `Retain` lose their data.
+
+   ```bash
+   kubectl delete namespace gameplane-games
+   ```
+
+8. **Delete the gameplane-system namespace.** It holds what Helm deliberately keeps: the SQLite database (`gameplane-api-data`), a bundled PostgreSQL database and uploaded module bundles. Deleting it destroys them, so back up the database first. Then delete the credential namespaces that Helm keeps (`gameplane-system-credentials`, and `gameplane-system-credentials-dns*` if DNS was on).
 
    ```bash
    kubectl delete namespace gameplane-system
    ```
 
-6. **Delete or retain CRDs:** By default, Helm does not delete CRDs (to prevent accidental data loss). If you are decommissioning entirely:
+9. **Delete or retain CRDs.** Deleting a CRD deletes every object of its kind that is left, including GameServers and their volume claims. Skip this step if you keep anything.
 
    ```bash
    kubectl delete crd backups.gameplane.local backupschedules.gameplane.local \
@@ -145,21 +167,6 @@ Follow this order to allow finalizers to complete:
      modules.gameplane.local modulesources.gameplane.local networkcaptures.gameplane.local \
      restores.gameplane.local backupexports.gameplane.local dnszones.gameplane.local \
      dnsrecordsets.gameplane.local
-   ```
-
-   If keeping the CRDs for re-import or recovery, skip this step. CRDs without resources consume minimal cluster resources.
-
-7. **Delete or retain the gameplane-games namespace:** `helm uninstall` keeps this namespace. Deleting it deletes every PVC in it. To keep the game data, keep the namespace, or first set the reclaim policy of each volume to `Retain`:
-
-   ```bash
-   kubectl patch pv <name> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
-   ```
-
-   When nothing in it must be kept:
-
-   ```bash
-   # Deletes all PVCs, and the data of volumes that are not set to Retain
-   kubectl delete namespace gameplane-games
    ```
 
 ## Verify and close
@@ -206,7 +213,7 @@ Check for orphaned resources and costs, revoke credentials, and archive restorat
   label="DECOMMISSION CHECKLIST"
   items={[
     "Freeze automation → verify export/backup → approve inventory",
-    "Delete Gameplane resources while the operator runs, then uninstall",
+    "Set volumes to Retain and keep the Backups you need, delete the rest while the operator runs, then uninstall",
     "Verify no PVC/LB/DNS/Secret/repository remains; archive evidence",
   ]}
 />
@@ -216,10 +223,10 @@ Check for orphaned resources and costs, revoke credentials, and archive restorat
 If you are shutting down Gameplane on one cluster but migrating to another:
 
 1. Export all GameServers to YAML via `kubectl get gameservers -A -o yaml > gameservers-export.yaml`.
-2. Export all Backup objects and their associated restic snapshots.
-3. On the new cluster, install Gameplane and re-import the GameServer definitions via `kubectl apply -f gameservers-export.yaml`.
-4. Re-register any `Cluster` resources and re-create `ModuleSource` configurations.
-5. Once verified on the new cluster, proceed with full decommission on the old cluster (steps above).
+2. Back up every server, and note which repository and snapshot each Backup points to.
+3. On the new cluster, install Gameplane, re-create `ModuleSource` configurations and install the same modules.
+4. Re-import the GameServer definitions via `kubectl apply -f gameservers-export.yaml`, restore the worlds and re-register any `Cluster` resources.
+5. Once verified on the new cluster, decommission the old cluster (steps above). Do not delete the old Backup objects: that removes their snapshots from the repository the new cluster reads.
 
 These steps do not move world data. Back up every world first, restore it on the new cluster, and plan for downtime.
 

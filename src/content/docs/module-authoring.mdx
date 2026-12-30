@@ -76,7 +76,7 @@ icon: icon.png                               # optional, filename in the bundle
 
 **Key rules:**
 
-- `name` is the canonical module identifier within a source. Two modules with the same name in the same source are rejected.
+- `name` is the canonical module identifier within a source. In a git, HTTP, local or upload source, a second module with the same name is skipped with a warning.
 - `version` **must exactly match** the OCI tag the bundle is pushed under — drift is an error.
 - `game` is a free-form identifier grouping templates with the same upstream game, used for versioning schemes (e.g., `minecraft-java`, `minecraft-bedrock`).
 - `categories` appears as filter chips in the dashboard Modules catalog. Use official values (Sandbox, Survival, Shooter, etc.) or define your own — the dashboard auto-discovers new chips.
@@ -119,12 +119,14 @@ Then push a bundle from a module directory:
 ```sh
 oras push \
   --artifact-type application/vnd.gameplane.module.v1+json \
-  ghcr.io/gameplanepanel/gameplane-modules/minecraft-java:1.0.0 \
+  ghcr.io/<owner>/gameplane-modules/minecraft-java:1.0.0 \
   module.yaml:application/vnd.gameplane.module.metadata.v1+yaml \
   template.yaml:application/vnd.gameplane.module.template.v1+yaml \
   README.md:application/vnd.gameplane.module.readme.v1+md \
   icon.png:image/png
 ```
+
+Leave out the `icon.png` line if your module has no icon. The official modules ship none.
 
 Or push every module with the script in the modules repository (`make modules-push` in Gameplane uses plain HTTP, so it is only for a local registry):
 
@@ -148,7 +150,7 @@ spec:
     url: ghcr.io/gameplanepanel/gameplane-modules
     modules: [{ name: minecraft-java }]  # explicit list
   verify:                                # optional, supply-chain security
-    key: { name: cosign-pub }            # signed with cosign ECDSA key
+    key: { name: cosign-pub }            # Secret in the operator namespace, key cosign.pub
   refreshInterval: 30m
 ```
 
@@ -289,6 +291,6 @@ Each translation file is read up to 900 KiB. A language that would take a bundle
 
 - **[Module Authoring Quickstart](../module-authoring-quickstart/)** — scaffold and author your first module using `gp-module` and the web dashboard.
 - **[GameTemplate Schema](../gametemplate-schema/)** — detailed reference for `template.yaml` fields: console protocols, config schema, capabilities, and mods.
-- **[Runtime Capabilities & Actions](../runtime-capabilities-actions/)** — add player moderation, backup quiesce, and operator buttons via template metadata.
+- **[Runtime Capabilities & Actions](../runtime-capabilities-actions/)** — declare player moderation and backup hooks, and propose reviewed permissions for named game commands.
 - **[Test, Publish & Sign Modules](../test-publish-sign-modules/)** — validate, package, and sign bundles for secure distribution.
 - **[Modules & Sources (Hub)](../modules-sources/)** — operator-side view of module registries and installation.

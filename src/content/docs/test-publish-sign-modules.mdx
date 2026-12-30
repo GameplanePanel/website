@@ -70,13 +70,13 @@ To get started, generate a key pair using `cosign generate-key-pair`, store the 
   items={[
     "make dev-up && make modules-push",
     "cosign sign --key env://COSIGN_PRIVATE_KEY --tlog-upload=false --new-bundle-format=false --use-signing-config=false <registry>/<name>@<digest>",
-    "cosign verify --key cosign.pub --insecure-ignore-tlog=true <registry>/<name>@<digest>",
+    "cosign verify --key cosign.pub --new-bundle-format=false --insecure-ignore-tlog=true <registry>/<name>@<digest>",
   ]}
 />
 
 The `make modules-push` command builds and pushes your module bundle, returning its OCI digest (in the form `sha256:…`). Use that digest to sign with cosign: `--key env://COSIGN_PRIVATE_KEY` reads the private key from an environment variable, `--tlog-upload=false` keeps signing local (offline-friendly), and the two other flags write the signature format the operator reads. To verify offline, use `cosign verify --insecure-ignore-tlog=true` with the public key committed to your repo.
 
-For production releases, enable `--tlog-upload=true` to record signatures in the Rekor log, giving users proof that the bundle was signed at a specific time. For air-gapped authoring, keep the default (`--tlog-upload=false`) so bundles can be signed in CI and installed offline.
+For production releases, enable `--tlog-upload=true` to record signatures in the Rekor log, giving users proof that the bundle was signed at a specific time. For air-gapped authoring, pass `--tlog-upload=false`, which `modules/build.sh push --sign` does unless you add `--tlog-upload`, so bundles can be signed and installed offline.
 
 ---
 

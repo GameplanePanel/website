@@ -84,6 +84,7 @@ Games keep running while the panel is down.
 
 ### Cannot sign in
 
+- (Next release) With local accounts off and one SSO provider, the dashboard goes straight to that provider. If the provider is down, open `/login?signed-out` to reach the login page. To always show the login page, set `api.oidc.autoRedirect: false`.
 - Sign-in succeeds, then the login page comes back: the session cookie is `Secure`. Use HTTPS, or `localhost` on your own machine.
 - "Invalid credentials" for an account you know: the message is the same for a wrong password and an unknown user, on purpose. Reset the password with `bootstrap-admin --force` (see [installation](../installation/)).
 - Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).
@@ -102,6 +103,8 @@ Run `kubectl -n gameplane-games describe pod <server>-0` and read the events at 
 - A workload policy condition on the server: its image, the selected version image or the template's agent image is outside `operator.allowedImageRegistries`. Add the registry to the list, or change the image.
 - `exceeded quota` on the StatefulSet: the namespace quota is used up. See [tenant namespace quotas](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#tenant-namespace-quotas).
 - No Pod at all, and the `SecurityAllowed` condition is False: the template is refused under Restricted pod security (no numeric user, Hostport exposure, or a root override that is not allowed). See [pod security](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#pod-security) and [server security overrides](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#server-security-overrides).
+
+  **Known issue, present since v0.4.1:** in v0.7.0, 20 official modules set no user, so a default installation (`podSecurity.enforceRestricted: true`) refuses them: 7 Days to Die, ARK: Survival Evolved, Arma Reforger, Conan Exiles, Core Keeper, DayZ, Don't Starve Together, Enshrouded, Factorio, Garry's Mod, Minecraft Bedrock, Palworld, Rust, Satisfactory, Terraria, tModLoader, Unturned, V Rising, Valheim and Vintage Story. If the game's image can run without root, set a user, group and filesystem group in the server's [security overrides](../server-configuration/#security-overrides). Images that must start as root, such as Palworld's, need `podSecurity.enforceRestricted: false`, which lowers the protection of every game server on the cluster.
 - No Pod at all, and the `PortAllocation` condition is False: the port pool has no free port. See [server networking and tunnels](../server-networking-tunnels/).
 
 ### Server stays Starting
@@ -141,7 +144,7 @@ The dashboard reaches a server through its agent sidecar.
 
 ### Backup or restore fails
 
-Open the backup in the dashboard, or run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`.
+Run `kubectl -n gameplane-games get backup <name> -o jsonpath='{.status.message}'`. For a restore, the **Restores** tab of the Backups page shows the message.
 
 - Repository Secret not found, or a key missing: the Secret named in `repoRef` needs the keys `repo` and `password`, in the server's namespace. An `sftp:` repository also needs `ssh-privatekey` and `known_hosts`.
 - `Access Denied`, `no credentials` or `AuthorizationFailure` from S3, B2 or Azure: the destination has no provider credentials, or the wrong ones. Save it again in the dashboard with the access key (S3), application key (B2) or account key (Azure). See [backup destinations](../backup-destinations/#secret-keys-by-backend).
@@ -151,7 +154,7 @@ Open the backup in the dashboard, or run `kubectl -n gameplane-games get backup 
 - Job Pod Pending: no capacity or no quota for the worker. See [backup resources](https://github.com/GameplanePanel/Gameplane/blob/master/docs/production-placement.md#overrides-and-upgrades).
 - Backup succeeded but `Consistency` is False: the copy was taken while the game wrote to several volumes. See [backup consistency](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#backup-consistency-and-volume-coverage).
 - Restore failed and the server stays stopped: the data may be partly replaced. The message names the recovery point Gameplane took before the restore (`status.preRestoreSnapshot`). Restore that snapshot, or check the data and run the restore again, before you start the server. If the recovery point itself failed, nothing was changed.
-- Restore failed at the recovery point: Gameplane could not write the safety snapshot to the repository. Check that the repository credentials allow writing and that the repository is reachable, or set `backups.preRestoreRecoveryPoint.enabled` to `false` to restore without one. Nothing was changed.
+- If the recovery point fails, the overwrite has not started. Check the [recovery point destination](../platform-disaster-recovery/#restore-one-server), its reachability and write credentials. For a panel restore on v0.7.0 and later from a stored Restic backup, verify the target's approved destination and backup permissions. If its Secret changed, review the current destination before retrying.
 - Upload refused: the file is larger than `backups.maxUploadSize`, there is no StorageClass for the staging volume, the archive failed a safety check, or the file would leave less than 64 MiB free on the server's volume. The message names which. See [backup archives](../backup-archives/).
 
 Who may run which operation at the same time is described in [shared operation ownership](https://github.com/GameplanePanel/Gameplane/blob/master/docs/operator-operations.md#shared-operation-ownership).

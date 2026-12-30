@@ -238,7 +238,7 @@ Change the host name, both StorageClass names and the Pod network range. Then go
 | `api.audit.stdout` | Copies the audit log to the Pod's output so your log system keeps it. A webhook, syslog or S3 target works too. See [audit log](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#audit-log). |
 | `api.audit.retentionDays` | The default, 0, keeps every event forever. Set a number if your rules require deletion. |
 | `api.oidc.*` | Single sign-on. You can also set it up in the dashboard later. See [OIDC setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md). |
-| `api.telemetry.enabled` | Nothing is sent until an administrator agrees in the dashboard. `false` turns it off for good. |
+| `api.telemetry.enabled` | On by default. Nothing is sent until the first administrator has seen the telemetry notice. `false` turns it off for good. |
 | `networkPolicies.apiServerCIDRs` | Set it when you render offline (Argo CD, `helm template`) and the Kubernetes API has a public address. |
 | `operator.addressManager` | `metallb` or `cilium`, if servers should ask for an address from a pool. |
 
@@ -249,7 +249,7 @@ These defaults are already right for production, so leave them alone: `podSecuri
 Pick a version from the [releases](https://github.com/GameplanePanel/Gameplane/releases). Download its list of image digests, so that a changed tag can never change what you run, and check the chart's signature with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/):
 
 ```sh
-VERSION=0.6.5
+VERSION=0.7.0
 curl -fsSLO "https://github.com/GameplanePanel/Gameplane/releases/download/v$VERSION/image-digests.yaml"
 curl -fsSLo gameplane-cosign.pub \
   "https://raw.githubusercontent.com/GameplanePanel/Gameplane/v$VERSION/signing/cosign.pub"
@@ -348,6 +348,8 @@ The [disaster recovery runbook](../platform-disaster-recovery/) has the commands
 4. Pick a quiet time. **Running game servers restart once**, because each release brings a new version of the agent that runs next to every game. Only servers with a pinned agent image can keep running.
 5. Download the new `image-digests.yaml`, then run the command from step 5 with the new version and all your values files. The chart updates its CRDs itself.
 6. Go through the first six points of the checklist again.
+
+**v0.7.0 (next release) is not a plain upgrade.** It needs a fenced access reset before the new API can start, and `helm template` needs `api.accessResetCheckpoint` (`fresh` for a new, empty database) or `api.accessMaintenance=true`. Follow [upgrades and migrations](../upgrades-migrations/) before you run step 5.
 
 Use `-f` with your files, not `--reuse-values`. That option skips the defaults of settings that the new release adds. More: [upgrading](../upgrades-migrations/) and [what is tested](../supported-versions-matrix/#upgrade-paths).
 

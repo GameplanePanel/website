@@ -87,7 +87,7 @@ kubectl cordon <node-name>
 
 Next, handle the GameServers running on that node. The strategy depends on your storage:
 
-- **Servers with remote storage (NFS, EBS, cloud-managed PVC):** The Pod can restart on another node. Trigger a graceful stop by setting `spec.suspend: true` on the GameServer (scales its StatefulSet to zero while preserving data), or let the drain process evict it.
+- **Servers with remote storage (NFS, EBS, cloud-managed PVC):** The Pod can restart on another node. Stop it first (**Stop** in the dashboard, or `spec.suspend: true`), which runs the game's stop commands and keeps its data. A drain alone skips those commands: the game only gets `SIGTERM` and its shutdown grace period.
 - **Servers with local storage:** Stop the Pod before draining, save its world/data to remote backup, and plan to restart it after the node returns.
 
 ### Drain the node
@@ -98,15 +98,15 @@ Drain evicts all Pods from the node, respecting Pod Disruption Budgets (PDBs) an
 kubectl drain <node-name> \
   --ignore-daemonsets \
   --ignore-errors \
-  --delete-emptydir-data \
-  --grace-period=300
+  --delete-emptydir-data
 ```
 
 **Flags explained:**
 - `--ignore-daemonsets`: Keep DaemonSet Pods (e.g., CNI, kubelet agents) running; they auto-restart on the upgraded node anyway.
 - `--ignore-errors`: When you drain several nodes in one command, go on to the next node after an error.
 - `--delete-emptydir-data`: Permit eviction of Pods using `emptyDir` storage (safe if data is non-persistent).
-- `--grace-period=300`: Allow 5 minutes for Pods to shut down cleanly. Set higher for stateful servers that need time to save.
+
+Do not pass `--grace-period`: it overrides the shutdown grace period of every Pod, and can cut a world save short. Set a longer period on the server instead (`spec.terminationGracePeriodSeconds`). Capture files live in `emptyDir` and are lost, so download the ones you need first.
 
 ### Upgrade the node
 
@@ -117,6 +117,7 @@ Once drained, the node is safe to reboot or replace:
 sudo apt-get update && sudo apt-get upgrade && sudo reboot
 
 # Option B: node replacement (e.g., cloud provider instance replacement)
+# This destroys node-local volumes: back up or move their data first
 kubectl delete node <node-name>  # Node will rejoin after replacement/restart
 ```
 
@@ -148,7 +149,7 @@ Verify the upgraded node is ready:
 kubectl get node <node-name>
 ```
 
-The node should show `Status: Ready` and all Pods in `Ready` phase. Then uncordon:
+The node should show `Ready` in the `STATUS` column, and its system Pods should be ready. Then uncordon:
 
 ```bash
 kubectl uncordon <node-name>
@@ -159,6 +160,7 @@ kubectl uncordon <node-name>
 - **Pod spreading:** Re-schedule Pods that were held during drain. The scheduler will now place new Pods on the uncordoned node.
 - **PVC attachment:** If using remote storage, verify all PVCs re-attached and are readable (check `kubectl get pvc` and pod logs).
 - **Endpoints:** For servers exposed via NodePort or LoadBalancer, check that each Service has endpoints again (`kubectl get endpoints -n gameplane-games`).
+- **Stopped servers:** Start the servers you stopped for the window.
 - **Backups:** Run a post-upgrade backup validation; ensure recent snapshots are healthy.
 - **Monitoring & alerts:** Check dashboards for pod restart rate, latency spikes, or any new alerts.
 

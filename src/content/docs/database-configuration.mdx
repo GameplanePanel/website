@@ -40,7 +40,7 @@ Document engine, version, availability model, storage, ownership, connection lim
     {
       icon: "lock",
       label: "Keep credentials in a Kubernetes Secret and database traffic private.",
-      text: "Store database passwords in a Secret mounted as environment variables (GAMEPLANE_DB_DSN). Encrypt in-transit traffic via TLS or in-cluster mTLS.",
+      text: "Store database passwords in a Secret mounted as environment variables (GAMEPLANE_DB_DSN). Encrypt database traffic with TLS.",
     },
   ]}
 />
@@ -96,7 +96,39 @@ api:
 
 Since v0.6.5, `api.db.driver=postgres` with no connection of your own makes the chart create the panel database: a CloudNativePG `Cluster` named `gameplane-db` with 3 copies (`api.db.bundled.instances`; `1` for a single-node homelab), a verified TLS connection (`sslmode=verify-full`) and its own NetworkPolicy. Install CloudNativePG 1.30 or newer first; the chart never installs, upgrades or removes it, and the install stops with a clear message when it is missing. SQLite stays the default and existing installs are not touched.
 
-The bundled database is backed up every day (`api.db.bundled.backup.schedule`, default `17 3 * * *`) to its own volume `gameplane-db-backups`, and backups older than 7 days (`api.db.bundled.backup.keepDays`) are removed. **A lost cluster loses these backups too**: set `api.db.bundled.backup.s3.existingSecret` to also send each one to S3-compatible storage. The settings and the restore procedure are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#bundled-postgresql-database) and [panel recovery](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#bundled-database-backup-and-restore).
+The settings are in Gameplane's [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/install.md#bundled-postgresql-database). `helm uninstall` keeps the database, its volumes and its Secrets.
+
+#### Back up the bundled database
+
+The CronJob `gameplane-db-backup` writes a backup every day (`api.db.bundled.backup.schedule`, default `17 3 * * *`) to its own volume `gameplane-db-backups`, and removes backups older than 7 days (`api.db.bundled.backup.keepDays`), never the newest. **A lost cluster loses these backups too**: set `api.db.bundled.backup.s3.existingSecret` to a Secret that describes a restic repository in S3-compatible storage, and each backup is also sent there. Keep its `RESTIC_PASSWORD` outside the cluster.
+
+Take a backup by hand before an upgrade:
+
+```bash
+kubectl -n gameplane-system delete job gameplane-db-backup-now --ignore-not-found
+kubectl -n gameplane-system create job --from=cronjob/gameplane-db-backup gameplane-db-backup-now
+kubectl -n gameplane-system wait --for=condition=complete job/gameplane-db-backup-now --timeout=15m
+kubectl -n gameplane-system logs job/gameplane-db-backup-now --all-containers
+```
+
+#### Restore the bundled database
+
+The suspended CronJob `gameplane-db-restore` holds the restore. You stop the API, run a Job from that CronJob, end the sign-ins and tokens that the backup brought back, review accounts and grants, and start the API again. Follow every step of the procedure for your release: [v0.6.5](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/panel-recovery.md#bundled-database-backup-and-restore), or [the next release](https://github.com/GameplanePanel/Gameplane/blob/master/docs/panel-recovery.md#bundled-database-backup-and-restore), which restores under a maintenance fence.
+
+#### Upgrade the PostgreSQL version
+
+A chart upgrade brings new images of the same PostgreSQL major version. It never changes the major version by itself. On v0.6.5, move to a new major version (17 or 18) like this; on the next release, follow the [fenced upgrade](https://github.com/GameplanePanel/Gameplane/blob/master/docs/install.md#upgrading-the-bundled-database) instead.
+
+1. Take a backup by hand and check that it completed.
+2. Set `api.db.bundled.postgresVersion` to the new version and run `helm upgrade`. The database and the panel are down while it moves, about two minutes for a small panel. Game servers keep running.
+3. Rebuild the planner statistics, which PostgreSQL does not carry over:
+
+   ```bash
+   kubectl -n gameplane-system exec "$(kubectl -n gameplane-system get pods -l cnpg.io/cluster=gameplane-db,cnpg.io/instanceRole=primary -o name)" -c postgres -- \
+     psql -d gameplane -c "ANALYZE"
+   ```
+
+With Argo CD or `helm template`, set `postgresVersion` to the running version even when you do not upgrade it. PostgreSQL cannot go back to a lower major version. The [install guide](https://github.com/GameplanePanel/Gameplane/blob/v0.6.5/docs/install.md#upgrading-the-bundled-database) describes the way back and how to upgrade CloudNativePG itself.
 
 ## Migrate and operate
 
@@ -202,22 +234,11 @@ kubectl -n gameplane-system scale deploy gameplane-api --replicas=0
 
 See [Back up the panel database](https://github.com/GameplanePanel/Gameplane/blob/master/docs/disaster-recovery.md#back-up-the-panel-database) in the disaster recovery runbook for the helper Pod and the restore.
 
-**Restore:**
-```bash
-# 1. Stop the API to prevent concurrent writes.
-kubectl -n gameplane-system scale deploy gameplane-api --replicas=0
-
-# 2. Delete the corrupted PVC and recreate it from a snapshot (or manually restore the file).
-kubectl -n gameplane-system delete pvc gameplane-api-data
-
-# 3. Restart the API; it will re-mount the recovered PVC.
-kubectl -n gameplane-system scale deploy gameplane-api --replicas=1
-
-# 4. Monitor startup logs for migration success.
-kubectl -n gameplane-system logs -l app.kubernetes.io/name=gameplane-api --tail=50
-```
+**Restore:** keep the API stopped and put the database files back from a helper Pod, or restore the `gameplane-api-data` claim from a storage snapshot under the same name. Do not delete the claim without a copy. See [restore the platform database](../platform-disaster-recovery/#3-restore-the-platform-database-and-secrets).
 
 ### PostgreSQL backup and restore
+
+This is for a server you run yourself. For the database the chart creates, see [the bundled database](#bundled-postgresql-database-v065-and-later-experimental).
 
 **Backup:**
 ```bash

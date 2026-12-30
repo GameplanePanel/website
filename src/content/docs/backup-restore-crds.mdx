@@ -42,7 +42,7 @@ Backup specifies the source server and repository; BackupSchedule adds a cron sc
 
 | Field / Kind | Type | Default | Description |
 |---|---|---|---|
-| `Backup.spec.serverRef` | string | required | Source GameServer name in the same namespace. |
+| `Backup.spec.serverRef` | object | required | `name` of the source GameServer in the same namespace. |
 | `Backup.spec.repoRef` | object | required (restic only) | Secret reference to repository URL and credentials. Required for restic-snapshot strategy; omit for volume-snapshot (CSI) backups. |
 | `Backup.spec.strategy` | enum | restic-snapshot | `"restic-snapshot"` (default) captures via restic CLI; `"volume-snapshot"` uses CSI VolumeSnapshot instead. |
 | `Backup.spec.quiesce` | bool | true | Pause game writes before snapshot (via RCON or game-specific hook). Requires agent support. |
@@ -65,8 +65,8 @@ Restore specifies the source Backup and target GameServer. Status fields track p
 
 | Field / Kind | Type | Default | Description |
 |---|---|---|---|
-| `Restore.spec.backupRef` | string | required | Completed Backup to restore from (must have `status.phase=Succeeded`). An upload restore sets `spec.upload` instead. |
-| `Restore.spec.serverRef` | string | required | Target GameServer name. For restic-snapshot backups, server must already exist (data is overwritten in place). For volume-snapshot backups, server must NOT exist (a new server is provisioned). |
+| `Restore.spec.backupRef` | object | required | `name` of the completed Backup to restore from (must have `status.phase=Succeeded`). An upload restore sets `spec.upload` instead. |
+| `Restore.spec.serverRef` | object | required | `name` of the target GameServer. For restic-snapshot backups, server must already exist (data is overwritten in place). For volume-snapshot backups, server must NOT exist (a new server is provisioned). |
 | `status.snapshotID` | string | — | Restic snapshot ID or CSI VolumeSnapshot name resolved from the Backup at start. |
 | `status.recoveryPlan.runtimeCompatibility` | string | — | For all-data restic restores: `Verified`, `Unknown`, or a known mismatch. A known image or installed-build mismatch stops the copy before any write (v0.6.0 and later). |
 | `status.observedGeneration` | int64 | — | Generation of the spec this status was observed at. Wait for it to match `metadata.generation` before acting on status. |

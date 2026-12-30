@@ -37,7 +37,7 @@ Capture the entire current state before starting the upgrade:
 
 - **Kubernetes version:** `kubectl version`
 - **Helm chart version:** `helm list -n gameplane-system`
-- **Database version:** Query the migration ledger directly: `sqlite3 <db-path> "SELECT version, applied_at FROM schema_migrations ORDER BY version;"` (or the equivalent `psql` query when running with `--db-driver=postgres`)
+- **Database version:** Query the migration ledger, on a copy of the SQLite file (the API image has no shell): `sqlite3 <db-copy> "SELECT version, applied_at FROM schema_migrations ORDER BY version;"` (or the equivalent `psql` query for PostgreSQL)
 - **CRD versions:** `kubectl get crd -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.names.kind}{"\n"}{end}'`
 - **Helm values:** `helm get values gameplane -n gameplane-system > current-values.yaml`
 - **Rendered manifest diff:** `helm diff upgrade gameplane oci://ghcr.io/gameplanepanel/charts/gameplane --version <target-version> -n gameplane-system` (requires `helm-diff` plugin)
@@ -72,6 +72,7 @@ Roll back only if validation fails and the release-specific downgrade window per
 1. Note the last-known-good version before the upgrade.
 2. Until a per-release rollback-window convention exists, treat any CRD field removal or required-field addition as rollback-unsafe by default. Confirm compatibility by diffing `operator/api/v1alpha1/*_types.go` between your source and target tags before attempting a downgrade.
 3. If the path is not explicitly safe, do not attempt rollback; instead, open a GitHub issue or contact the maintainers.
+4. Database migrations are not reversed. The API does not start on a database that a newer version migrated, unless `GAMEPLANE_ALLOW_NEWER_SCHEMA=true` is set for an emergency. After the v0.7.0 access reset (next release), never run an older API against that database.
 
 <DocsQuickReference
   label="UPGRADE GATE"
@@ -86,14 +87,14 @@ Roll back only if validation fails and the release-specific downgrade window per
 
 ## Release order details
 
-Every release's CHANGELOG includes an "Upgrade Notes" section that documents:
+The CHANGELOG's "Upgrade Notes" section of a release lists what needs your attention. Look for:
 
-- **CRD order:** Which CRDs must be applied first (if any are dropped or renamed, the order matters for downgrade safety).
-- **Migrations:** Sequencing for any database schema or data transformations (e.g., backfilling a new column before a `NOT NULL` constraint is added).
-- **Operator behavior:** Whether the operator has breaking changes (e.g., new required fields, behavior changes on certain CRD values).
-- **Chart-only changes:** Helm value renames or restructures that require manifest diffing.
+- **CRD changes:** removed, renamed or newly required fields.
+- **Database changes:** migrations and any manual step, such as a fenced cutover.
+- **Operator behaviour:** breaking changes, such as new checks on certain values.
+- **Chart changes:** renamed or restructured Helm values.
 
-If the upgrade adds a CRD or modifies CRD schema in a backward-incompatible way (e.g., removing a field), assess rollback safety by examining the CRD field changes. For example, if a field is removed in v0.3.0 but the v0.2 operator still reads it, you can safely rollback v0.3.0 → v0.2; if the field is required in v0.3.0 and v0.2 will fail on its absence, the rollback window is closed — you are committed to v0.3.0 and must forward-fix any issues instead.
+A removed or newly required CRD field makes a rollback unsafe. An older operator does not see data that the newer schema moved or dropped, so plan to fix forward or to restore from backup.
 
 ---
 
