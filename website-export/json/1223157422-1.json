@@ -1,0 +1,2342 @@
+{
+  "file": "1223157422-1",
+  "name": "Screen/Pterodactyl Alternative",
+  "type": "FRAME",
+  "x": 1640,
+  "y": 22025,
+  "width": 1440,
+  "height": 3139,
+  "fills": [{"type": "SOLID", "color": "#121114"}],
+  "layout": {
+    "mode": "VERTICAL",
+    "gap": 0,
+    "padding": [0, 0, 0, 0],
+    "primary": "MIN",
+    "counter": "MIN",
+    "sizing": ["HUG", "FIXED"]
+  },
+  "variables": {"fills/0/color": "background/background"},
+  "children": [
+    {
+      "name": "Nav",
+      "type": "INSTANCE",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 72,
+      "component": "Nav",
+      "componentId": "1:8",
+      "fills": [{"type": "SOLID", "color": "#121114"}],
+      "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+      "strokeWeight": 1,
+      "layout": {
+        "mode": "HORIZONTAL",
+        "gap": 0,
+        "padding": [0, 32, 0, 32],
+        "primary": "SPACE_BETWEEN",
+        "counter": "CENTER",
+        "sizing": ["FIXED", "FIXED"]
+      },
+      "layoutAlignSelf": "STRETCH",
+      "variables": {"fills/0/color": "background/background", "strokes/0/color": "border/border"},
+      "texts": ["gameplane", "Pre-v1", "Features", "Games", "Compare", "Showcase", "Docs", "Demo"]
+    },
+    {
+      "name": "PterodactylBody",
+      "type": "FRAME",
+      "x": 0,
+      "y": 72,
+      "width": 1440,
+      "height": 2783,
+      "fills": [{"type": "SOLID", "color": "#121114"}],
+      "layout": {
+        "mode": "VERTICAL",
+        "gap": 48,
+        "padding": [80, 80, 96, 80],
+        "primary": "MIN",
+        "counter": "CENTER",
+        "sizing": ["HUG", "FIXED"]
+      },
+      "layoutAlignSelf": "STRETCH",
+      "variables": {"fills/0/color": "background/background"},
+      "children": [
+        {
+          "name": "header",
+          "type": "FRAME",
+          "x": 80,
+          "y": 80,
+          "width": 1280,
+          "height": 172,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 12,
+            "padding": [0, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "CENTER",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "layoutAlignSelf": "STRETCH",
+          "children": [
+            {
+              "name": "text",
+              "type": "TEXT",
+              "x": 546,
+              "y": 0,
+              "width": 188,
+              "height": 16,
+              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+              "text": "PTERODACTYL ALTERNATIVE",
+              "font": ["JetBrains Mono", 600, 12],
+              "align": "CENTER",
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+            },
+            {
+              "name": "text",
+              "type": "TEXT",
+              "x": 290,
+              "y": 28,
+              "width": 700,
+              "height": 90,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "A Pterodactyl alternative for Kubernetes",
+              "font": ["JetBrains Mono", 700, 34],
+              "align": "CENTER",
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "text",
+              "type": "TEXT",
+              "x": 190,
+              "y": 130,
+              "width": 900,
+              "height": 42,
+              "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+              "text": "Like Pterodactyl, Gameplane is an open-source game server panel you host yourself. The difference is where your servers run: Pterodactyl uses Docker and Wings on each machine, Gameplane uses a Kubernetes cluster.",
+              "font": ["Geist", 400, 16],
+              "align": "CENTER",
+              "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+            }
+          ]
+        },
+        {
+          "name": "fit",
+          "type": "FRAME",
+          "x": 240,
+          "y": 300,
+          "width": 960,
+          "height": 441,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 24,
+            "padding": [0, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "MIN",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "children": [
+            {
+              "name": "heading",
+              "type": "TEXT",
+              "x": 0,
+              "y": 0,
+              "width": 960,
+              "height": 29,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "Which one fits you?",
+              "font": ["JetBrains Mono", 700, 22],
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "cards",
+              "type": "FRAME",
+              "x": 0,
+              "y": 53,
+              "width": 960,
+              "height": 388,
+              "layout": {
+                "mode": "HORIZONTAL",
+                "gap": 24,
+                "padding": [0, 0, 0, 0],
+                "primary": "MIN",
+                "counter": "MIN",
+                "sizing": ["FIXED", "HUG"]
+              },
+              "children": [
+                {
+                  "name": "Choose Gameplane if",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 0,
+                  "width": 468,
+                  "height": 388,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "cornerRadius": 16,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 16,
+                    "padding": [32, 32, 32, 32],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "FIXED"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {
+                    "cornerRadius": "radius/2xl",
+                    "fills/0/color": "surface/surface",
+                    "strokes/0/color": "border/border"
+                  },
+                  "children": [
+                    {
+                      "name": "title",
+                      "type": "TEXT",
+                      "x": 32,
+                      "y": 32,
+                      "width": 404,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Choose Gameplane if",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 72,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You already run Kubernetes, or want to. One machine with k3s is enough.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 132,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You want empty servers to go to sleep and wake up when a player joins.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 192,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You want people to sign in with Keycloak, Authentik, Google, Okta or Entra ID.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 252,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You cannot forward ports. Gameplane can relay players through frp, Tailscale or playit.gg.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 312,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You want to manage servers as YAML files, with kubectl or GitOps.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Stay with Pterodactyl if",
+                  "type": "FRAME",
+                  "x": 492,
+                  "y": 0,
+                  "width": 468,
+                  "height": 388,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "cornerRadius": 16,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 16,
+                    "padding": [32, 32, 32, 32],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "FIXED"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {
+                    "cornerRadius": "radius/2xl",
+                    "fills/0/color": "surface/surface",
+                    "strokes/0/color": "border/border"
+                  },
+                  "children": [
+                    {
+                      "name": "title",
+                      "type": "TEXT",
+                      "x": 32,
+                      "y": 32,
+                      "width": 404,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Stay with Pterodactyl if",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 72,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You want plain Docker machines, with no cluster to look after.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 132,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You depend on an egg for a game that has no Gameplane module.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 192,
+                      "width": 404,
+                      "height": 22,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 22,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You need two-factor or passkey sign-in built into the panel.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 230,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You need schedules that send console commands or restart servers.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "point",
+                      "type": "FRAME",
+                      "x": 32,
+                      "y": 290,
+                      "width": 404,
+                      "height": 44,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 12,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "children": [
+                        {
+                          "name": "marker",
+                          "type": "FRAME",
+                          "x": 0,
+                          "y": 0,
+                          "width": 6,
+                          "height": 14,
+                          "layout": {
+                            "mode": "VERTICAL",
+                            "gap": 0,
+                            "padding": [8, 0, 0, 0],
+                            "primary": "MIN",
+                            "counter": "MIN",
+                            "sizing": ["HUG", "FIXED"]
+                          },
+                          "children": [
+                            {
+                              "name": "dot",
+                              "type": "FRAME",
+                              "x": 0,
+                              "y": 8,
+                              "width": 6,
+                              "height": 6,
+                              "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                              "cornerRadius": 16,
+                              "variables": {"cornerRadius": "radius/2xl", "fills/0/color": "accent/accent"}
+                            }
+                          ]
+                        },
+                        {
+                          "name": "text",
+                          "type": "TEXT",
+                          "x": 18,
+                          "y": 0,
+                          "width": 386,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "You do not want to depend on a pre-v1 project. Gameplane is still one.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "terms",
+          "type": "FRAME",
+          "x": 240,
+          "y": 789,
+          "width": 960,
+          "height": 714,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 24,
+            "padding": [0, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "MIN",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "children": [
+            {
+              "name": "heading",
+              "type": "TEXT",
+              "x": 0,
+              "y": 0,
+              "width": 960,
+              "height": 29,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "Pterodactyl terms in Gameplane",
+              "font": ["JetBrains Mono", 700, 22],
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "intro",
+              "type": "TEXT",
+              "x": 0,
+              "y": 53,
+              "width": 960,
+              "height": 22,
+              "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+              "text": "If you know Pterodactyl, this is where each part went.",
+              "font": ["Geist", 400, 14],
+              "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+              "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+            },
+            {
+              "name": "termsTable",
+              "type": "FRAME",
+              "x": 0,
+              "y": 99,
+              "width": 960,
+              "height": 615,
+              "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+              "strokeWeight": 1,
+              "cornerRadius": 16,
+              "layout": {
+                "mode": "VERTICAL",
+                "gap": 0,
+                "padding": [0, 0, 0, 0],
+                "primary": "MIN",
+                "counter": "MIN",
+                "sizing": ["HUG", "FIXED"]
+              },
+              "clips": true,
+              "variables": {"cornerRadius": "radius/2xl", "strokes/0/color": "border/border"},
+              "children": [
+                {
+                  "name": "thead",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 0,
+                  "width": 960,
+                  "height": 55,
+                  "fills": [{"type": "SOLID", "color": "#232128"}],
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [16, 24, 16, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "default/default"},
+                  "children": [
+                    {
+                      "name": "PTERODACTYL",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 16,
+                      "width": 164,
+                      "height": 15,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "PTERODACTYL",
+                      "font": ["JetBrains Mono", 600, 11],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "muted"}
+                    },
+                    {
+                      "name": "GameplaneHeaderCell",
+                      "type": "FRAME",
+                      "x": 204,
+                      "y": 16,
+                      "width": 214,
+                      "height": 23,
+                      "fills": [{"type": "SOLID", "color": "#331525"}],
+                      "cornerRadius": 6,
+                      "layout": {
+                        "mode": "HORIZONTAL",
+                        "gap": 0,
+                        "padding": [4, 8, 4, 8],
+                        "primary": "CENTER",
+                        "counter": "MIN",
+                        "sizing": ["FIXED", "HUG"]
+                      },
+                      "variables": {"cornerRadius": "radius/md", "fills/0/color": "accent/soft"},
+                      "children": [
+                        {
+                          "name": "GAMEPLANE",
+                          "type": "TEXT",
+                          "x": 8,
+                          "y": 4,
+                          "width": 198,
+                          "height": 15,
+                          "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                          "layoutGrow": 1,
+                          "text": "GAMEPLANE",
+                          "font": ["JetBrains Mono", 600, 11],
+                          "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+                        }
+                      ]
+                    },
+                    {
+                      "name": "WHAT CHANGES",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 16,
+                      "width": 502,
+                      "height": 15,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "WHAT CHANGES",
+                      "font": ["JetBrains Mono", 600, 11],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Panel",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 55,
+                  "width": 960,
+                  "height": 60,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Panel",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Dashboard and API",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "They run inside the cluster, or on a separate machine with Docker Compose.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Wings",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 115,
+                  "width": 960,
+                  "height": 80,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Wings",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Operator and agent",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 40,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "The operator creates and updates servers. A small agent next to each game handles its console, files and players.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Node",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 195,
+                  "width": 960,
+                  "height": 60,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Node",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Kubernetes node",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "Kubernetes picks a node with enough room. Placement settings let you steer it.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Egg",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 255,
+                  "width": 960,
+                  "height": 80,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Egg",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Module",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 40,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "There are 35 official modules: 34 games plus Minecraft Proxy. You can also write your own.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Server",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 335,
+                  "width": 960,
+                  "height": 80,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Server",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "GameServer",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 40,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "Each server is a Kubernetes resource, so the dashboard and kubectl manage the same thing.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Allocation",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 415,
+                  "width": 960,
+                  "height": 60,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Allocation",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Service or relay",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "Players connect through a node port, a load balancer, a host port or an optional relay.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Subuser",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 475,
+                  "width": 960,
+                  "height": 60,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Subuser",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Server member",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "Since v0.7.0 you can give someone a role or single permissions on one server.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Schedule",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 535,
+                  "width": 960,
+                  "height": 80,
+                  "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [20, 24, 20, 24],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "layoutAlignSelf": "STRETCH",
+                  "variables": {"fills/0/color": "surface/surface", "strokes/0/color": "border/border"},
+                  "children": [
+                    {
+                      "name": "pterodactyl",
+                      "type": "TEXT",
+                      "x": 24,
+                      "y": 20,
+                      "width": 164,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Schedule",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "gameplane",
+                      "type": "TEXT",
+                      "x": 204,
+                      "y": 20,
+                      "width": 214,
+                      "height": 20,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Backup schedule and wake window",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "change",
+                      "type": "TEXT",
+                      "x": 434,
+                      "y": 20,
+                      "width": 502,
+                      "height": 40,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "You can schedule backups and wake-ups. Scheduled commands and restarts do not exist yet.",
+                      "font": ["Geist", 400, 13],
+                      "lineHeight": {"value": 150, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "move",
+          "type": "FRAME",
+          "x": 240,
+          "y": 1551,
+          "width": 960,
+          "height": 474,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 24,
+            "padding": [0, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "MIN",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "children": [
+            {
+              "name": "heading",
+              "type": "TEXT",
+              "x": 0,
+              "y": 0,
+              "width": 960,
+              "height": 29,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "Move a server from Pterodactyl",
+              "font": ["JetBrains Mono", 700, 22],
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "intro",
+              "type": "TEXT",
+              "x": 0,
+              "y": 53,
+              "width": 960,
+              "height": 22,
+              "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+              "text": "There is no automatic import. You move one server at a time, and the old one stays untouched until you remove it.",
+              "font": ["Geist", 400, 14],
+              "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+              "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+            },
+            {
+              "name": "steps",
+              "type": "FRAME",
+              "x": 0,
+              "y": 99,
+              "width": 960,
+              "height": 334,
+              "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+              "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+              "strokeWeight": 1,
+              "cornerRadius": 16,
+              "layout": {
+                "mode": "VERTICAL",
+                "gap": 24,
+                "padding": [32, 32, 32, 32],
+                "primary": "MIN",
+                "counter": "MIN",
+                "sizing": ["HUG", "FIXED"]
+              },
+              "variables": {
+                "cornerRadius": "radius/2xl",
+                "fills/0/color": "surface/surface",
+                "strokes/0/color": "border/border"
+              },
+              "children": [
+                {
+                  "name": "step 1",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 32,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "children": [
+                    {
+                      "name": "number",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 24,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                      "text": "1",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+                    },
+                    {
+                      "name": "copy",
+                      "type": "FRAME",
+                      "x": 40,
+                      "y": 0,
+                      "width": 856,
+                      "height": 44,
+                      "layout": {
+                        "mode": "VERTICAL",
+                        "gap": 4,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["HUG", "FIXED"]
+                      },
+                      "children": [
+                        {
+                          "name": "title",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 0,
+                          "width": 856,
+                          "height": 18,
+                          "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                          "text": "Save the old server",
+                          "font": ["JetBrains Mono", 600, 14],
+                          "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                        },
+                        {
+                          "name": "body",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 22,
+                          "width": 856,
+                          "height": 22,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "Stop the server in Pterodactyl, then download a backup or copy its files over SFTP. Pack them as a .tar.gz or .zip file.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "step 2",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 100,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "children": [
+                    {
+                      "name": "number",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 24,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                      "text": "2",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+                    },
+                    {
+                      "name": "copy",
+                      "type": "FRAME",
+                      "x": 40,
+                      "y": 0,
+                      "width": 856,
+                      "height": 44,
+                      "layout": {
+                        "mode": "VERTICAL",
+                        "gap": 4,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["HUG", "FIXED"]
+                      },
+                      "children": [
+                        {
+                          "name": "title",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 0,
+                          "width": 856,
+                          "height": 18,
+                          "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                          "text": "Create the same game in Gameplane",
+                          "font": ["JetBrains Mono", 600, 14],
+                          "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                        },
+                        {
+                          "name": "body",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 22,
+                          "width": 856,
+                          "height": 22,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "Install the module, create a server and pick the same game version.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "step 3",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 168,
+                  "width": 896,
+                  "height": 66,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "children": [
+                    {
+                      "name": "number",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 24,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                      "text": "3",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+                    },
+                    {
+                      "name": "copy",
+                      "type": "FRAME",
+                      "x": 40,
+                      "y": 0,
+                      "width": 856,
+                      "height": 66,
+                      "layout": {
+                        "mode": "VERTICAL",
+                        "gap": 4,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["HUG", "FIXED"]
+                      },
+                      "children": [
+                        {
+                          "name": "title",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 0,
+                          "width": 856,
+                          "height": 18,
+                          "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                          "text": "Upload your data",
+                          "font": ["JetBrains Mono", 600, 14],
+                          "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                        },
+                        {
+                          "name": "body",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 22,
+                          "width": 856,
+                          "height": 44,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "Open the Backups tab and choose Upload backup. This replaces all data on the new server. If the module keeps its files in other folders than your egg did, use the Files tab to put the world in the right place.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "step 4",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 258,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 16,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["FIXED", "HUG"]
+                  },
+                  "children": [
+                    {
+                      "name": "number",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 24,
+                      "height": 24,
+                      "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                      "text": "4",
+                      "font": ["JetBrains Mono", 600, 18],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/accent"}
+                    },
+                    {
+                      "name": "copy",
+                      "type": "FRAME",
+                      "x": 40,
+                      "y": 0,
+                      "width": 856,
+                      "height": 44,
+                      "layout": {
+                        "mode": "VERTICAL",
+                        "gap": 4,
+                        "padding": [0, 0, 0, 0],
+                        "primary": "MIN",
+                        "counter": "MIN",
+                        "sizing": ["HUG", "FIXED"]
+                      },
+                      "children": [
+                        {
+                          "name": "title",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 0,
+                          "width": 856,
+                          "height": 18,
+                          "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                          "text": "Check it, then switch",
+                          "font": ["JetBrains Mono", 600, 14],
+                          "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                        },
+                        {
+                          "name": "body",
+                          "type": "TEXT",
+                          "x": 0,
+                          "y": 22,
+                          "width": 856,
+                          "height": 22,
+                          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                          "text": "Join the new server and look at the world. When it is right, give players the new address and remove the old server.",
+                          "font": ["Geist", 400, 14],
+                          "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "guide link",
+              "type": "TEXT",
+              "x": 0,
+              "y": 457,
+              "width": 960,
+              "height": 17,
+              "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+              "text": "The backup archives guide explains the upload and its limits.",
+              "font": ["Geist", 400, 13],
+              "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+            }
+          ]
+        },
+        {
+          "name": "questions",
+          "type": "FRAME",
+          "x": 240,
+          "y": 2073,
+          "width": 960,
+          "height": 387,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 24,
+            "padding": [0, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "MIN",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "children": [
+            {
+              "name": "heading",
+              "type": "TEXT",
+              "x": 0,
+              "y": 0,
+              "width": 960,
+              "height": 29,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "Common questions",
+              "font": ["JetBrains Mono", 700, 22],
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "answers",
+              "type": "FRAME",
+              "x": 0,
+              "y": 53,
+              "width": 960,
+              "height": 334,
+              "fills": [{"type": "SOLID", "color": "#1C1A20"}],
+              "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+              "strokeWeight": 1,
+              "cornerRadius": 16,
+              "layout": {
+                "mode": "VERTICAL",
+                "gap": 24,
+                "padding": [32, 32, 32, 32],
+                "primary": "MIN",
+                "counter": "MIN",
+                "sizing": ["HUG", "FIXED"]
+              },
+              "variables": {
+                "cornerRadius": "radius/2xl",
+                "fills/0/color": "surface/surface",
+                "strokes/0/color": "border/border"
+              },
+              "children": [
+                {
+                  "name": "Can I use my Pterodactyl eggs?",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 32,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 4,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "children": [
+                    {
+                      "name": "question",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 896,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Can I use my Pterodactyl eggs?",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "answer",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 22,
+                      "width": 896,
+                      "height": 22,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "No. Gameplane uses its own modules and cannot read eggs. See if your game is in the games list.",
+                      "font": ["Geist", 400, 14],
+                      "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Do I need to know Kubernetes?",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 100,
+                  "width": 896,
+                  "height": 66,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 4,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "children": [
+                    {
+                      "name": "question",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 896,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Do I need to know Kubernetes?",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "answer",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 22,
+                      "width": 896,
+                      "height": 44,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "A little. Daily work happens in the dashboard, but someone has to install the cluster and keep it updated. The homelab guide covers one machine with k3s.",
+                      "font": ["Geist", 400, 14],
+                      "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Are both free?",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 190,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 4,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "children": [
+                    {
+                      "name": "question",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 896,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Are both free?",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "answer",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 22,
+                      "width": 896,
+                      "height": 22,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "Yes. Both are open source and self-hosted. Gameplane uses the AGPL-3.0-or-later license, Pterodactyl uses the MIT license.",
+                      "font": ["Geist", 400, 14],
+                      "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Is Gameplane ready for production?",
+                  "type": "FRAME",
+                  "x": 32,
+                  "y": 258,
+                  "width": 896,
+                  "height": 44,
+                  "layout": {
+                    "mode": "VERTICAL",
+                    "gap": 4,
+                    "padding": [0, 0, 0, 0],
+                    "primary": "MIN",
+                    "counter": "MIN",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "children": [
+                    {
+                      "name": "question",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 0,
+                      "width": 896,
+                      "height": 18,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Is Gameplane ready for production?",
+                      "font": ["JetBrains Mono", 600, 14],
+                      "lineHeight": {"value": 129.99999523162842, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    },
+                    {
+                      "name": "answer",
+                      "type": "TEXT",
+                      "x": 0,
+                      "y": 22,
+                      "width": 896,
+                      "height": 22,
+                      "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+                      "text": "It is still pre-v1, so expect changes between versions. Read the changelog before each update and keep backups outside the cluster.",
+                      "font": ["Geist", 400, 14],
+                      "lineHeight": {"value": 160.0000023841858, "unit": "PERCENT"},
+                      "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sources",
+          "type": "TEXT",
+          "x": 370,
+          "y": 2508,
+          "width": 700,
+          "height": 34,
+          "fills": [{"type": "SOLID", "color": "#9E98A6"}],
+          "text": "Checked on 2026-12-31 against the Pterodactyl 2.0 documentation and Gameplane v0.7.0. For AMP and Agones too, see the full comparison. Gameplane is not affiliated with Pterodactyl.",
+          "font": ["Geist", 400, 13],
+          "align": "CENTER",
+          "variables": {"fontFamily": "typography/font-sans", "fills/0/color": "muted"}
+        },
+        {
+          "name": "cta",
+          "type": "FRAME",
+          "x": 80,
+          "y": 2590,
+          "width": 1280,
+          "height": 97,
+          "layout": {
+            "mode": "VERTICAL",
+            "gap": 20,
+            "padding": [8, 0, 0, 0],
+            "primary": "MIN",
+            "counter": "CENTER",
+            "sizing": ["HUG", "FIXED"]
+          },
+          "layoutAlignSelf": "STRETCH",
+          "children": [
+            {
+              "name": "text",
+              "type": "TEXT",
+              "x": 402,
+              "y": 8,
+              "width": 476,
+              "height": 29,
+              "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+              "text": "Ready to try it in your own cluster?",
+              "font": ["JetBrains Mono", 700, 22],
+              "align": "CENTER",
+              "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+            },
+            {
+              "name": "ctaRow",
+              "type": "FRAME",
+              "x": 511.5,
+              "y": 57,
+              "width": 257,
+              "height": 40,
+              "layout": {
+                "mode": "HORIZONTAL",
+                "gap": 16,
+                "padding": [0, 0, 0, 0],
+                "primary": "MIN",
+                "counter": "CENTER",
+                "sizing": ["HUG", "HUG"]
+              },
+              "children": [
+                {
+                  "name": "Button/Primary/LG",
+                  "type": "FRAME",
+                  "x": 0,
+                  "y": 0,
+                  "width": 130,
+                  "height": 40,
+                  "fills": [{"type": "SOLID", "color": "#FF4FA3"}],
+                  "cornerRadius": 24,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 8,
+                    "padding": [8, 20, 8, 20],
+                    "primary": "CENTER",
+                    "counter": "CENTER",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "variables": {
+                    "itemSpacing": "spacing/2",
+                    "cornerRadius": "radius/3xl",
+                    "paddingRight": "spacing/5",
+                    "paddingLeft": "spacing/5",
+                    "fills/0/color": "accent/accent"
+                  },
+                  "children": [
+                    {
+                      "name": "icon",
+                      "type": "FRAME",
+                      "x": 20,
+                      "y": 8,
+                      "width": 24,
+                      "height": 24,
+                      "variables": {"fills/0/color": "accent/foreground"},
+                      "children": [
+                        {
+                          "name": "path",
+                          "type": "VECTOR",
+                          "x": 3.99,
+                          "y": 2,
+                          "width": 16.02,
+                          "height": 20,
+                          "strokes": [{"type": "SOLID", "color": "#FFFFFF"}],
+                          "strokeWeight": 2
+                        },
+                        {
+                          "name": "path",
+                          "type": "VECTOR",
+                          "x": 2,
+                          "y": 16,
+                          "width": 7,
+                          "height": 2.56,
+                          "strokes": [{"type": "SOLID", "color": "#FFFFFF"}],
+                          "strokeWeight": 2
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "x": 52,
+                      "y": 9.5,
+                      "width": 58,
+                      "height": 21,
+                      "fills": [{"type": "SOLID", "color": "#FFFFFF"}],
+                      "text": "GitHub",
+                      "font": ["JetBrains Mono", 500, 16],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "accent/foreground"}
+                    }
+                  ]
+                },
+                {
+                  "name": "Button/Outline/LG",
+                  "type": "FRAME",
+                  "x": 146,
+                  "y": 0,
+                  "width": 111,
+                  "height": 40,
+                  "fills": [{"type": "SOLID", "color": "#121114"}],
+                  "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+                  "strokeWeight": 1,
+                  "cornerRadius": 24,
+                  "layout": {
+                    "mode": "HORIZONTAL",
+                    "gap": 8,
+                    "padding": [8, 20, 8, 20],
+                    "primary": "CENTER",
+                    "counter": "CENTER",
+                    "sizing": ["HUG", "FIXED"]
+                  },
+                  "variables": {
+                    "itemSpacing": "spacing/2",
+                    "cornerRadius": "radius/3xl",
+                    "paddingRight": "spacing/5",
+                    "paddingLeft": "spacing/5",
+                    "fills/0/color": "background/background",
+                    "strokes/0/color": "border/border"
+                  },
+                  "children": [
+                    {
+                      "name": "icon",
+                      "type": "FRAME",
+                      "x": 20,
+                      "y": 8,
+                      "width": 24,
+                      "height": 24,
+                      "variables": {"fills/0/color": "foreground/foreground"},
+                      "children": [
+                        {
+                          "name": "path",
+                          "type": "VECTOR",
+                          "x": 5,
+                          "y": 3,
+                          "width": 16,
+                          "height": 18,
+                          "strokes": [{"type": "SOLID", "color": "#F5F3F7"}],
+                          "strokeWeight": 2
+                        }
+                      ]
+                    },
+                    {
+                      "name": "Label",
+                      "type": "TEXT",
+                      "x": 52,
+                      "y": 9.5,
+                      "width": 39,
+                      "height": 21,
+                      "fills": [{"type": "SOLID", "color": "#F5F3F7"}],
+                      "text": "Demo",
+                      "font": ["JetBrains Mono", 500, 16],
+                      "variables": {"fontFamily": "typography/font-mono", "fills/0/color": "foreground/foreground"}
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Footer",
+      "type": "INSTANCE",
+      "x": 0,
+      "y": 2855,
+      "width": 1440,
+      "height": 284,
+      "component": "Footer",
+      "componentId": "1:123",
+      "fills": [{"type": "SOLID", "color": "#121114"}],
+      "strokes": [{"type": "SOLID", "color": "#2C2932"}],
+      "strokeWeight": 1,
+      "layout": {
+        "mode": "VERTICAL",
+        "gap": 32,
+        "padding": [48, 80, 32, 80],
+        "primary": "MIN",
+        "counter": "MIN",
+        "sizing": ["HUG", "FIXED"]
+      },
+      "layoutAlignSelf": "STRETCH",
+      "variables": {"fills/0/color": "background/background", "strokes/0/color": "border/border"},
+      "texts": [
+        "gameplane",
+        "Kubernetes-native game server control plane.",
+        "AGPL-3.0-or-later",
+        "PRODUCT",
+        "Features",
+        "Games",
+        "Showcase",
+        "Compare",
+        "RESOURCES",
+        "Documentation",
+        "Changelog",
+        "Telemetry",
+        "GitHub",
+        "LICENSE",
+        "AGPL-3.0-or-later",
+        "© 2026 Gameplane contributors.",
+        "v0.4.0 · AGPL-3.0-or-later · Built on Kubernetes"
+      ]
+    }
+  ]
+}
