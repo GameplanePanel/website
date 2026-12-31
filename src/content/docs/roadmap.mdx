@@ -32,7 +32,6 @@ contains it.
 
 - **Highly available PostgreSQL by default** ([spec 055](https://github.com/GameplanePanel/Gameplane/tree/master/specs/055-ha-postgres-default)): new Helm installs store panel data in a 3-copy PostgreSQL run by CloudNativePG. The chart-created database and its daily backups ship since v0.6.5 as an experimental option; making it the default is still open.
 - **Tested capacity figures:** a 100-game tier under worker loss, cold starts and backup load ([#975](https://github.com/GameplanePanel/Gameplane/issues/975)), and packet loss and latency on relay routes ([#976](https://github.com/GameplanePanel/Gameplane/issues/976)). Until they are done, [the sizing guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/sizing.md) gives defaults and a method, not a tested number of servers.
-- **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as monitoring, DNS and SFTP move into add-on charts of their own, to keep the main chart small. The pull requests are in review, starting with [PR #1437](https://github.com/GameplanePanel/Gameplane/pull/1437).
 - **Encrypt every internal connection** ([spec 057](https://github.com/GameplanePanel/Gameplane/tree/master/specs/057-encrypt-internal-connections)): mTLS between all Gameplane parts, each with its own certificate from one CA, and each part checks who is calling. The pull requests are in review, starting with [PR #1455](https://github.com/GameplanePanel/Gameplane/pull/1455).
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
 
@@ -187,6 +186,15 @@ Total: 35 modules. Five of them (Minecraft Bedrock, Conan Exiles, Unturned, Core
 ---
 
 ## Shipped releases
+
+### Shipped in v0.7.1 (2027-01-02)
+
+- [Add-on charts](../addons/): DNS, SFTP, monitoring, the telemetry receiver, the MCP server, the syslog bridge and node diagnostics are installed next to the main chart. A Helm or Flux upgrade [moves them by itself](../split-charts/).
+- An Add-ons page in the admin settings, with optional install and upgrade from the panel.
+- A default install no longer refuses 20 of the 35 official modules.
+- The HTTP API has versions, starting with v1.
+
+Full list: [changelog](https://github.com/GameplanePanel/Gameplane/blob/master/CHANGELOG.md).
 
 ### Shipped in v0.7.0 (2026-12-30)
 

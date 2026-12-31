@@ -356,7 +356,7 @@ Settings the tables above do not cover. The comments in `values.yaml` describe e
 |---|---|---|
 | `operator.gameNamespaces` | `[]` | Extra managed game namespaces. They must exist already. |
 | `operator.tenantQuotas`, `operator.gameWorkloadPolicy` | `{}`, `null` | Per-namespace quotas and dedicated game workers. See [hardened multi-tenant hosting](../hardened-multi-tenant/). |
-| `podSecurity.enforceRestricted`, `podSecurity.version` | `true`, `v1.34` | Restricted Pod Security for game Pods. |
+| `podSecurity.enforceRestricted`, `podSecurity.version` | `auto`, `v1.34` | How strictly game Pods are locked down. `auto` (new in v0.7.1, before it was `true`): games that set a user run under Restricted, and games that set none run as their image's own user, often root in the container, under `baseline`. `true` refuses those games. `false` turns both off. |
 | `backups.maxUploadSize`, `backups.maxConcurrentExports`, `backups.exportTTL` | `20Gi`, `3`, `1h` | Limits for archive downloads and upload restores. |
 | `gateway.*` | off | Agent gateway for [multi-cluster](../multi-cluster/). |
 | `operator.enabled`, `api.enabled`, `api.standalone` | `true`, `true`, `false` | Split installs. See [standalone panel](../standalone-panel/). |
@@ -370,7 +370,7 @@ Settings the tables above do not cover. The comments in `values.yaml` describe e
 
 ```yaml
 image:
-  tag: "0.7.0"
+  tag: "0.7.1"
 
 ingress:
   enabled: true
