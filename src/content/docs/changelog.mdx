@@ -13,7 +13,7 @@ import DocsCallout from "../../components/docs/DocsCallout.astro";
 import ChangeEntry from "../../components/docs/ChangeEntry.astro";
 
 <div class="flex flex-col">
-  <ChangeEntry version="v0.7.1" date="2027-01-02">
+  <ChangeEntry version="v0.7.1" date="2027-01-01">
     **Upgrade: optional features are add-on charts:** DNS, SFTP, monitoring, the telemetry receiver, the MCP server, the syslog bridge and node diagnostics leave the main chart. With Helm or Flux the upgrade moves the ones you use by itself, with their settings and data. With Argo CD you move them by hand. Read the [guide](../split-charts/) and back up the database first. [#1450](https://github.com/GameplanePanel/Gameplane/pull/1450) [#1507](https://github.com/GameplanePanel/Gameplane/pull/1507)
     **Upgrade: 20 more games start by default:** a game that sets no user now runs as its image's own user, often root inside the container. A default installation refused these games before. The game namespace enforces the `baseline` Pod Security level instead of `restricted`. Set `podSecurity.enforceRestricted: true` to keep refusing them. [#1516](https://github.com/GameplanePanel/Gameplane/pull/1516)
     **Upgrade: imported TXT records:** a zone file import kept the quotes, so SPF and DKIM records did not work. New imports are correct. Open the records you imported before and remove the quotes. [#1509](https://github.com/GameplanePanel/Gameplane/pull/1509)
