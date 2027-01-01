@@ -18,6 +18,7 @@ export default defineConfig({
   redirects: {
     "/docs/files-players-mods/": withBase("/docs/file-manager/"),
     "/docs/contribution-design-workflow/": withBase("/docs/contributing/"),
+    "/docs/executable-upgrades-rollback/": withBase("/docs/upgrades-migrations/"),
   },
   integrations: [mdx(), sitemap({ filter: (page) => !notListed.has(page) })],
   vite: {
