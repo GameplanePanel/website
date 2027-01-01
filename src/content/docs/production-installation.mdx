@@ -43,7 +43,7 @@ Decide on the database before you open the panel. Gameplane has no tool that mov
 - **A network plugin that enforces NetworkPolicy**, for example Cilium or Calico. Without one the chart's isolation rules exist but block nothing.
 - **A StorageClass** with ReadWriteOnce volumes.
 - **IPv6 available in the node's kernel**, even if you do not use it. The dashboard's web server listens on both address families and does not start on a node booted with `ipv6.disable=1`.
-- **metrics-server**, if you want CPU and memory use on the Cluster page.
+- **metrics-server**, if you want CPU and memory use on the Nodes page.
 - **Outbound access** to `ghcr.io` (Gameplane), `registry.k8s.io` (the CRD job), Docker Hub (`busybox` and `restic`) and the registries of the game images. To mirror them, see [images the operator starts](../supported-versions-matrix/#images-the-operator-starts).
 
 Find your cluster's Pod network range now. You need it in step 4. Many clusters show each node's part of it:
