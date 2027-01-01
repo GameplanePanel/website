@@ -63,6 +63,8 @@ Moderation endpoints (kick, ban, unban, whitelist) are available only if the tem
 
 Player counts can also come from Valve's A2S query over UDP instead of the console, when a module sets `capabilities.players.query` with `protocol: a2s`. This suits games with no console that lists players, such as Valheim, which has no RCON. With this query, those servers can show a player count and sleep when empty.
 
+Since v0.7.0, seeing the roster, bans and operators, kicking, banning, unbanning and editing the allowlist each need their own [server permission](../permission-catalog/#server-actions-in-v070), so the tab shows only what you may do.
+
 When a capability is unavailable, the Players tab says so, and the API returns HTTP 501 Not Implemented if you attempt to use it.
 
 ---

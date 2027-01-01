@@ -45,19 +45,15 @@ modules/<name>/
   The `gp-module init` CLI scaffolds modules with archetype templates (`steamcmd`, `java`, `generic`) and live DNS-1123 validation. On v0.2.0-beta.8 and earlier, create files manually or adapt an existing module from the submodule's `modules/` directory.
 </DocsCallout>
 
-### Example module.yaml
+### Scaffold the files
 
-```yaml
-apiVersion: gameplane.local/module/v1
-name: minecraft-java
-displayName: Minecraft (Java Edition)
-version: 1.0.0
-game: minecraft-java
-categories: [Sandbox, Survival]
-summary: "Vanilla, Paper, Forge, or Fabric server"
-gameplaneMinVersion: 0.2.0
-icon: icon.png
+From the Gameplane repository, create the skeleton with one command. The archetype is `steamcmd`, `java` or `generic`:
+
+```sh
+make module-new NAME=my-game ARCHETYPE=steamcmd
 ```
+
+For each `module.yaml` field and its rules, see [Module metadata](../module-authoring/#module-metadata-moduleyaml).
 
 ## First template
 

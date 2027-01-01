@@ -158,8 +158,9 @@ Wrong:    https://gameplane.your-domain.test:8080/auth/oidc/<provider>/callback 
 **Console WebSocket**: Test the in-browser console (uses `wss://` over the same TLS edge):
 
 ```sh
-# From inside the cluster (requires prior login session)
-curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" \
+# Requires a prior login session. "101 Switching Protocols" means the edge passes WebSockets
+curl -i -N --http1.1 -H "Connection: Upgrade" -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: $(openssl rand -base64 16)" \
   -b "gameplane_session=$SESSION_TOKEN" \
   https://gameplane.your-domain.test/ws/servers/my-server/console
 ```

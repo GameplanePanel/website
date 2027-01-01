@@ -1,19 +1,18 @@
 ---
 title: "Notification Events & Payloads"
-description: "Event names, structured payload fields, delivery adapters, credentials, retries, and test behavior."
+description: "Event names, the webhook payload contract, and what each sink type receives."
 section: "platform"
 group: "audit-observability"
 order: 6
 icon: "message-circle"
 eyebrow: "INTEGRATION REFERENCE"
 readTime: "8 MIN"
-covers: ["Events", "Webhooks", "Payload schema", "Retry policy"]
+covers: ["Events", "Webhooks", "Payload schema"]
 ---
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
-import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 
-Gameplane emits notifications for critical cluster events — server health transitions, backup and restore completions — and routes them to your chosen sinks. Every event is strongly typed with structured fields, making it straightforward to filter, parse, and route.
+Gameplane emits notifications for critical cluster events — server health transitions, backup and restore completions — and routes them to your chosen sinks. Every event is strongly typed with structured fields, making it straightforward to filter, parse, and route. To set up, test and operate sinks, see [Notification Sinks](../notification-sinks/).
 
 ## Event catalog
 
@@ -21,8 +20,8 @@ The notification system emits six event types across three resource categories. 
 
 | Event | Resource | When triggered | On by default |
 |---|---|---|---|
-| `server.unhealthy` | GameServer | Server enters `Failed` phase or its agent heartbeat stops | ✓ |
-| `server.recovered` | GameServer | A previously-unhealthy server becomes healthy again | ✓ |
+| `server.unhealthy` | GameServer | Server enters `Failed` phase (bad image, crash-loop, non-zero exit), or a healthy server loses its agent heartbeat | ✓ |
+| `server.recovered` | GameServer | A server with an earlier `server.unhealthy` alert becomes healthy again (ordinary starts do not fire this) | ✓ |
 | `backup.failed` | Backup | Backup enters Failed phase | ✓ |
 | `backup.succeeded` | Backup | Backup enters Succeeded phase | — |
 | `restore.failed` | Restore | Restore enters Failed phase | ✓ |
@@ -32,13 +31,15 @@ The notification system emits six event types across three resource categories. 
   When a sink has no explicit event filter, it receives failures and recovery events (so you're alerted both when outages begin and when they end). Success notifications are opt-in.
 </DocsCallout>
 
+Stopping or suspending a server never notifies.
+
 ## Payload structure
 
 Webhook sinks receive the full structured event as JSON. Discord, Slack, ntfy, and SMTP format the same data into their respective message shapes.
 
 ### Common fields
 
-Every payload contains these fields:
+A payload uses these fields. `type` and `ts` are always there; empty fields are left out:
 
 ```json
 {
@@ -55,7 +56,7 @@ Every payload contains these fields:
 
 | Field | Type | Description |
 |---|---|---|
-| `type` | string | Event name (e.g., `server.unhealthy`) |
+| `type` | string | Event name (e.g., `server.unhealthy`); `test` for a test send |
 | `ts` | string | Timestamp in RFC 3339 format (UTC) |
 | `kind` | string | CRD kind: `GameServer`, `Backup`, or `Restore` |
 | `name` | string | Resource name (server, backup, or restore name) |
@@ -80,123 +81,17 @@ Webhook payloads also carry three additive fields from v0.4.0. Every field above
 
 ## Delivery by sink type
 
-Each sink kind formats the event data for its platform while preserving the core fields. The delivery behavior (retries, observability) is consistent across all types. Messages of every sink kind are rendered in the destination's language (v0.4.0); see [Notification Sinks](../notification-sinks/).
+Each sink kind formats the event data for its platform while preserving the core fields. Messages of every sink kind are rendered in the [destination's language](../notification-sinks/#set-the-language-per-destination-v040) (v0.4.0).
 
-| Adapter | Credential | Payload format | Observability |
-|---|---|---|---|
-| **Webhook** | Optional `authorization` header | Full JSON (fields above, plus `language`, `title`, `text`) | Delivery counters at `/metrics`; HTTP status logged |
-| **Discord** | Webhook URL | One embed, color-coded (red for failures, green for successes) | Same metrics; delivery status in logs |
-| **Slack** | Incoming webhook URL | Plain text message (`{"text": "…"}`) | Works with every incoming-webhook variant and Mattermost compatibles |
-| **ntfy** | Topic URL + optional token | Plain-text POST with metadata in headers (`Title`, `Priority`, `Tags`) | High priority on failures; default otherwise |
-| **SMTP** | `host`, `from`, `to` (comma-separated); optional `port`, `username`/`password`, `tls` mode | Plain-text email with event fields | Delivered to inbox; undeliverable bounces to sender |
+| Adapter | Payload format |
+|---|---|
+| **Webhook** | Full JSON (the fields above, plus `language`, `title`, `text`) |
+| **Discord** | One embed, color-coded (red for failures, green for recoveries and successes) |
+| **Slack** | Plain text message (`{"text": "…"}`); works with incoming-webhook variants and compatibles such as Mattermost |
+| **ntfy** | Plain-text POST with metadata in headers (`Title`, `Priority`, `Tags`); high priority on failures, default otherwise |
+| **SMTP** | Plain-text email with the event fields |
 
-### Retry policy
-
-When delivery fails, the system retries twice:
-
-- **Initial attempt:** immediate
-- **First retry:** 2 seconds
-- **Second retry:** 8 seconds
-
-Only retried on **network errors** (timeouts, DNS failures, connection refused) and **5xx server errors** (temporary service unavailability). **4xx responses** (bad token, revoked webhook, authentication failure) are **not retried** — they indicate permanent misconfiguration.
-
-Events in the delivery queue are **best-effort**: if the queue fills, new events are dropped and counted at `/metrics` under `gameplane_notify_deliveries_total{result="dropped"}`. A slow or down sink never blocks reconciliation, API requests, or other operations.
-
-The flowchart below traces one event from a status transition to its delivery result.
-
-```mermaid
-flowchart TD
-    A["Watchers on GameServer, Backup and Restore status"] --> B{"Transition maps to an event type?"}
-    B -->|No| Z["Ignored"]
-    B -->|Yes| C["Enqueue without blocking (queue of 256)"]
-    C -->|Queue full| D["Dropped, counted in metrics"]
-    C --> E["Worker matches each sink's event filter"]
-    E --> F{"Sink has a configRef?"}
-    F -->|No| G["Counted as skipped_no_secret"]
-    F -->|Yes| H["Read the sink Secret"]
-    H --> I{"PostgreSQL: dispatch claim won?"}
-    I -->|No| Z2["Skipped, another replica owns it"]
-    I -->|Yes| J["Deliver with retries at 0, 2 s and 8 s"]
-    J --> K["sent"]
-    J --> L["failed, 4xx responses not retried"]
-```
-
-## Test sends
-
-Test a sink without waiting for a real event:
-
-```bash
-# cookies.txt holds a signed-in session; CSRF_TOKEN is its gameplane_csrf cookie
-curl -X POST https://<dashboard>/admin/notifications/sinks/{name}/test \
-  --cookie cookies.txt -H "X-Gameplane-CSRF: $CSRF_TOKEN"
-```
-
-Returns one of:
-- `200 {"delivered":true}` — success
-- `404` — sink not found
-- `422` — sink has no credential Secret configured
-- `502` — delivery failed. The response body holds the cause (since v0.7.0 only a general message)
-
-The endpoint is rate-limited (~12 per minute per IP) to prevent abuse.
-
-## Sink configuration
-
-Sinks are stored in the database. On a Kubernetes install their credentials are in Kubernetes Secrets, not in the database; a standalone panel keeps them encrypted in its own credential store. Each sink references its credential by name (`configRef`).
-
-<DocsQuickReference
-  label="SECRET LABELS"
-  items={[
-    "gameplane.local/notification-sink=true (required for API read/write)",
-    "gameplane.local/managed-by=gameplane-api (only Secrets with this label can be deleted from the dashboard)",
-  ]}
-/>
-
-You can pre-create a Secret with `kubectl` and wire it up manually:
-
-```bash
-# Pre-create a Discord sink Secret
-kubectl -n gameplane-system-credentials create secret generic team-alerts \
-  --from-literal=url='https://discord.com/api/webhooks/...'
-
-# Label it so the API can use it
-kubectl -n gameplane-system-credentials label secret team-alerts \
-  gameplane.local/notification-sink=true
-
-# Then configure the sink via the dashboard or API
-PUT /admin/config/notifications
-{
-  "sinks": [
-    {
-      "name": "team-alerts",
-      "kind": "discord",
-      "configRef": "team-alerts",
-      "enabled": true
-    }
-  ]
-}
-```
-
-Or use the dashboard form to create it directly — the API stores the credential as a Secret automatically.
-
-## Monitoring delivery health
-
-Watch the delivery metrics at `/metrics` under `gameplane_notify_deliveries_total`:
-
-```
-gameplane_notify_deliveries_total{kind="discord|slack|smtp|webhook|ntfy|queue",
-                                  result="sent|failed|dropped|skipped_no_secret"}
-```
-
-- `sent` — successful delivery
-- `failed` — delivery attempted but failed (check logs for details)
-- `dropped` — event dropped because the queue was full
-- `skipped_no_secret` — sink enabled but it has no `configRef`. A `configRef` that names a missing Secret counts as `failed`
-
-A growing `failed` or `dropped` delta means alerts are not arriving. Check the API logs and verify each sink's credential Secret exists and contains the correct keys for its kind.
-
-## Restart behavior
-
-Notifications only fire for transitions observed **while the API pod is running**. If a backup starts and completes entirely while the API is down, no notification is sent (the event is still visible in the dashboard, kubectl, and Prometheus alerts like `GameplaneBackupFailed`). There is no watermark to replay missed events across restarts.
+The credential keys for each kind are listed in [Secret keys per provider](../notification-sinks/#secret-keys-per-provider). Retries, test sends, metrics and restart behavior are covered in [Operate and troubleshoot](../notification-sinks/#operate-and-troubleshoot).
 
 ---
 

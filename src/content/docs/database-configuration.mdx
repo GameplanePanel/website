@@ -169,6 +169,7 @@ kubectl -n gameplane-system logs -l app.kubernetes.io/name=gameplane-api --tail=
 ```
 
 **Migration behavior:**
+- Upgrading from 0.6.x to v0.7.0 is more than an automatic migration: it needs a maintenance window and the per-server access reset. See [upgrading to 0.7.0](../upgrades-migrations/#upgrading-to-070).
 - Migrations are idempotent; re-running the same migration set is safe.
 - Schema version is tracked internally; migrations are executed in order from the point where the previous run stopped.
 - Failed migrations block API startup (fail-closed). Address the error, resolve the database state, and retry.

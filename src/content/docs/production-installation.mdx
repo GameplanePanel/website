@@ -29,7 +29,7 @@ Gameplane is before v1. Read [what is not proven yet](#what-is-not-proven-yet) b
 | Which database? | SQLite, the default. It runs one API Pod, so the panel is briefly away on every upgrade | The panel must stay up when a node fails. That needs PostgreSQL, which is still marked experimental. See [step 3](#3-choose-the-database) |
 | Which storage for worlds? | A StorageClass whose volumes can attach to another node | You only have node-local disks. Then a lost node means restoring from backup |
 | Where do backups go? | A restic repository on other hardware, better in another place | Never the same storage as the worlds |
-| How do players connect? | `LoadBalancer` with an address pool, or `NodePort` | You cannot open ports. See [networking](../server-networking-tunnels/) and [tunnels](../server-networking-tunnels/) |
+| How do players connect? | `LoadBalancer` with an address pool, or `NodePort` | You cannot open ports. See [networking and tunnels](../server-networking-tunnels/) |
 | Who signs in? | OIDC, plus one local administrator for emergencies | A small team can use local accounts only. See [OIDC setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md) |
 
 Decide on the database before you open the panel. Gameplane has no tool that moves users, roles and audit history from SQLite to PostgreSQL, so a panel that switches starts with an empty database. Game servers are not affected.
@@ -43,7 +43,7 @@ Decide on the database before you open the panel. Gameplane has no tool that mov
 - **A network plugin that enforces NetworkPolicy**, for example Cilium or Calico. Without one the chart's isolation rules exist but block nothing.
 - **A StorageClass** with ReadWriteOnce volumes.
 - **IPv6 available in the node's kernel**, even if you do not use it. The dashboard's web server listens on both address families and does not start on a node booted with `ipv6.disable=1`.
-- **metrics-server**, if you want CPU and memory use on the Cluster page.
+- **metrics-server**, if you want CPU and memory use on the Nodes page.
 - **Outbound access** to `ghcr.io` (Gameplane), `registry.k8s.io` (the CRD job), Docker Hub (`busybox` and `restic`) and the registries of the game images. To mirror them, see [images the operator starts](../supported-versions-matrix/#images-the-operator-starts).
 
 Find your cluster's Pod network range now. You need it in step 4. Many clusters show each node's part of it:
@@ -154,7 +154,7 @@ With your own certificate instead, create the TLS Secret `gameplane-tls` in `gam
 
 **SQLite** needs nothing here. The database lives on the volume `gameplane-api-data`. The API is one Pod, so the panel is briefly away during upgrades and while that Pod moves. Games keep running. If the volume is node-local, the panel cannot move at all when its node fails.
 
-**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 17, failover, point-in-time recovery and an upgrade from an older release. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service. (Since v0.6.5: without a Secret of your own the chart can create the database with CloudNativePG, with daily backups. See [bundled PostgreSQL](../helm-values-reference/#bundled-postgresql-since-v065).)
+**PostgreSQL** is the only way to run two or more API Pods. It is marked experimental: CI tests PostgreSQL 18, failover, point-in-time recovery and an upgrade from an older release. Gameplane does not run the database for you. High availability, backups and failover are the job of your PostgreSQL service. (Since v0.6.5: without a Secret of your own the chart can create the database with CloudNativePG, with daily backups. See [bundled PostgreSQL](../helm-values-reference/#bundled-postgresql-since-v065).)
 
 Put the whole connection string in a Secret:
 
@@ -343,7 +343,7 @@ The [disaster recovery runbook](../platform-disaster-recovery/) has the commands
 ## Upgrades
 
 1. Read the [changelog](../changelog/), above all the entries that start with `Breaking:`.
-2. Go one release at a time. CI tests only one jump over several releases, from v0.3.0 to the current code.
+2. Go one release at a time. CI tests only two jumps over several releases, from v0.3.0 and from v0.6.2.
 3. Back up the panel database and the servers. Once a new release has changed the database, restoring this backup is the only supported way back.
 4. Pick a quiet time. **Running game servers restart once**, because each release brings a new version of the agent that runs next to every game. Only servers with a pinned agent image can keep running.
 5. Download the new `image-digests.yaml`, then run the command from step 5 with the new version and all your values files. The chart updates its CRDs itself.

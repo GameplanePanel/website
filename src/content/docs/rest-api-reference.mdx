@@ -176,8 +176,8 @@ These routes need `*` on the cluster. See [DNS records](../dns-records/). Publis
 | `/servers/{name}/access`, `/servers/{name}/access/preview`, `/servers/{name}/access/recovery-options` | GET · POST | server access | What you can do on a server. Preview and recovery options are new in v0.7.0. |
 | `/servers/{name}/access/members`, `/members/options`, `/members/preview`, `/members/{user}`, `/members/{user}/invitation` | GET · POST · PUT · DELETE | `members.view`, `members.invite`, `members.edit`, `members.remove` | Manage server members (since v0.7.0). |
 | `/servers/{name}/access/roles`, `/servers/{name}/access/roles/{role}` | POST · DELETE | `members.invite` · `members.remove` | Roles for one server (since v0.7.0). |
-| `/access/roles`, `/access/templates/{template}`, `/access/blocks`, `/access/people/{id}`, `/access/review` | GET · POST · PUT | primary admin | Server role library, action permissions, blocks and access review (since v0.7.0). Changes have `preview` routes. |
-| `/scope-roles`, `/scope-bindings`, `/scope-audit` | GET · POST · PUT · DELETE | primary admin, `scopeRoles:*`, `bindings:read`, `audit:scope:read` | Scoped roles, their assignments and audit (since v0.7.0). |
+| `/access/roles`, `/access/roles/{id}`, `/access/templates/{template}`, `/access/blocks`, `/access/blocks/{id}`, `/access/people/{id}`, `/access/review`, `/access/review/{id}`, `/access/review/{id}/returning` | GET · POST · PUT | primary admin | Server role library, action permissions, blocks and access review (since v0.7.0). Each change has a `preview` route that takes POST. |
+| `/scope-roles`, `/scope-roles/{role}`, `/scope-roles/options`, `/scope-roles/preview`, `/scope-bindings`, `/scope-audit` | GET · POST · PUT · DELETE | primary admin, `scopeRoles:*`, `bindings:read`, `audit:scope:read` | Scoped roles, their assignments and audit (since v0.7.0). |
 
 ## Audit
 
@@ -278,9 +278,9 @@ curl "https://gameplane.example.com/admin/audit/export?format=csv&actor=alice&st
 
 ## Rate Limiting
 
-- **Reads** — Not limited, except `/fleet/*` collection reads (a shared burst of 10, 1/s refill)
+- **Reads** — Not limited, except `/fleet/*` collection reads (a shared burst of 10, 1/s refill), requests with an MCP token (burst of 50 per token, 5/s refill) and the public share routes (per-IP burst of 20, 20/min refill)
 - **Writes** — Per-IP burst of 60 requests, refilling at 60/min (no separate per-user write limit)
-- **Special endpoints** — `/auth/login` applies a per-IP burst of 10 (5/min refill) layered with a per-username burst of 6 (3/min refill); both apply only to login, tuned for Argon2id cost
+- **Special endpoints** — `/auth/login` applies a per-IP burst of 10 (5/min refill) layered with a per-username burst of 6 (3/min refill); tuned for Argon2id cost. A browser that has signed in to the account before is not held to the per-username limit
 
 Hitting the rate limit returns `429 Too Many Requests` with a `Retry-After` header.
 

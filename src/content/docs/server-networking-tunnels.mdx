@@ -210,7 +210,7 @@ spec:
 
 ### Step 3: Provide the credential
 
-From v0.3.0 the operator only mounts a credentials Secret whose `ownerReference` matches this GameServer's name **and UID**. A plain `kubectl create secret generic` Secret has none, and a Secret left over from a deleted same-name GameServer has a stale UID, so the operator refuses it: `TunnelReady` turns `False` with reason `TunnelCredentialRefused` (naming the Secret, never its contents) and the tunnel Deployment is scaled to zero. Provide the credential in one of these ways:
+From v0.3.0 the operator only mounts a credentials Secret whose `ownerReference` matches this GameServer's name **and UID**. A plain `kubectl create secret generic` Secret has none, and a Secret left over from a deleted same-name GameServer has a stale UID, so the operator refuses it: `TunnelReady` turns `False` with reason `TunnelCredentialRefused` (naming the Secret, never its contents) and the tunnel Deployment is scaled to zero. Provide the credential in one of these ways. Since v0.7.0, saving or removing it in the dashboard or API needs the `tunnelCredentials.replace` or `tunnelCredentials.remove` permission on that server, and a signed-in panel session:
 
 **Dashboard (recommended):**
 1. Create the server (or edit an existing one).
@@ -405,7 +405,7 @@ On playit's free tier, addresses are not persistent — they may change if the p
 ## Security
 
 - **Credentials are Secrets:** Relay credentials (frp token, Tailscale auth key, playit secret key) are stored as Kubernetes Secrets in the games namespace and are never returned through the API. Only cluster administrators can read them directly.
-- **Tunnel images are signed:** Tunnel client images (frp, Tailscale, playit) are cosign-signed like all Gameplane images. Verify them with `cosign verify --key cosign.pub`.
+- **Tunnel images are signed:** Tunnel client images (frp, Tailscale, playit) are cosign-signed like all Gameplane images. Verify them with `cosign verify --key signing/cosign.pub <image>`.
 - **Relay trust model:** You are trusting the relay operator (your own frps VPS, Tailscale Inc., or playit.gg) not to inspect or modify player connections. For production, self-hosted frp gives you full control; Tailscale and playit are third-party services — review their privacy policies before use.
 - **Tailscale is invite-only:** Tailscale servers are only reachable by tailnet members, so they don't add public-internet attack surface.
 - **frp and playit are public:** Both expose servers to the internet — apply the same security practices as you would for a public LoadBalancer (disable admin consoles, keep images updated, restrict in-game permissions).

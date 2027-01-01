@@ -8,7 +8,7 @@ icon: shield-check
 eyebrow: PLATFORM
 readTime: 17 MIN
 covers: ["Replicas", "Failure domains", "RTO"]
-next: executable-upgrades-rollback
+next: upgrades-migrations
 ---
 
 import DocsCallout from "../../components/docs/DocsCallout.astro";
@@ -78,7 +78,7 @@ Provide redundant edge, database, storage, and backup paths:
 
 Reserve failover capacity instead of saturating every node:
 - Do not schedule game pods with resource requests that consume 100% of node capacity. Reserve 10–20% headroom for operator, API, and agent sidecars, plus 10–20% for Kubernetes system daemons. On a node with 8 CPUs, schedule no more than 6 CPUs of game workload.
-- When a node is drained (e.g., during maintenance), game pods evict and reschedule to other nodes. If no capacity exists, pods remain pending. Oversub provisioning capacity beforehand.
+- When a node is drained (e.g., during maintenance), game pods evict and reschedule to other nodes. If no capacity exists, pods remain pending. Provision spare capacity beforehand.
 - Pod Disruption Budgets (PDB) prevent simultaneous disruption of control-plane components, but also cause scheduling to fail if eviction would breach the budget. For example, with `minAvailable: 1` on a 2-replica operator, draining a node that holds both replicas evicts them one at a time: the second eviction waits until the replacement of the first is ready elsewhere. If no other node can run it, the drain blocks.
 
 ## Test disruption

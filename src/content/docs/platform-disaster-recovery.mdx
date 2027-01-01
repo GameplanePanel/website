@@ -51,7 +51,7 @@ Capture every versioned artifact, platform state source, credential, trust root,
 
 A disaster recovery manifest should document and preserve:
 
-- **Release and configuration:** Gameplane version (e.g., `v0.4.0`), Helm values (including `api.db.driver`, ingress hostname, OIDC settings, storage class defaults), cluster Kubernetes version, and all base-image versions (restic, busybox, kubectl).
+- **Release and configuration:** Gameplane version (e.g., `v0.7.0`), Helm values (including `api.db.driver`, ingress hostname, OIDC settings, storage class defaults), cluster Kubernetes version, and all base-image versions (restic, busybox, kubectl).
 - **CRD and operator state:** All GameServer, GameTemplate, Module, ModuleSource, and Cluster CRD definitions; the operator's RBAC role and ClusterRole; and the operator's audit/observability configuration.
 - **Platform database:** SQLite file or PostgreSQL backup dump, including all tables for users, roles, permissions, audit logs, RBAC overrides, and platform settings.
 - **Secrets and certificates:** All platform Secrets (backup repository credentials, OIDC client secrets, TLS certificates, image registry credentials, database credentials, webhook auth tokens), stored securely off-cluster with access controls.
@@ -177,7 +177,7 @@ The Backup must be in the same namespace, in phase `Succeeded`, with a snapshot 
 
 By default, Gameplane takes a safety snapshot of the target's current data before a Restic overwrite. It records the snapshot ID in `status.preRestoreSnapshot` and tags the snapshot `gameplane-pre-restore`. The repository needs write access.
 
-- **Panel restore since v0.7.0. The target's approved destination receives the safety snapshot. Check its backup policy and the operator's permission to create a backup there. Without a policy, the panel selects the first usable labelled destination by name in that namespace. If the panel cannot list destinations, configure an explicit destination. An unverifiable or replaced destination stops the overwrite.
+- **Panel restore since v0.7.0**. The target's approved destination receives the safety snapshot. Check its backup policy and the operator's permission to create a backup there. Without a policy, the panel selects the first usable labelled destination by name in that namespace. If the panel cannot list destinations, configure an explicit destination. An unverifiable or replaced destination stops the overwrite.
 - **Panel restore on v0.6.x or a direct Kubernetes Restore without panel approvals**. The source backup's repository receives the safety snapshot. For a cross-server restore, verify that the source repository may hold the target's data.
 - For a client upload, see [archive staging and confirmation](../backup-archives/#upload-and-restore).
 

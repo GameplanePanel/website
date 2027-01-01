@@ -52,7 +52,7 @@ The live console is an operational channel, not a substitute for configuration o
     {
       icon: "shield-check",
       label: "Confirm target and permission",
-      text: "Verify the server name and your operator role before sending commands.",
+      text: "Verify the server name and that your role allows the console on that server before sending commands.",
     },
     {
       icon: "play",
@@ -92,6 +92,8 @@ Container startup logs (stdout/stderr from the game process) stream via the Kube
 The game's primary log file is configured in the template's `spec.logPath` (e.g., `/data/logs/latest.log` for Minecraft). The agent sidecar tails this file and streams it to the **Game log** source of the Logs tab via the `/logs/tail` WebSocket endpoint. Download the full log file without interrupting the stream using the **Download** button.
 
 **Log replay on tab open (v0.3.0):** When you open the Logs tab, the dashboard replays the last 500 lines of the game log before following new output, so the tab no longer opens empty. The agent caps any replay at 20,000 lines and 4 MiB, still delivers lines written while the history is sent, and does not replay again after a log rotation.
+
+**Earlier output (v0.4.1 and later):** choose **Earlier output** on the Logs tab to page back through older game log or container output while the live stream keeps running. Since v0.7.0 this needs the `logs.history` action on the server.
 
 ### Failed start triage
 

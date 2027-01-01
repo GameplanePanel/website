@@ -93,7 +93,7 @@ When expose mode is LoadBalancer, optionally request a specific address pool or 
 
 The operator translates these to your load-balancer flavor's annotations or labels. See the [Ingress, TLS & External Access](../ingress-tls-access/) guide for full details.
 
-To pass other annotations to the Service, set `spec.networking.serviceAnnotations`. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove them. Since v0.7.0, `*` is no longer enough.
+To pass other annotations to the Service, set `spec.networking.serviceAnnotations`. Since v0.6.5, only an admin, or a user with every permission (`*`) on the server's namespace, can add, change or remove them. Since v0.7.0, `*` on the namespace is no longer enough: only an administrator of the panel can.
 
 ### A hostname as the server's address (v0.4.2)
 

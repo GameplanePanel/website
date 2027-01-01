@@ -90,7 +90,7 @@ Games keep running while the panel is down.
 - Requests are refused after several attempts: login is rate limited per address and per account. Wait a few minutes. Behind a proxy, check `api.trustedProxies`, or every user shares one address. See [security](../security/).
 - OIDC sign-in fails or local login was turned off: see the lockout guard and break-glass section in [security](../security/) and [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md).
 - "issuer discovery failed" or a generic sign-in error on an OIDC provider: the issuer URL must be `https://`, and a plain `http://` issuer is refused. Also check that a private-CA IdP's certificate is trusted by the API: put the CA certificate in a ConfigMap and set `api.trustedCA.configMapName`. See [URLs that carry credentials](../security/#urls-that-carry-credentials-v060-and-later).
-- Signed in, but a server or action is missing: the role is bound in another namespace or lacks the permission. See [users, authentication and RBAC](../users-auth-rbac/).
+- Signed in, but a server or action is missing: since v0.7.0, no role you hold gives that right on that server, cluster or namespace, or a Block takes it away. See [users, authentication and RBAC](../users-auth-rbac/).
 
 ### Server stays Pending
 
@@ -170,6 +170,7 @@ Who may run which operation at the same time is described in [shared operation o
 
 | What you see | Cause and fix |
 | --- | --- |
+| "This installation needs the per-server access reset before the new API can start" | A plain `helm upgrade` from 0.6.x to v0.7.0 is refused. Follow [upgrading to 0.7.0](../upgrades-migrations/#upgrading-to-070). |
 | A nil or missing value error | `--reuse-values` skips defaults of new keys. Run again with `--reset-then-reuse-values`, or pass your values file with `-f`. See [installation](../installation/). |
 | A message that starts with "First upgrade at api.replicas=1" or "Wait for the HA-capable PostgreSQL singleton rollout" | PostgreSQL high availability is enabled in two steps. See [high availability](../high-availability/). |
 | "api requires api.replicas=1 unless native PostgreSQL HA is enabled" | More than one API replica needs `api.postgresHA.enabled`. |

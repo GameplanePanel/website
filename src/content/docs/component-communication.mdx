@@ -267,7 +267,9 @@ For a user operation on a game server, the API or remote gateway prefixes the ag
 
 Upgrade the gateway and the agents in existing game pods before reopening the panel. An older peer missing a required route leaves the operation unavailable. See [the upgrade checks](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#before-the-window) and [quick action permissions](../server-operations/#quick-actions-template-defined).
 
-#### Agent routes in v0.6.x
+#### Other agent routes
+
+The agent also serves these routes, with or without the UID prefix. v0.6.x used them for everything. v0.7.0 still uses `/console`, `/logs/…` and most `/players` routes here. It reads and writes files and mods, runs RCON actions and reads status values on the scoped routes above.
 
 | Routes on the agent | Format | Purpose |
 |---|---|---|
@@ -288,7 +290,7 @@ Agent to API:  {"kind":"out","body":"There are 2 of a max of 20 players online"}
 On an error:   {"kind":"err","body":"rcon disabled"}
 ```
 
-While a server is stopped, a short-lived file pod can answer the `/files/…` routes on the same port with the same certificates.
+While a server is stopped, a short-lived file pod can answer the file routes on the same port with the same certificates.
 
 ### 9. Operator to agent
 
@@ -303,9 +305,10 @@ While a server is stopped, a short-lived file pod can answer the `/files/…` ro
 | `GET /v2/pods/{uid}/identity` | Check that this agent belongs to the expected pod |
 | `POST /v2/pods/{uid}/quiesce` | Save the world and pause autosave before a backup |
 | `POST /v2/pods/{uid}/unquiesce` | Turn autosave back on after the backup |
+| `POST /v2/pods/{uid}/flush` | Write the world to disk for a Minecraft Java server that cannot pause autosave |
 | `POST /lifecycle/stop` | Run the module's stop commands before the pod is removed |
 
-A quiesce call returns `{"quiesced":true,"outcome":"paused"}`, and an unquiesce call returns `{"quiesced":false,"outcome":"resumed"}`. A game without save commands answers `"outcome":"unsupported"` with a reason.
+A quiesce call returns `{"quiesced":true,"outcome":"paused"}`, and an unquiesce call returns `{"quiesced":false,"outcome":"resumed"}`. A flush returns `{"outcome":"flushed"}`. Only Minecraft Java declares save commands today. Any other game answers `"outcome":"unsupported"` with a reason.
 
 ### 10. API and operator to capture sidecar
 
@@ -473,7 +476,7 @@ An audit event has `ts`, `actor`, `method`, `path` and `status`, plus `target`, 
 | Encryption | HTTPS for the default and for any custom endpoint. None for the bundled receiver, which the maps show |
 | Authentication | Optional token in the `Authorization` header. Extended reports are also signed |
 
-`POST /ingest` carries `version`, `servers` and `templates`, plus an `ext` object when the extended tier is on. The receiver answers `204`. See the [telemetry page](https://gameplane.net/telemetry/) for every field.
+Before each report the API asks for a proof-of-work challenge at `GET /v1/challenge`, next to `/ingest`, and solves it when the receiver offers one. `POST /ingest` carries `version`, `servers` and `templates`, plus an `ext` object when the extended tier is on. The receiver answers `204`. See the [telemetry page](https://gameplane.net/telemetry/) for every field.
 
 ### 23. API to database
 

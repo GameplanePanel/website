@@ -27,7 +27,7 @@ Keep instance name, canonical external URL, and default namespace stable and env
     {
       icon: "check",
       label: "Use a name that distinguishes environments and clusters (optional)",
-      text: "The instance name is optional. When set, it names this install on the Cluster page and in notifications, so admins running several installs can tell them apart. When blank, notifications say \"Gameplane\" and the Cluster page shows the cluster ID.",
+      text: "The instance name is optional. When set, it names this install in the sidebar, on the Nodes page and in notifications, so admins running several installs can tell them apart. When blank, notifications say \"Gameplane\" and the Nodes page shows the cluster ID.",
     },
     {
       icon: "check",
@@ -37,7 +37,7 @@ Keep instance name, canonical external URL, and default namespace stable and env
     {
       icon: "check",
       label: "Verify RBAC, quota, storage, and network policy in the default namespace",
-      text: "The default namespace is for game server resources; the control plane runs in its own namespace. Ensure it has correct access policies, resource limits, and networking configuration before production.",
+      text: "The default namespace is for game server resources; the control plane runs in its own namespace. Ensure it has correct access policies, resource limits, and networking configuration before production. In v0.7.0 the panel saves this setting but does not use it: a request that names no namespace uses `gameplane-games`.",
     },
   ]}
 />

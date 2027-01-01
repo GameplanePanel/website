@@ -42,7 +42,7 @@ Restic works with a wide variety of backends. Choose one that suits your infrast
 - **NAS or on-premises**: serve it over SFTP or a REST server. A `local:` path does not work, because backup jobs mount no repository volume
 - **Cloud-native**: Azure Blob Storage
 
-**Restic repository initialization:** Gameplane initializes a missing repository on the first backup, with the password from the Secret. You do not need to run `restic init` yourself.
+**Restic repository initialization:** Gameplane initializes a missing repository on the first backup, with the password from the Secret. You do not need to run `restic init` yourself. Since v0.7.0 it also creates a missing S3 bucket right away when the credentials allow it.
 
 ### Create the required labelled Secret and keys
 

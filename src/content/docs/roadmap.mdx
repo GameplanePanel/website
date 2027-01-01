@@ -35,6 +35,10 @@ contains it.
 - **Split the Helm chart** ([spec 058](https://github.com/GameplanePanel/Gameplane/tree/master/specs/058-split-helm-chart)): optional features such as monitoring, DNS and SFTP move into add-on charts of their own, to keep the main chart small. The pull requests are in review, starting with [PR #1437](https://github.com/GameplanePanel/Gameplane/pull/1437).
 - **Encrypt every internal connection** ([spec 057](https://github.com/GameplanePanel/Gameplane/tree/master/specs/057-encrypt-internal-connections)): mTLS between all Gameplane parts, each with its own certificate from one CA, and each part checks who is calling. The pull requests are in review, starting with [PR #1455](https://github.com/GameplanePanel/Gameplane/pull/1455).
 - **Code cleanup for v1** ([spec 028](https://github.com/GameplanePanel/Gameplane/tree/master/specs/028-split-big-packages)): splitting the largest packages and files, with no change in behaviour. The tooling is merged; the moves have not started.
+- **Choose the storage of a server** ([spec 052](https://github.com/GameplanePanel/Gameplane/tree/master/specs/052-storage-pool-choice)): pick the StorageClass, for example SSD or HDD, from a dropdown when you create a server. In review as [PR #1537](https://github.com/GameplanePanel/Gameplane/pull/1537).
+- **Pickers filled from the cluster** ([spec 053](https://github.com/GameplanePanel/Gameplane/tree/master/specs/053-cluster-pickers)): address pools, Secrets and namespaces become dropdowns with the names that exist, and you can still type one. In review as [PR #1539](https://github.com/GameplanePanel/Gameplane/pull/1539).
+- **Safer restore of servers with several volumes** ([spec 048](https://github.com/GameplanePanel/Gameplane/tree/master/specs/048-safe-multivolume-restore)): when restoring an uploaded archive fails partway, the server's old data is put back. In review as [PR #1535](https://github.com/GameplanePanel/Gameplane/pull/1535).
+- **Changelog when updating a module** ([spec 059](https://github.com/GameplanePanel/Gameplane/tree/master/specs/059-module-update-changelog)): the Modules page shows what changes before you update a module, for every version in between that has notes, says which versions have none, and warns about steps such as copying a world first. The pull requests are in review, starting with [PR #1530](https://github.com/GameplanePanel/Gameplane/pull/1530).
 
 ---
 
@@ -58,12 +62,9 @@ v1 waits for these:
 
 These have a written spec and no code yet. None of them blocks v1.
 
-- **Choose the storage of a server** ([spec 052](https://github.com/GameplanePanel/Gameplane/tree/master/specs/052-storage-pool-choice)): pick the StorageClass, for example SSD or HDD, from a dropdown when you create a server.
-- **Pickers filled from the cluster** ([spec 053](https://github.com/GameplanePanel/Gameplane/tree/master/specs/053-cluster-pickers)): address pools, Secrets and namespaces become dropdowns with the names that exist, and you can still type one.
 - **Module addons** ([spec 054](https://github.com/GameplanePanel/Gameplane/tree/master/specs/054-module-addons)): a game module can bring its own screens to each server. Rust comes first, with a rich player list, chat log, timed bans, scheduled commands and a live map; a smaller one for Minecraft Java follows.
-- **Safer restore of servers with several volumes** ([spec 048](https://github.com/GameplanePanel/Gameplane/tree/master/specs/048-safe-multivolume-restore)): when restoring an uploaded archive fails partway, the server's old data is put back.
 - **Pterodactyl egg import** ([spec 056](https://github.com/GameplanePanel/Gameplane/tree/master/specs/056-egg-import)): turn a Pterodactyl egg into a Gameplane template.
-- **Changelog when updating a module** ([spec 059](https://github.com/GameplanePanel/Gameplane/tree/master/specs/059-module-update-changelog)): the Modules page shows what changes before you update a module, for every version in between that has notes, says which versions have none, and warns about steps such as copying a world first.
+- **Passkeys and two-factor sign-in** ([spec 061](https://github.com/GameplanePanel/Gameplane/tree/master/specs/061-passkey-2fa-sign-in)): accounts with a panel password can sign in with a passkey, or add a second step. Accounts that use single sign-on keep the rules of their provider.
 - **Shared code repositories** ([spec 051](https://github.com/GameplanePanel/Gameplane/tree/master/specs/051-shared-code-repos)): one copy of the CRD types and small helpers that the split components repeat today.
 - **Interactive guides** ([spec 060](https://github.com/GameplanePanel/Gameplane/tree/master/specs/060-interactive-guides)): on the docs website, click through a task such as creating a server or restoring a backup in a practice dashboard that runs only in your browser.
 
