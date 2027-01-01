@@ -145,14 +145,14 @@ Treat transfers and destructive actions as audited workflows with a recovery pat
   ]}
 />
 
-- **Owner on v0.6.x** — only the owner or an admin can delete, transfer ownership, edit collaborators, or wipe data; collaborators can use the other lifecycle actions (start, stop, restart, wake, clone)
+- **Owner** — deleting, transferring and wiping need the server's owner or an administrator. See [ownership](../ownership-danger-zone/#transfer-or-remove-a-server).
 - **Backups** — always verify a recent backup exists before running wipe-data or clone
 - **Audit trail** — every action is logged with the user, timestamp, and outcome in the audit event stream
 - **Recovery** — verify that the backup and its destination will remain available after deletion.
 
 ### Tracing an alert to its root event
 
-Use a server's **Events** and **Logs** tabs to find the exact event that triggered a state change. Since v0.7.0, events are in the **Recent events** card on **Overview**.
+Use the **Recent events** card on a server's **Overview** and its **Logs** tab to find the exact event that triggered a state change. On v0.6.x, events have their own **Events** tab.
 
 1. If a server failed, look for a liveness-probe failure or pod eviction event
 2. If CPU spiked, check the metrics and look for a resource-limit event or node-pressure condition

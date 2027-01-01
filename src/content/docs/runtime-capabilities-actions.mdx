@@ -204,6 +204,11 @@ When a registry provider has modpacks (e.g., Modrinth modpacks, Thunderstore col
 - **refEnv**: the game-image environment variable that pins the modpack (e.g. "MODRINTH_MODPACK" for itzg/minecraft). Omit for collections-as-dependency-list games (e.g. Thunderstore BepInEx packs).
 - **env**: additional fixed environment variables applied when the modpack is active (e.g. `{TYPE: MODRINTH}`).
 - **versionEnv**: the game-image environment variable set to the pinned pack version (e.g. "MODRINTH_VERSION"). The chosen pack is stored in `GameServer.spec.modpack`.
+- **apiKeyEnv** and **needsKeyImageTags** (CurseForge only): the variable that receives the shared CurseForge key while key sharing is on, and the image tags that have no built-in key and so need it.
+- **missingFilesPath**: the file where the image lists files to download by hand.
+- **adoptVersionFile** and **installMarkers**: where the image records the installed pack version, and the marker files the operator deletes so that an emptied mods folder is filled again.
+
+A provider with `modpacksOnly: true` appears only on the **Modpacks** tab.
 
 Steam Workshop collections use the same `modpacks` block: `refEnv` receives the collection ID. Counter-Strike 2 servers can install a collection from the **Modpacks** tab (since v0.7.0). Steam keeps no older versions, so the server loads the current content of the collection at each start.
 

@@ -24,7 +24,7 @@ Use a compatible API, SFTP daemon, agent and remote gateway. A server appears wh
 - A cached listing can supply metadata for five seconds. A separate `stat` or `lstat` still checks permission against the live server UID. When the names or server IDs change during a directory refresh, reopen the folder.
 - Access is checked again within five seconds during a transfer. After two seconds idle, the daemon checks before returning buffered bytes. A new range request performs its own check.
 
-See the [beta SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/sftp.md#permissions) for individual path requirements.
+See the [SFTP guide](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/sftp.md#permissions) for individual path requirements.
 
 ### Local service token
 
@@ -140,6 +140,9 @@ On v0.6.x, the following permissions apply.
 
 - Reading needs `servers:read` on the server, or ownership or collaborator access.
 - Writing, renaming and deleting need `servers:write`, or ownership or collaborator access, the same as in the Files tab.
+
+The following apply to every version.
+
 - The root and the server folders are read-only. You create, rename and delete files inside a server, not the server folder itself.
 - Since v0.6.4 the same permissions apply to ordinary dotfiles such as `.env`. Gameplane reserves names starting with `.gameplane` and temporary names for writes in progress. Those names stay hidden and inaccessible.
 - An SFTP session has no shell, no commands and no port forwarding. It only moves files.
@@ -195,7 +198,7 @@ Use the person's entry in **Users** to inspect and revoke credentials you manage
 
 **An upload stops with "file too large".** The file is bigger than `files.maxUploadSize`. Raise the value with `helm upgrade --reuse-values`.
 
-**Files of a stopped server do not appear.** Wait a minute and retry. If it keeps failing, check that the `gameplane-files` pod in the games namespace is running.
+**Files of a stopped server do not appear.** Wait a minute and retry. If it keeps failing, check that the `<server>-files` pod (label `app.kubernetes.io/name=gameplane-files`) in the games namespace is running.
 
 **The session closes on its own.** It was idle longer than `sftp.idleTimeout`, the key or password was revoked, or the server pod could not be reached. The SFTP pod's logs show which; since v0.6.4 its `ssh session closed` line names the reason and how long the session lasted. A client keepalive shorter than the timeout, such as `sftp -o ServerAliveInterval=60` with the default `15m`, keeps an idle session open.
 

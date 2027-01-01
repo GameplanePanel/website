@@ -69,6 +69,7 @@ The collection endpoint for Gameplane's anonymous daily usage reports. There are
 **Endpoints:**
 - `/ingest` — `POST` to ingest a report; requires auth token if `AUTH_TOKEN` is set.
 - `/metrics` — Prometheus text format (counters by version, histograms of server/template counts). From v0.4.0 it is served on the dashboard port (`:8081`) and requires `Authorization: Bearer <DASHBOARD_TOKEN>`; without a dashboard token there is no metrics endpoint.
+- `/v1/challenge` — `GET`, a proof-of-work challenge for `/ingest`, only when `INGEST_POW=true`.
 - `/healthz` — `GET` → `200 ok`.
 - `/v1/summary` — `GET`, a public summary, only when `PUBLIC_SUMMARY=true` (v0.4.0).
 

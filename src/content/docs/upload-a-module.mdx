@@ -51,23 +51,6 @@ gp-module validate path/to/bundle --strict
 
 The strict validator checks translations against `locales/en.json` and treats warnings as errors, including an icon over 512 KiB or a bundle over 1 MiB. The panel has a lower upload limit. Both the archive and its unpacked bundle files, including translations, must fit within 900 KiB.
 
-### Create a Module resource
-
-After the source syncs, replace the example version and digest with the values for the reviewed package in the catalog. Use the bundle digest reported by the source. The compressed archive can have a different checksum.
-
-```yaml
-apiVersion: gameplane.local/v1alpha1
-kind: Module
-metadata:
-  name: minecraft-java-main
-spec:
-  name: minecraft-java
-  version: "1.2.0"
-  digest: "sha256:REPLACE_WITH_CATALOG_DIGEST"
-  source:
-    name: uploads
-```
-
 ## Upload and synchronize
 
 Choose the upload source and archive, then verify catalog identity and provenance after synchronization.
@@ -91,6 +74,23 @@ Test the exact version and digest on the isolated cluster before publishing to p
     { icon: "refresh-cw", label: "Preserve a rollback copy", text: "Save the previous archive, digest and installation settings before replacing the production upload." },
   ]}
 />
+
+### Create a Module resource
+
+After the source syncs, replace the example version and digest with the values for the reviewed package in the catalog. Use the bundle digest reported by the source. The compressed archive can have a different checksum.
+
+```yaml
+apiVersion: gameplane.local/v1alpha1
+kind: Module
+metadata:
+  name: minecraft-java-main
+spec:
+  name: minecraft-java
+  version: "1.2.0"
+  digest: "sha256:REPLACE_WITH_CATALOG_DIGEST"
+  source:
+    name: uploads
+```
 
 ### Test every declared capability
 

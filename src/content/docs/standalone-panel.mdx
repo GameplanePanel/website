@@ -176,7 +176,7 @@ Remote observations are size-capped: version responses to 64 KiB, other finite K
 
 ## Rotate a registered kubeconfig
 
-Create a replacement credential on the remote cluster, then update the existing registration. This requires central `cluster:manage` permission:
+Create a replacement credential on the remote cluster, then update the existing registration. This requires central `cluster:manage` permission (since v0.7.0, `cluster:replaceKubeconfig` for that registration is enough):
 
 ```sh
 jq -n --rawfile kubeconfig replacement-kubeconfig.yaml '{kubeconfig:$kubeconfig}' |
@@ -190,18 +190,18 @@ A successful request returns 204. It keeps the registration identity, gateway se
 
 ## Grant workload access
 
-**v0.7.0:** the built-in primary panel administrator covers new registrations. To delegate, open the cluster's **Access** tab, choose the whole cluster or a game namespace, pick or create a role and choose **Assign role**. See [ownership and server access](../ownership-danger-zone/). The steps below are for v0.6.x.
-
-Registration grants no workload access, including to the bootstrap admin. Its initial role administers the central panel, so do not remove it to add remote access. In **Users**, open the **Roles** tab and create a custom role with the target permissions you need:
+Since v0.7.0, the built-in primary panel administrator covers new registrations. To delegate, open the cluster, choose **Roles & Permissions**, choose the whole cluster or a game namespace, pick or create a role and choose **Assign role**. See [ownership and server access](../ownership-danger-zone/). Depending on the work, the role needs:
 
 - `cluster:read` for node inventory.
 - `modules:read` and `modules:manage` for the catalog, sources and module installation.
 - `templates:read` and `templates:write` for game templates.
 - The server, backup and other namespace permissions your workloads need.
 
-Open the user in the **Users** tab. Under **Cluster & namespace grants**, select the remote cluster and the role. Choose a game namespace for a namespace grant, or **All namespaces** for a role that should apply across that cluster, then click **Add**.
+Inventory, module and template permissions need a whole-cluster grant on that target; a grant limited to one namespace does not authorize them. Remote grants cannot include central administration permissions or the built-in admin wildcard, so use a custom workload role rather than the built-in admin role. Wait for the registration to connect before adding a target grant, because registration metadata can appear before its client loads.
 
-Inventory, module and template permissions need an **All namespaces** grant on that target; a grant limited to one namespace does not authorize them. Through v0.6.1, adding a grant ends that user's sessions, so they must sign in again; from v0.6.2 it applies on their next request without signing them out. Remote grants cannot include central administration permissions or the built-in admin wildcard, so use a custom workload role rather than the built-in admin role. Wait for the registration to connect before adding a target grant, because registration metadata can appear before its client loads.
+**On v0.6.x** the steps differ. Registration grants no workload access, including to the bootstrap admin. Its initial role administers the central panel, so do not remove it to add remote access. In **Users**, open the **Roles** tab and create a custom role with the target permissions you need (the list above).
+
+Open the user in the **Users** tab. Under **Cluster & namespace grants**, select the remote cluster and the role. Choose a game namespace for a namespace grant, or **All namespaces** for a role that should apply across that cluster, then click **Add**. Through v0.6.1, adding a grant ends that user's sessions, so they must sign in again; from v0.6.2 it applies on their next request without signing them out.
 
 On **Modules**, select the remote cluster before installing a module or opening **Manage sources**. To add a repository, open **Clusters**, then the workload cluster, then **Configuration**. Credentials stay in that cluster's game namespace, and creating a destination also requires `destinations:manage` on the target namespace.
 

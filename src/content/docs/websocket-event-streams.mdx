@@ -97,9 +97,9 @@ Standard RFC 6455 close codes apply:
 | 1000 | Normal closure | Yes, with backoff |
 | 1001 | Going away (server restart) | Yes, with backoff |
 | 1002 | Protocol error (invalid frame) | No; log and alert |
-| 1008 | Policy violation (too many queued console commands) | Yes, with backoff |
+| 1008 | Policy violation (too many queued console commands, or your access changed) | Yes, with backoff |
 | 1011 | Server error (for example, the log file is unavailable) | Yes, with backoff |
 | 1013 | Try again later (pod or pod logs unavailable) | Yes, with backoff |
 | 1014 | The API could not reach the agent | Yes, with backoff |
 
-A revoked permission or an expired session closes open streams. One failed database or Kubernetes read during this access check is retried once (since v0.7.0). The reconnect then fails until you sign in again.
+A revoked permission or an expired session closes open streams. One failed database or Kubernetes read during this access check is retried once (since v0.7.0). The reconnect then fails until you sign in again or get the permission back.

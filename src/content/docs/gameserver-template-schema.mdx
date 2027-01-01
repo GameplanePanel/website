@@ -51,7 +51,7 @@ The GameServer spec has two layers: **identity** (which template and version to 
 | `spec.networking.addressPool` | string | — | Load-balancer address pool to request this server's external address from (LoadBalancer only). |
 | `spec.networking.address` | string | — | One specific external address to request (LoadBalancer only). Overrides addressPool if both set. |
 | `spec.networking.loadBalancerClass` | string | — | Load-balancer implementation for the Service (LoadBalancer only). Changing it replaces the Service. |
-| `spec.networking.dns` | object | (none) | DNS publication: `publish` (default true) and `publicMappings`. Changing public mappings needs the admin role (since v0.6.5). See [DNS records](../dns-records/). |
+| `spec.networking.dns` | object | (none) | DNS publication: `publish` (default true) and `publicMappings`. Setting public mappings on a new server needs an admin; changing them later needs the network settings permission for that field. See [DNS records](../dns-records/). |
 | `spec.networking.tunnel` | object | disabled | Relay-based connectivity (frp, Tailscale, or playit) for installs with no public IP. |
 
 ## Lifecycle and placement
@@ -109,6 +109,7 @@ A GameTemplate defines the reusable container image, ports, console protocol, an
 | `spec.requiredNodeArchitecture` | string | Worker architecture every version of the game needs. |
 | `spec.terminationGracePeriodSeconds` | int | Seconds the game gets after SIGTERM before it is killed (1–600). |
 | `spec.sentinelIsolation` | bool | Restricts the wake sentinel to its server's advertised ports at once (templates with advertised ports get this by default). |
+| `spec.serverAccess` | object | Permissions and server roles the template proposes for review (since v0.7.0). Nothing applies until an administrator approves it. |
 
 ## Status and conditions
 
@@ -131,6 +132,7 @@ The operator populates `status` fields after reconciliation:
 | `status.security` | object | Desired and last-applied security settings, and whether a change is pending. |
 | `status.modpack` | object | Progress of the current modpack change. |
 | `status.dns` | object | Published DNS records, and why any are missing. |
+| `status.lastGameImage` | object | The game image last seen running, with the workload and data volume it ran on. |
 
 <DocsCallout icon="info" title="Verification best practice">
 Use `status.observedGeneration` and `status.conditions` to confirm the operator has applied the latest spec generation. A condition's `status`, `reason`, and `message` fields explain blockers (e.g., image pull failure, insufficient resources, invalid config).

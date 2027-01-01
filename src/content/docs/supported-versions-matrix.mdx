@@ -35,7 +35,7 @@ Production clusters require explicitly tested version tuples.
 | Driver | Status | Tested in CI | API replicas |
 |---|---|---|---|
 | SQLite (default) | Production-tested | Every API and end-to-end suite | Exactly 1 |
-| PostgreSQL | Experimental | PostgreSQL 17: database tests, the auth, roles and RBAC end-to-end buckets, and the `postgres-availability`, `postgres-pitr`, `postgres-upgrade` and `postgres-ha` buckets | 1, or 2 and more with `api.postgresHA.enabled` on a combined install |
+| PostgreSQL | Experimental | PostgreSQL 18: database tests, the auth, roles and RBAC end-to-end buckets, and the `postgres-availability`, `postgres-pitr`, `postgres-upgrade` and `postgres-ha` buckets | 1, or 2 and more with `api.postgresHA.enabled` on a combined install |
 
 The release API image contains both drivers. For the conditions that allow more than one API replica, see [Database configuration](../database-configuration/). A standalone panel always runs one API process.
 
@@ -49,7 +49,7 @@ One release is one set. The chart, its images, the CRDs and the database schema 
 | A GameTemplate that pins an older agent image | Works for existing features. Newer features that need agent support (for example per-server disk usage) stay unavailable until the pin is updated. |
 | Central panel and remote operators, gateways and agents | Keep them on the same release. Upgrade the remote operators, gateways and agents to the version of the panel. See [Standalone panel](../standalone-panel/). |
 | CRDs older than the operator | Not supported. The chart's pre-upgrade hook applies the CRDs. If you manage CRDs yourself, apply them before the operator starts. See [Upgrades and migrations](../upgrades-migrations/). |
-| Database schema newer than the API (a downgrade) | Not supported. Migrations only move forward. The API refuses to start when `schema_migrations` records a migration its binary does not ship (binaries from this release on). Restore a database backup taken before the upgrade. `--allow-newer-schema` (`GAMEPLANE_ALLOW_NEWER_SCHEMA=true`) starts the API anyway for an emergency rollback. The older API then runs against a schema it does not understand. See [API database migrations](https://github.com/GameplanePanel/Gameplane/blob/master/api/internal/db/migrations/README.md#newer-schemas-downgrades). |
+| Database schema newer than the API (a downgrade) | Not supported. Migrations only move forward. The API refuses to start when `schema_migrations` records a migration its binary does not ship (since v0.6.0). Restore a database backup taken before the upgrade. `--allow-newer-schema` (`GAMEPLANE_ALLOW_NEWER_SCHEMA=true`) starts the API anyway for an emergency rollback. The older API then runs against a schema it does not understand. See [API database migrations](https://github.com/GameplanePanel/Gameplane/blob/master/api/internal/db/migrations/README.md#newer-schemas-downgrades). |
 | Official modules and the chart | The default OCI module source serves the module versions published for this release line. A module can set `gameplaneMinVersion`, and an older operator refuses to install it. |
 
 CRDs are served as `gameplane.local/v1alpha1`. A field can still change between releases while the project is before v1. Breaking changes are marked `Breaking:` in the [changelog](../changelog/).
@@ -97,7 +97,7 @@ Baseline tool versions for building, extending, and testing Gameplane.
 
 ## Release schedules and support windows
 
-Gameplane follows semantic versioning. Beta releases (`v0.x.0-betaY`) include significant features and are suitable for testing and non-critical deployments. Stable releases (`v1.0.0+`) are production-ready with long-term support.
+Gameplane follows semantic versioning. Before v1, a `v0.x.0` release can hold large or breaking changes, and a `v0.x.y` release holds fixes and smaller changes. Test releases carry `-beta.N` in their version and are not for production.
 
 **Current release:** v0.7.0 (latest published, pre-v1)  
 **Unreleased:** changes since v0.7.0 are listed in [changelog/unreleased](https://github.com/GameplanePanel/Gameplane/tree/master/changelog/unreleased)

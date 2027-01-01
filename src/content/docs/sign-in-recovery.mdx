@@ -50,7 +50,7 @@ For provider-specific setup steps, see [Users, Auth & RBAC](../users-auth-rbac/)
 
 ### SSO as the only method (since v0.7.0)
 
-When local accounts are turned off and exactly one SSO provider is enabled, the dashboard goes straight to that provider and the login page does not show. Signing out goes to `/login?signed-out`, which always shows the login page, and does not end your session at the identity provider. If sign-in fails or the provider is down, open `/login?signed-out` yourself. To turn the redirect off, set `api.oidc.autoRedirect: false`. Turning local accounts back on ([break-glass](#recover-access-safely)) also stops the redirect.
+When local accounts are turned off and exactly one SSO provider is enabled, the dashboard goes straight to that provider (see [Skipping the login page](../users-auth-rbac/#skipping-the-login-page-since-v070)). If sign-in fails or the provider is down, open `/login?signed-out` to get the login page. Turning local accounts back on ([break-glass](#recover-access-safely)) also stops the redirect.
 
 ## Diagnose a failed sign-in
 
@@ -121,9 +121,9 @@ Then log in with your local account (if it exists).
 kubectl exec -n gameplane-system -it deploy/gameplane-api -c api -- \
   /api bootstrap-admin --username admin --password-stdin --force
 ```
-Enter the password through standard input. To reset an existing account and make it a primary administrator, confirm the username first and add `--force`. v0.7.0 and later refuse pending invitations even with `--force`. Choose a different username to leave an invitation pending.
+Enter the password through standard input. The command has `--force`, which resets the password of an existing account and makes it a primary administrator, so check the username first. v0.7.0 and later refuse pending invitations even with `--force`. Choose a different username to leave an invitation pending.
 
-For a verified, activated beta installation, malformed sign-in settings prevent local sign-in. Inspect the stored settings first. To archive a malformed row and replace it with local-only sign-in, run `bootstrap-admin --enable-local-login --archive-invalid-auth`. If you also specify an administrator and password, the provider and administrator changes commit together. Check the archive key printed by the command. Reconfigure sign-in and refresh the [recovery checkpoint](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint). Never repair an unverified restore to make it pass verification.
+On v0.7.0 and later, malformed sign-in settings prevent local sign-in. Inspect the stored settings first. To archive a malformed row and replace it with local-only sign-in, run `bootstrap-admin --enable-local-login --archive-invalid-auth`. If you also specify an administrator and password, the provider and administrator changes commit together. Check the archive key printed by the command. Reconfigure sign-in and refresh the [recovery checkpoint](https://github.com/GameplanePanel/Gameplane/blob/v0.7.0/docs/upgrades/per-server-access.md#refresh-the-recovery-checkpoint). Never repair an unverified restore to make it pass verification.
 
 The `bootstrap-admin` command must be run on any API pod that can reach the database. In a single-pod deployment, use the pod above. In a replicated or high-availability setup, run it on any single replica — the changes are immediately visible to all API instances.
 

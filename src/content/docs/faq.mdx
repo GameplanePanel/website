@@ -62,8 +62,9 @@ import Icon from "../../components/Icon.astro";
         <Icon name="chevron-up" class="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <div class="border-t border-separator px-4 pb-4 pt-3 text-[14px] leading-normal text-muted-foreground">
-        Depends on your cluster's StorageClass reclaim policy — Gameplane doesn't force-delete PVCs
-        itself. Back up critical data before uninstalling.
+        <code>helm uninstall</code> leaves your game servers and their data volumes in place. Deleting a
+        server deletes its volume claim, and your StorageClass reclaim policy then decides whether the disk
+        is kept. Back up critical data before either.
       </div>
     </details>
     <details class="group rounded-2xl border border-border bg-card">

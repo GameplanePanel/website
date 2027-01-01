@@ -137,6 +137,7 @@ For tenants that must not share a kernel with each other, use a separate worker 
 ## 5. Access
 
 - Bind tenant users to roles **in their namespace**, never cluster-wide. Use a custom role with only the permissions they need. See [authorization](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#authorization).
+- *(Since v0.7.0)* Someone who needs only some servers can get a server role on each one instead, and then sees only those servers. See [per-server access](../ownership-danger-zone/#per-server-access).
 - Prefer OIDC with group rules, and review the rule that maps a group to `admin`. See [OIDC provider setup](https://github.com/GameplanePanel/Gameplane/blob/master/docs/oidc.md).
 - Narrow `api.trustedProxies` to the networks your ingress controller runs in (for example the Pod CIDR). With the default private ranges, a client on a private network can set `X-Forwarded-For` and choose the address that rate limits and audit records see. See [client IP extraction](https://github.com/GameplanePanel/Gameplane/blob/master/docs/security.md#client-ip-extraction-from-forwarded-headers).
 - Keep TLS on the ingress. Session cookies are always marked `Secure`.

@@ -72,6 +72,8 @@ New folders, new files, and uploads operate in the currently open directory.
   ]}
 />
 
+Since v0.7.0, each file action has its own [server permission](../permission-catalog/#server-actions-in-v070), limited to chosen paths, so some folders or buttons may be missing for you.
+
 The **Upload** button accepts several files. They upload one at a time into the folder that was open when you picked them, and a tray at the bottom right shows each file's progress. **Cancel** stops one file and **Cancel all** stops the batch. The server removes the part written so far and keeps the old file, unless the upload had already finished on the server. **Retry** sends a failed file again from the start. Leaving the tab cancels a running upload.
 
 Select several entries to **Download ZIP**, **Create ZIP** on the server, or **Delete selected**.
@@ -111,7 +113,7 @@ Apply one concern, restart only when required, and validate Events and game logs
 
 ## SFTP
 
-SFTP file access ships in v0.5.0. Since v0.7.0, access to the Files tab alone does not enable SSH. You also need `sftp.connect` and a listing grant for at least one path. Reading a file over SFTP requires `files.read` and `files.download` for that path.
+SFTP file access is available since v0.5.0. Since v0.7.0, access to the Files tab alone does not enable SSH. You also need `sftp.connect` and a listing grant for at least one path. Reading a file over SFTP requires `files.read` and `files.download` for that path.
 
 Uploads from either place stream to the game's storage and are capped by `files.maxUploadSize` (default `20Gi`). `operator.filesIdleTimeout` (default `10m`) sets how long a file-only pod stays up for a stopped server. See [SFTP access](../sftp-access/) for setup and troubleshooting.
 

@@ -201,7 +201,9 @@ Since v0.7.0, the registered identity also needs `list` on `dnszones` (API group
 
 Inventory needs no `watch`, namespace or StorageClass enumeration, Secret access, node proxy access or cluster-admin. The namespace list comes from the central API's configured game-namespace allowlist and the user's grants, not from discovering every namespace. Provisioned storage is the sum of bound PV capacity, not measured disk use. Without metrics-server access, node capacity stays visible and current CPU and memory usage is unknown. A denied node or PV read is reported as an inventory error; it is never shown as an empty healthy cluster or retried against the central cluster.
 
-To let a dashboard user see a remote cluster's inventory, create a role containing `cluster:read` in **Users & RBAC**, edit the user, choose the remote cluster, select the role and **All namespaces**, and add the grant. Through v0.6.1 the user must sign in again because grant changes revoke sessions; from v0.6.2 the grant applies on their next request.
+On v0.7.0 and later, add the inventory permissions (such as `cluster:nodes:read` and `cluster:storage:read`) for the remote cluster: open the cluster and choose **Roles & Permissions**. See [Grant access per cluster](../multi-cluster/#grant-access-per-cluster).
+
+On v0.6.x, to let a dashboard user see a remote cluster's inventory, create a role containing `cluster:read` in **Users & RBAC**, edit the user, choose the remote cluster, select the role and **All namespaces**, and add the grant. Through v0.6.1 the user must sign in again because grant changes revoke sessions; from v0.6.2 the grant applies on their next request.
 
 ## Private networking
 
@@ -259,7 +261,7 @@ spec:
       name: remote-1-gateway-client
 ```
 
-The registration name must match the gateway's `clusterID`. The URL is an HTTPS origin with no userinfo, path, query or fragment. Credentials are read only from the central API namespace and must carry the label above. Register the cluster with **Register cluster** on the dashboard's **Clusters** page (requires `cluster:manage`) or through the central registration API. In a combined installation, the `Cluster` resource can also set the gateway field through Kubernetes. See [Module & Cluster CRDs](../module-cluster-crds/) for the field reference.
+The registration name must match the gateway's `clusterID`. The URL is an HTTPS origin with no userinfo, path, query or fragment. Credentials are read only from the central API namespace and must carry the label above. Register the cluster with **Register cluster** on the dashboard's **Clusters** page (requires `cluster:manage`, or since v0.7.0 [`cluster:register`](../cluster-nodes-kubeconfig/#who-can-run-these-actions)) or through the central registration API. In a combined installation, the `Cluster` resource can also set the gateway field through Kubernetes. See [Module & Cluster CRDs](../module-cluster-crds/) for the field reference.
 
 ## How requests are routed
 

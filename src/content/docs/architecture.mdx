@@ -33,7 +33,7 @@ The component map below shows which services run in the panel namespace and the 
 ```mermaid
 flowchart TB
   browser["Browser<br/>web/ (React, TanStack Router/Query,<br/>xterm.js, Monaco, Tailwind)"]
-  subgraph panel["gameplane namespace"]
+  subgraph panel["gameplane-system namespace"]
     web["gameplane-web<br/>nginx: SPA + reverse proxy"]
     api["API (api/)<br/>REST + WebSocket + SSE gateway<br/>local + OIDC auth, RBAC, audit log<br/>SQLite or PostgreSQL [experimental]"]
     operator["Operator (operator/)<br/>controller-runtime reconcilers"]
