@@ -44,7 +44,7 @@ Since v0.7.0, both steps require `server.view` and `restores.view` on the target
 1. **Pick the file.** It is uploaded to a temporary staging volume and unpacked there. Nothing on the server changes yet.
 2. **Checks run.** A Gameplane archive is checked against the server: the game and template must match, and every volume the server uses must be in the archive. A plain archive, such as a world copied from another host, asks you to confirm the game. Gameplane can then only run the safety checks on its contents. Free space is checked on every volume before anything is replaced (see Limits below).
 3. **Review.** Warnings appear here before you confirm, for example an older game version, or zip file permissions that will be reset.
-4. **Confirm the restore** within 30 minutes of the upload, or the restore fails. Before the copy starts, Gameplane takes a recovery point of the server's current data: into the server's own backup repository (its backup policy's `repoRef`) when that Secret holds `repo` and `password`, else into the namespace's backup destination. With neither, the restore runs without one, and the Restore's `RecoveryPoint` condition says so. Then Gameplane stops the server, replaces its data from the staging volume and starts it again. From v0.7.2 it first copies the server's current data onto the staging volume, so a failed copy can put it back. The staging volume is deleted when the restore ends, on success or failure, unless it holds the only copy of the old data (see below).
+4. **Confirm the restore** within 30 minutes of the upload, or the restore fails. Before the copy starts, Gameplane takes a recovery point of the server's current data: into the server's own backup repository (its backup policy's `repoRef`) when that Secret holds `repo` and `password`, else into the namespace's backup destination. With neither, the restore runs without one, and the Restore's `RecoveryPoint` condition says so. Then Gameplane stops the server, replaces its data from the staging volume and starts it again. From v0.8.0 it first copies the server's current data onto the staging volume, so a failed copy can put it back. The staging volume is deleted when the restore ends, on success or failure, unless it holds the only copy of the old data (see below).
 
 When every file in a plain archive sits in one folder, such as a zipped `world` folder, choose whether to keep the folder or use only its contents. API clients send `dropTopFolder` to `POST /restores/{name}:confirm` in that case.
 
@@ -55,7 +55,7 @@ Since v0.7.0, send the reviewed Restore's `uid` and positive `generation` on eve
   items={[
     "The restore replaces all data on the server",
     "The server stops while the data is copied",
-    "If the copy fails, the old data is put back and the server stays stopped (from v0.7.2)",
+    "If the copy fails, Gameplane tries to put the old data back and keeps it for an administrator if that fails (from v0.8.0)",
   ]}
 />
 
@@ -72,19 +72,19 @@ Unsafe archives are refused with a plain reason, and nothing is written to the s
 | `backups.maxConcurrentExports` | `3` | Downloads that can run at once in one namespace. |
 | `backups.exportTTL` | `1h` | Longest time one download can run. |
 | `backups.preRestoreRecoveryPoint.enabled` | `true` | Take a recovery point (a safety backup) of the server's data before a restore overwrites it, including an upload restore when a repository exists. |
-| `backups.preRestoreRecoveryPoint.keepDays` | `7` | Days a recovery point is kept before it is removed, and from v0.7.2 a staging volume kept with the old data after a failed copy. `0` keeps them; allowed range 0 to 3650. |
+| `backups.preRestoreRecoveryPoint.keepDays` | `7` | Days a recovery point is kept before it is removed, and from v0.8.0 a staging volume kept with the old data after a failed copy. `0` keeps them; allowed range 0 to 3650. |
 
 Every upload, including a dashboard upload of a known size, must leave a 64 MiB margin free on the server's volume, and is refused on a nearly full one. The margin is a best-effort safeguard: the game and other writers can still use the space.
 
-From v0.7.2 the staging volume is the upload's size plus twice the capacity of the server's volumes: once for the unpacked archive and once for the copy of the old data. A restore takes about twice as long as before. A storage quota that refuses that volume refuses the upload before the server stops. A server whose volumes hold a file or folder its own user cannot read is refused before any change, with the entry named: fix its permissions and upload again.
+From v0.8.0 the staging volume is the upload's size plus twice the capacity of the server's volumes: once for the unpacked archive and once for the copy of the old data. A restore takes about twice as long as before. A storage quota that refuses that volume refuses the upload before the server stops. A server whose volumes hold a file or folder its own user cannot read is refused before any change, with the entry named: fix its permissions and upload again.
 
 Each download is a `BackupExport` resource (`backupexports.gameplane.local`, short name `bkx`) that the operator turns into a worker Pod.
 
 Since v0.7.0, the API waits up to two minutes for an upload receiver. If `status.phase` is `Receiving` and `status.upload.receiverService` is empty, check the staging volume, the `<restore>-receive` pod and its Service selector. For a registered cluster, check [gateway access to the worker on TCP 9443](../remote-agent-gateway/#private-networking).
 
-From v0.7.2, if a restore fails during the final copy, it ends **Failed**, the server stays stopped, and the old data is put back on every volume, also when the copy worker was stopped or its node went away. The message says so. If putting the old data back fails 3 times, the message says which volumes may be partly replaced and names the staging volume that holds the old data: it is kept for `backups.preRestoreRecoveryPoint.keepDays` days (`0` keeps it until you delete it), with the label `restore.gameplane.local/safety-copy-kept=true`. To recover, mount it in a Pod and copy `/safety/volumes/<name>` back onto each volume. Deleting the Restore while its copy runs waits until the copy, or putting the old data back, has ended.
+From v0.8.0, if a restore fails during the final copy, it ends **Failed**, the server stays stopped, and the old data is put back on every volume, also when the copy worker was stopped or its node went away. The message says so. If the copy failed before any volume changed (for example, no room for the copy of the old data), nothing was replaced and the server is started again. If putting the old data back fails 3 times, the message says which volumes may be partly replaced and names the staging volume that holds the old data: it is kept for `backups.preRestoreRecoveryPoint.keepDays` days (`0` keeps it until you delete it), with the label `restore.gameplane.local/safety-copy-kept=true`. To recover, mount it in a Pod and copy `/safety/volumes/<name>` back onto each volume. If the staging volume is already gone by then, the dialog says the data may be partly replaced and no copy of the old data is left. Deleting the Restore while its copy runs waits until the copy, or putting the old data back, has ended.
 
-Before v0.7.2, a restore that fails during the final copy says the data may be partly replaced. On any version, if a recovery point was taken, the message names it, so you can restore that snapshot with restic from the same repository. Check the data before you start the server again.
+Before v0.8.0, a restore that fails during the final copy says the data may be partly replaced. On any version, if a recovery point was taken, the message names it, so you can restore that snapshot with restic from the same repository. Check the data before you start the server again.
 
 ## Next steps
 
