@@ -54,7 +54,7 @@ The transfer, collaborator-edit and wipe patches are conditional on the server's
 
 ## Between Gameplane's parts
 
-From v0.7.2 every connection between two parts of an install is mTLS. One certificate authority per install gives each part its own certificate, and every receiver checks during the TLS handshake which part is calling. A stolen certificate opens only what its part may call: the one of `monitoring` opens metrics and nothing else, and the ones of `web` and `sftp` reach the API, which still wants a user's session or password. The certificate of the agent, the capture sidecar or the tunnel opens nothing. Certificates renew by themselves, and [the authority can be replaced](../credential-rotation/#certificates-between-gameplanes-parts) while the panel runs.
+From v0.8.0 every connection between two parts of an install is mTLS. One certificate authority per install gives each part its own certificate, and every receiver checks during the TLS handshake which part is calling. A stolen certificate opens only what its part may call: the one of `monitoring` opens metrics and nothing else, and the ones of `web` and `sftp` reach the API, which still wants a user's session or password. The certificate of the agent, the capture sidecar or the tunnel opens nothing. Certificates renew by themselves, and [the authority can be replaced](../credential-rotation/#certificates-between-gameplanes-parts) while the panel runs.
 
 Only health check ports have no TLS. They answer a fixed word and nothing about the install. [Component communication](../component-communication/) lists every connection.
 

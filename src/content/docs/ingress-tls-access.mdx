@@ -132,7 +132,7 @@ Also set `externalTrafficPolicy: Local` on the ingress controller's Service. Oth
 
 ### HTTPS between the controller and the dashboard
 
-From v0.7.2 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
+From v0.8.0 the Service `gameplane-web` serves HTTPS on port 443 and has no plain port. The certificate comes from the panel's own authority, whose public certificate is in the ConfigMap `gameplane-ca-bundle`.
 
 - **ingress-nginx** and controllers that read its annotations: nothing to do.
 - **Traefik's own provider:** create a `ServersTransport` (`rootCAs` needs Traefik 3.4 or newer) and name it on the Service. Do this before you upgrade, or Traefik answers every request with a 500 error:

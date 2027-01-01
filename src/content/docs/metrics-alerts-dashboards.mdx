@@ -55,7 +55,7 @@ flowchart LR
 
 ### The monitoring certificate
 
-From v0.7.2, every metrics port speaks HTTPS and answers only to one certificate, that of the part `monitoring`. It opens nothing else. With the add-on there is nothing to set up.
+From v0.8.0, every metrics port speaks HTTPS and answers only to one certificate, that of the part `monitoring`. It opens nothing else. With the add-on there is nothing to set up.
 
 - **Upgrading with the add-on:** upgrade `gameplane-monitoring`, and every add-on with `serviceMonitor.enabled`, right after the main chart. Its PodMonitors move from the games namespace to the release namespace, so a Prometheus that looks only at the games namespace must look there too.
 - **With your own scrape settings:** they stop working until you give them the certificate. The [monitoring guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/monitoring.md#your-own-scrape-settings) shows how to ask for it and use it.
