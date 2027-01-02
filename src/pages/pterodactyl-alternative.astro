@@ -1,0 +1,258 @@
+---
+// Landing page for people who search for a Pterodactyl alternative. It is in the
+// sitemap, but on purpose no menu, footer or page links to it.
+import CtaSection from "../components/CtaSection.astro";
+import SectionHeader from "../components/SectionHeader.astro";
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { withBase } from "../lib/url";
+
+const fits = [
+  {
+    title: "Choose Gameplane if",
+    points: [
+      "You already run Kubernetes, or want to. One machine with k3s is enough.",
+      "You want empty servers to go to sleep and wake up when a player joins.",
+      "You want people to sign in with Keycloak, Authentik, Google, Okta or Entra ID.",
+      "You cannot forward ports. Gameplane can relay players through frp, Tailscale or playit.gg.",
+      "You want to manage servers as YAML files, with kubectl or GitOps.",
+    ],
+  },
+  {
+    title: "Stay with Pterodactyl if",
+    points: [
+      "You want plain Docker machines, with no cluster to look after.",
+      "You depend on an egg for a game that has no Gameplane module.",
+      "You need two-factor or passkey sign-in built into the panel.",
+      "You need schedules that send console commands or restart servers.",
+      "You do not want to depend on a pre-v1 project. Gameplane is still one.",
+    ],
+  },
+];
+
+const terms = [
+  {
+    pterodactyl: "Panel",
+    gameplane: "Dashboard and API",
+    change: "They run inside the cluster, or on a separate machine with Docker Compose.",
+  },
+  {
+    pterodactyl: "Wings",
+    gameplane: "Operator and agent",
+    change: "The operator creates and updates servers. A small agent next to each game handles its console, files and players.",
+  },
+  {
+    pterodactyl: "Node",
+    gameplane: "Kubernetes node",
+    change: "Kubernetes picks a node with enough room. Placement settings let you steer it.",
+  },
+  {
+    pterodactyl: "Egg",
+    gameplane: "Module",
+    change: "There are 35 official modules: 34 games plus Minecraft Proxy. You can also write your own.",
+  },
+  {
+    pterodactyl: "Server",
+    gameplane: "GameServer",
+    change: "Each server is a Kubernetes resource, so the dashboard and kubectl manage the same thing.",
+  },
+  {
+    pterodactyl: "Allocation",
+    gameplane: "Service or relay",
+    change: "Players connect through a node port, a load balancer, a host port or an optional relay.",
+  },
+  {
+    pterodactyl: "Subuser",
+    gameplane: "Server member",
+    change: "Since v0.7.0 you can give someone a role or single permissions on one server.",
+  },
+  {
+    pterodactyl: "Schedule",
+    gameplane: "Backup schedule and wake window",
+    change: "You can schedule backups and wake-ups. Scheduled commands and restarts do not exist yet.",
+  },
+];
+
+const steps = [
+  {
+    title: "Save the old server",
+    body: "Stop the server in Pterodactyl, then download a backup or copy its files over SFTP. Pack them as a .tar.gz or .zip file.",
+  },
+  {
+    title: "Create the same game in Gameplane",
+    body: "Install the module, create a server and pick the same game version.",
+  },
+  {
+    title: "Upload your data",
+    body: "Open the Backups tab and choose Upload backup. This replaces all data on the new server. If the module keeps its files in other folders than your egg did, use the Files tab to put the world in the right place.",
+  },
+  {
+    title: "Check it, then switch",
+    body: "Join the new server and look at the world. When it is right, give players the new address and remove the old server.",
+  },
+];
+
+const questions: { q: string; a: string; link?: { href: string; label: string } }[] = [
+  {
+    q: "Can I use my Pterodactyl eggs?",
+    a: "No. Gameplane uses its own modules and cannot read eggs.",
+    link: { href: withBase("/games/"), label: "See if your game is in the games list." },
+  },
+  {
+    q: "Do I need to know Kubernetes?",
+    a: "A little. Daily work happens in the dashboard, but someone has to install the cluster and keep it updated.",
+    link: {
+      href: withBase("/docs/homelab-install/"),
+      label: "The homelab guide covers one machine with k3s.",
+    },
+  },
+  {
+    q: "Are both free?",
+    a: "Yes. Both are open source and self-hosted. Gameplane uses the AGPL-3.0-or-later license, Pterodactyl uses the MIT license.",
+  },
+  {
+    q: "Is Gameplane ready for production?",
+    a: "It is still pre-v1, so expect changes between versions. Read the changelog before each update and keep backups outside the cluster.",
+  },
+];
+
+const link = "text-foreground underline hover:text-primary";
+const heading = "font-primary text-xl font-bold text-foreground md:text-[22px]";
+const cardClass = "flex flex-col gap-6 rounded-2xl border border-border bg-card p-5 md:p-8";
+---
+
+<MarketingLayout
+  title="Pterodactyl alternative for Kubernetes: Gameplane"
+  description="Gameplane is an open-source Pterodactyl alternative that runs game servers on Kubernetes. See which one fits you, what each part is called and how to move a server."
+>
+  <div
+    class="flex flex-col items-center gap-12 px-6 pb-16 pt-12 md:px-20 md:pb-24 md:pt-20"
+  >
+    <SectionHeader
+      pageTitle
+      eyebrow="PTERODACTYL ALTERNATIVE"
+      title="A Pterodactyl alternative for Kubernetes"
+      subtitle="Like Pterodactyl, Gameplane is an open-source game server panel you host yourself. The difference is where your servers run: Pterodactyl uses Docker and Wings on each machine, Gameplane uses a Kubernetes cluster."
+    />
+
+    <section class="flex w-full max-w-[960px] flex-col gap-6">
+      <h2 class={heading}>Which one fits you?</h2>
+      <div class="grid gap-6 md:grid-cols-2">
+        {
+          fits.map(({ title, points }) => (
+            <div class="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 md:p-8">
+              <h3 class="font-primary text-lg font-semibold text-foreground">{title}</h3>
+              <ul class="flex flex-col gap-4">
+                {points.map((point) => (
+                  <li class="flex gap-3 text-sm leading-relaxed text-muted-foreground">
+                    <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="flex w-full max-w-[960px] flex-col gap-6">
+      <h2 class={heading}>Pterodactyl terms in Gameplane</h2>
+      <p class="text-sm leading-relaxed text-muted-foreground">
+        If you know Pterodactyl, this is where each part went.
+      </p>
+      <div class="overflow-hidden rounded-2xl border border-border">
+        <table class="block w-full text-left md:table">
+          <thead class="hidden bg-secondary font-primary text-[11px] tracking-widest md:table-header-group">
+            <tr>
+              <th class="w-[196px] px-6 py-4 font-semibold text-muted-foreground">PTERODACTYL</th>
+              <th class="w-[230px] py-4 pr-4 font-semibold text-primary">
+                <span class="block rounded-md bg-accent-soft px-2 py-1">GAMEPLANE</span>
+              </th>
+              <th class="py-4 pr-6 font-semibold text-muted-foreground">WHAT CHANGES</th>
+            </tr>
+          </thead>
+          <tbody class="block md:table-row-group">
+            {
+              terms.map(({ pterodactyl, gameplane, change }) => (
+                <tr class="flex flex-col gap-1.5 border-t border-border bg-card p-5 align-top text-[13px] leading-relaxed first:border-t-0 md:table-row md:p-0">
+                  <th
+                    scope="row"
+                    class="font-primary text-sm font-semibold text-foreground md:px-6 md:py-5"
+                  >
+                    {pterodactyl}
+                  </th>
+                  <td class="text-foreground md:py-5 md:pr-4">
+                    <span class="text-muted-foreground md:hidden">In Gameplane: </span>
+                    {gameplane}
+                  </td>
+                  <td class="text-muted-foreground md:py-5 md:pr-6">{change}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="flex w-full max-w-[960px] flex-col gap-6">
+      <h2 class={heading}>Move a server from Pterodactyl</h2>
+      <p class="text-sm leading-relaxed text-muted-foreground">
+        There is no automatic import. You move one server at a time, and the old one stays
+        untouched until you remove it.
+      </p>
+      <ol class={cardClass}>
+        {
+          steps.map(({ title, body }, index) => (
+            <li class="flex gap-4">
+              <span class="w-6 shrink-0 font-primary text-lg font-semibold text-primary">
+                {index + 1}
+              </span>
+              <div class="flex flex-col gap-1">
+                <h3 class="font-primary text-sm font-semibold text-foreground">{title}</h3>
+                <p class="text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="text-[13px] text-muted-foreground">
+        The <a class={link} href={withBase("/docs/backup-archives/")}>backup archives guide</a> explains
+        the upload and its limits.
+      </p>
+    </section>
+
+    <section class="flex w-full max-w-[960px] flex-col gap-6">
+      <h2 class={heading}>Common questions</h2>
+      <div class={cardClass}>
+        {
+          questions.map(({ q, a, link: more }) => (
+            <div class="flex flex-col gap-1">
+              <h3 class="font-primary text-sm font-semibold text-foreground">{q}</h3>
+              <p class="text-sm leading-relaxed text-muted-foreground">
+                {a}{" "}
+                {more && (
+                  <a class={link} href={more.href}>
+                    {more.label}
+                  </a>
+                )}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <p class="max-w-[700px] text-center text-[13px] text-muted-foreground">
+      Checked on 2026-12-31 against the <a class={link} href="https://docs.pterodactyl.io/v2"
+        >Pterodactyl 2.0 documentation</a
+      > and Gameplane v0.7.0. For AMP and Agones too, see the <a
+        class={link}
+        href={withBase("/compare/")}>full comparison</a
+      >. Gameplane is not affiliated with Pterodactyl.
+    </p>
+
+    <div class="w-full pt-2">
+      <CtaSection />
+    </div>
+  </div>
+</MarketingLayout>

@@ -107,7 +107,7 @@ Use two Applications: one for the CRDs and one for the workload chart. Pin both 
 - Deleting a CRD deletes every object of its kind, and a GameServer owns its data volumes. This is why the CRD Application never prunes.
 - Pruning a GameServer manifest deletes its world, and pruning a restic Backup object removes its snapshot from the repository.
 - The profile names Secrets that you create first. See the [Argo CD guide](https://github.com/GameplanePanel/Gameplane/blob/master/docs/argocd.md).
-- *(Next release)* The profile sets `api.accessResetCheckpoint: fresh`, which is only for a new, empty database. An existing installation must override it: see [upgrades and migrations](../upgrades-migrations/) before you sync v0.7.0.
+- *(Since v0.7.0)* The profile sets `api.accessResetCheckpoint: fresh`, which is only for a new, empty database. An existing installation must override it: see [upgrades and migrations](../upgrades-migrations/) before you sync v0.7.0.
 
 ### Upgrades and rollback
 

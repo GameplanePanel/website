@@ -17,7 +17,7 @@ import DocsQuickReference from "../../components/docs/DocsQuickReference.astro";
 This guide covers the major configuration concerns when running a GameServer: version pinning, compute resources, environment variables, lifecycle timing, scheduling, and safety boundaries. Each change integrates declaratively with the GameServer spec and is reconciled by the operator.
 
 <DocsCallout icon="layers" title="Pod template changes require reconciliation.">
-Changes that affect the pod template (image, resources, storage, environment, probes) trigger a rolling restart of the underlying StatefulSet pod. Schedule these updates like planned maintenance to avoid disrupting active player sessions.
+Changes that affect the pod template (image, resources, environment, probes) trigger a rolling restart of the underlying StatefulSet pod. Schedule these updates like planned maintenance to avoid disrupting active player sessions.
 </DocsCallout>
 
 ## Version and resources
@@ -46,7 +46,7 @@ spec:
 Before upgrading or downgrading versions, check the template's documentation and any compatibility notes in the module README. Some versions may have breaking changes to config fields or saved data formats.
 </DocsCallout>
 
-### Risky version changes (next release)
+### Risky version changes (since v0.7.0)
 
 In **Settings → Version**, saving asks for confirmation when the new version can damage the world:
 
@@ -180,7 +180,7 @@ Tune `initialDelaySeconds` and `periodSeconds` to match your game's boot time an
 
 ## Security overrides
 
-This section ships in v0.5.0.
+Available since v0.5.0.
 
 A module sets default security settings for its game in the `security` block of the GameTemplate: the run-as user and group, the filesystem group, and the volume ownership check. A server owner with the `servers:security` permission can override these for one server, in the Advanced section of the create-server wizard and in the server's Settings. The permission is part of the admin role by default. See the [Permission Catalog](../permission-catalog/).
 

@@ -46,10 +46,10 @@ Choose a provider and give it a stable, memorable name, then store the credentia
 
 ### Create a Secret
 
-The **Add sink** form in **Admin Settings → Notifications** accepts credential material directly (webhook URL, ntfy topic + token, or SMTP server details) and creates a Kubernetes Secret named `gameplane-notify-<sink>` in the API credentials namespace (`gameplane-system-credentials` by default) automatically. The Secret is labeled:
+The **Add sink** form in **Admin Settings → Notifications** accepts credential material directly (webhook URL, ntfy topic + token, or SMTP server details) and creates a Kubernetes Secret named `gameplane-notify-<sink>` in the API credentials namespace (`gameplane-system-credentials` by default) when you save the section. You need `config:manage`, or since v0.7.0 `config:notifications:read`, `config:notifications:manage` and `config:notifications:replaceCredential`. Sink settings are stored in the database; on a Kubernetes install the credentials are only in Secrets, while a standalone panel keeps them encrypted in its own credential store. The Secret is labeled:
 
 - `gameplane.local/notification-sink: "true"` — allows the API to read and configure it
-- `gameplane.local/managed-by: gameplane-api` — marks it for deletion if removed from the dashboard
+- `gameplane.local/managed-by: gameplane-api` — required for the panel to replace or delete it; it is cleaned up when you remove the sink in the dashboard
 
 Alternatively, pre-create a Secret with `kubectl`:
 
@@ -61,9 +61,21 @@ kubectl -n gameplane-system-credentials label secret team-alerts \
   gameplane.local/notification-sink=true
 ```
 
-Then create the sink row in **Admin Settings → Notifications** with `configRef: team-alerts`. Secrets created outside the dashboard are never deleted through the dashboard (only those with the `managed-by` label are).
+The **Add sink** form cannot point at an existing Secret, so create the sink with the API. The request replaces the whole sink list, so include your other sinks:
 
-(next release) Give each sink its own Secret. Delivery refuses reserved infrastructure Secrets, Secrets owned by a GameServer and console credentials.
+```text
+PUT /admin/config/notifications
+
+{
+  "sinks": [
+    { "name": "team-alerts", "kind": "discord", "configRef": "team-alerts", "enabled": true }
+  ]
+}
+```
+
+Secrets created outside the dashboard are never deleted through the dashboard (only those with the `managed-by` label are).
+
+Give each sink its own Secret. Since v0.7.0, delivery refuses reserved infrastructure Secrets, Secrets owned by a GameServer and console credentials.
 
 ### Secret keys per provider
 
@@ -97,7 +109,7 @@ Choose which events trigger the sink, then send a test message to verify the rea
     {
       icon: "arrow-right",
       label: "Test first",
-      text: "Send a test from the dashboard; it reaches the sink synchronously and shows the real delivery result.",
+      text: "Send a test from the dashboard; it reaches the sink synchronously and shows whether delivery worked.",
     },
     {
       icon: "shield-alert",
@@ -107,28 +119,26 @@ Choose which events trigger the sink, then send a test message to verify the rea
   ]}
 />
 
-### Available events
-
-| Event | Fires when | Enabled by default |
-|---|---|---|
-| `server.unhealthy` | A GameServer fails (bad image, crash-loop, non-zero exit) or loses its agent heartbeat | yes |
-| `server.recovered` | A previously-failed server becomes healthy again (ordinary starts do not fire this) | yes |
-| `backup.failed` | A Backup enters `Failed` phase | yes |
-| `backup.succeeded` | A Backup enters `Succeeded` phase | no |
-| `restore.failed` | A Restore enters `Failed` phase | yes |
-| `restore.succeeded` | A Restore enters `Succeeded` phase | no |
-
-Sinks with no explicit event filter receive the defaults above (failures + paired recoveries). User-intended transitions — stopping, suspending — never notify. Only transitions observed while the API pod is running are sent; a backup that fails entirely while the API is down is missed by sinks but still visible in the dashboard and Prometheus alerts.
+The events are server unhealthy and recovered, and backup and restore failed or succeeded. See the [event catalog](../notification-events-payloads/#event-catalog) for when each one fires. A sink with no explicit event filter receives the failures and the paired recovery.
 
 ### Test a sink
 
-Use `POST /admin/notifications/sinks/{name}/test` (permission `config:manage`) to send a synthetic event to the *persisted* sink synchronously (next release: `config:notifications:read` with `config:notifications:test` is enough):
+Press **Send test** on a saved sink, or call `POST /admin/notifications/sinks/{name}/test`, to send a synthetic event to the *persisted* sink synchronously. The call needs `config:manage` (since v0.7.0, `config:notifications:read` with `config:notifications:test` is enough):
+
+```bash
+# cookies.txt holds a signed-in session; CSRF_TOKEN is its gameplane_csrf cookie
+curl -X POST https://<dashboard>/admin/notifications/sinks/{name}/test \
+  --cookie cookies.txt -H "X-Gameplane-CSRF: $CSRF_TOKEN"
+```
+
+It returns one of:
 
 - `200 {"delivered":true}` — success
+- `404` — no sink with that name
 - `422` — no `configRef` (Needs secret state)
-- `502` — delivery error (bad token, revoked webhook, network unreachable, etc.)
+- `502` — delivery failed (bad token, revoked webhook, network unreachable, etc.). Since v0.7.0 the response holds only a general message, not the cause
 
-The endpoint is rate-limited (~12/min per IP).
+The endpoint is rate-limited (about 12 per minute per IP, in bursts of 3).
 
 ## Operate and troubleshoot
 
@@ -143,13 +153,41 @@ gameplane_notify_deliveries_total{
 }
 ```
 
-A growing delta in `failed`, `dropped`, or `skipped_no_secret` means alerts you rely on aren't arriving.
+- `sent` — successful delivery
+- `failed` — delivery was tried and failed, or the sink's Secret could not be read
+- `dropped` — the event was dropped because the queue was full (counted as `kind="queue"`)
+- `skipped_no_secret` — the sink is enabled but has no `configRef`
+
+A growing delta in `failed`, `dropped`, or `skipped_no_secret` means alerts you rely on aren't arriving. Check the API logs, which name the cause of a failed event, and check that each sink's Secret exists and has the keys for its kind.
 
 ### Delivery retry and semantics
 
 Failed deliveries are retried twice (backoff: 2s, then 8s) on network errors and 5xx responses. A 4xx response (revoked webhook, bad token, endpoint not found) is not retried.
 
-Notification delivery is **best-effort and never blocking** — a slow or down sink never blocks reconciliation or API requests. Events are queued in-memory; a pod restart clears the queue.
+Notification delivery is **best-effort and never blocking** — a slow or down sink never blocks reconciliation or API requests. Events are queued in memory (up to 256); when the queue is full, new events are dropped, and a pod restart clears the queue.
+
+The flowchart below traces one event from a status change to its delivery result.
+
+```mermaid
+flowchart TD
+    A["Watchers on GameServer, Backup and Restore status"] --> B{"Transition maps to an event type?"}
+    B -->|No| Z["Ignored"]
+    B -->|Yes| C["Enqueue without blocking (queue of 256)"]
+    C -->|Queue full| D["Dropped, counted in metrics"]
+    C --> E["Worker matches each sink's event filter"]
+    E --> F{"Sink has a configRef?"}
+    F -->|No| G["Counted as skipped_no_secret"]
+    F -->|Yes| H["Read the sink Secret"]
+    H --> I{"PostgreSQL: dispatch claim won?"}
+    I -->|No| Z2["Skipped, another replica owns it"]
+    I -->|Yes| J["Deliver with retries at 0, 2 s and 8 s"]
+    J --> K["sent"]
+    J --> L["failed, 4xx responses not retried"]
+```
+
+### Restart behavior
+
+Notifications fire only for changes seen **while the API pod is running**. A backup that starts and fails entirely while the API is down is not sent, although it is still visible in the dashboard, in `kubectl` and in Prometheus alerts such as `GameplaneBackupFailed`. Missed events are not replayed.
 
 ### Security
 

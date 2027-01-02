@@ -22,7 +22,7 @@ Keep a local admin session open while testing the identity provider, and verify 
 
 ## Workload access
 
-For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#invitations). Open **Access** on the selected server to grant individual membership. To cover a placement, use **Workload access**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
+For an account with no panel permissions, choose **Assigned servers only** when [inviting the person](../user-administration/#invitations). Open **Access** on the selected server to grant individual membership. To cover a cluster or namespace, open the cluster and choose **Roles & Permissions**. You can leave inherited server roles empty. Preview affected people and future matches before saving.
 
 The [server role guide](../ownership-danger-zone/#per-server-access) covers game-specific additions, Blocks and ownership. A server Administrator is distinct from a primary panel administrator. For panel role changes, review which credentials people can issue. Removing an issuance permission can leave previously issued credentials usable. Inspect and revoke them separately.
 
@@ -50,7 +50,7 @@ Invite and edit local users, reset credentials deliberately, and give automation
   ]}
 />
 
-Local users are invited via the dashboard (**Users & RBAC → Invite user**). Set the user's initial password directly (or leave it blank for an OIDC-only account) and share it with them out of band; there is no built-in email invite flow. Gameplane has no API tokens for automation yet (personal MCP tokens can only read, and only through the MCP server). For automation, create a dedicated local user with an appropriate custom or built-in role (usually `viewer` or `operator` scoped to specific namespaces) and have scripts sign in as it, sending the session cookie and CSRF header as shown in the [REST API reference](../rest-api-reference/).
+Local users are invited via the dashboard (**Users & RBAC → Invite user**). Set the first password, or leave it blank for an OIDC-only account or (since v0.7.0) a [one-time setup link](../user-administration/#invitations), sent by hand or by email. Gameplane has no API tokens for automation yet (personal MCP tokens can only read, and only through the MCP server). For automation, create a dedicated local user with an appropriate custom or built-in role (usually `viewer` or `operator` scoped to specific namespaces) and have scripts sign in as it, sending the session cookie and CSRF header as shown in the [REST API reference](../rest-api-reference/).
 
 ## Personal MCP tokens (v0.5.0 and later)
 
@@ -88,33 +88,15 @@ Gameplane defines three built-in roles that cannot be deleted:
 - **Operator**: Manage game servers, backups, templates, and backup schedules. Read access to modules, backup destinations, cluster info, and the permission catalog.
 - **Viewer**: Read-only access across the control panel (servers, backups, templates, modules, cluster info, permissions).
 
-You can edit the **operator** and **viewer** roles. **Reset to default** in the role editor (next release) fills in the permissions and description a role shipped with. The server roles Viewer, Power User, Operator and Administrator have the same button. Nothing changes until you review and save.
+You can edit the **operator** and **viewer** roles. **Reset to default** in the role editor (since v0.7.0) fills in the permissions and description a role shipped with. The server roles Viewer, Power User, Operator and Administrator have the same button. Nothing changes until you review and save.
 
 ### Custom roles
 
 Create custom roles under **Users & RBAC → Roles** to combine specific permissions. Each permission is either cluster-wide (`Namespaced: false`) or server-namespace-scoped (`Namespaced: true`). Cluster-wide permissions grant access to all namespaces; namespace-scoped permissions can be granted per namespace via role bindings.
 
-The permission catalog includes:
+The [permission catalog](../permission-catalog/) lists every permission and which built-in roles have it. Some of them, such as `users:manage`, `roles:manage`, `config:manage` and `cluster:manage`, lead to full administrator access, and only a holder of `*` can grant them. Module and template catalog access needs a cluster-wide grant on the selected cluster or on `*`.
 
-- **Game servers:** View servers, create/edit/control servers, use the console (RCON / PTY).
-- **Backups:** View, create/delete, and restore backups; view and manage schedules.
-- **Game templates:** View, create/edit, delete.
-- **Modules:** View the catalog, install/upgrade/uninstall modules and sources.
-- **Backup destinations:** View and manage destinations.
-- **Cluster:** View nodes/version/storage, add nodes and mint kubeconfig.
-- **Users:** View users and their role bindings, create/edit/delete users.
-- **Roles:** View roles and the permission catalog, create/edit/delete custom roles.
-- **Audit log:** View audit events.
-- **Global settings:** View and manage global platform settings (authentication, notifications, telemetry, module upload limits).
-- **Network captures:** Enable, start, stop, download, and delete packet captures (only the admin role has this by default).
-- **Themes:** Manage theme sources.
-- **DNS (next release):** Publish server names in a selected DNS zone (only admins by default).
-
-On v0.6.x, owner-only server operations (transferring ownership, editing collaborators, wiping data, deleting the server) require either the server's owner or an admin. Operator-role users keep their other server permissions but cannot perform these four operations on servers they don't own.
-
-**Admin-level grants (v0.4.0).** `users:manage`, `roles:manage`, `config:manage` and `cluster:manage` lead to full administrator access. Only a holder of the `*` wildcard can add them to a role, assign a role that carries them, or edit, reset, delete or re-bind an account that holds them. Sign-in provider settings also need `*`. Holders of the other managing permissions can still grant every non-admin permission.
-
-**Selected-cluster catalogs (v0.4.0).** In combined and standalone installations, module and template catalog access needs a cluster-wide grant on the selected cluster or on all clusters (`*`). A grant on `local` keeps local access but does not authorize a remote catalog, and namespace-only grants never authorize a catalog.
+Transferring ownership, wiping data and deleting a server need the server's owner or a primary administrator. See [ownership](../ownership-danger-zone/#transfer-or-remove-a-server) (on v0.6.x, [collaborators](../ownership-danger-zone/#owner-and-collaborator-access)).
 
 ## OIDC and SSO
 
@@ -152,7 +134,7 @@ sequenceDiagram
   A-->>B: Set session and CSRF cookies, 302 to /
 ```
 
-### Skipping the login page (next release)
+### Skipping the login page (since v0.7.0)
 
 When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. This is on by default, so an SSO-only install changes after the upgrade. To always show the login page, set the Helm value below. It also covers providers added in the dashboard.
 

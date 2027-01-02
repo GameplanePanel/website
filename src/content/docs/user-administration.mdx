@@ -26,25 +26,13 @@ An authorized account creator can set the first password. For passwordless invit
 
 The recipient sets a password and then signs in. Setup checks the account and selected server identities again. Review suspended accounts, replaced servers or changed assignments before issuing a new link. Use **Reset password** only to replace an existing local password.
 
-## Invite a local user on v0.6.x
+## Primary roles and namespace grants
 
-Create a unique account, choose the minimum required panel role and grant per-server collaboration separately.
+Each account has a primary role applied cluster-wide: a [built-in role](../users-auth-rbac/#built-in-roles) (admin, operator or viewer), a custom role, or (since v0.7.0) **Assigned servers only**. Assign the least privilege that works.
 
-<DocsSectionList
-  items={[
-    { icon: "users", label: "Unique Identity", text: "Use a unique username, optional display name/email, and 12+ character password." },
-    { icon: "shield", label: "Least Privilege", text: "Assign the minimum required global role; scope server access separately via role bindings." },
-    { icon: "lock", label: "Secure Handoff", text: "Send credentials securely (not email) and verify the user signs in privately for the first time." },
-  ]}
-/>
+You can refine permissions for one cluster or namespace (for example, restrict an operator to a specific game project): edit the user and choose a **Grant cluster**. Module and template catalog access is not granted by namespace bindings: it needs a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
 
-New users start with a **primary role** applied cluster-wide. The three built-in roles are:
-
-- **Admin** — full access to users, servers, templates, backups, cluster settings, and audit logs
-- **Operator** — manage servers, backups, schedules, and templates; cannot manage users or install modules
-- **Viewer** — read-only access to servers, backups, and status
-
-You can refine permissions per namespace (e.g., restrict an operator to a specific game project) using per-namespace role bindings under **Cluster & namespace grants** when you edit the user. Module and template catalog access is not granted by namespace bindings: it needs a cluster-wide grant on the selected cluster or on all clusters (v0.4.0).
+On v0.6.x there are no setup links: set a password of 12 or more characters in the invite dialog and share it privately, not by email. Access to single servers is granted there with [collaborators](../ownership-danger-zone/#owner-and-collaborator-access).
 
 ## Edit roles and reset credentials
 
@@ -69,7 +57,7 @@ Role changes affect global authorization; local and OIDC credentials have differ
 
 - Password resets happen at the identity provider, not in Gameplane
 - MFA and account disablement are provider-controlled
-- The user's role and email in Gameplane mirror the provider's state
+- The user's email follows the provider, and so does the role unless it was set by hand
 
 Users who log in via OIDC have their role determined by:
 - **Per-provider role rules** configured under **Admin Settings → Authentication**: an ordered list where the first rule whose group the user is in decides the role (any built-in or custom role), re-evaluated on each login

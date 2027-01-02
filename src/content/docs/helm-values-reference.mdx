@@ -77,7 +77,7 @@ The local provider can be disabled. Keep a tested [recovery path](../sign-in-rec
 | `api.oidc.clientID` | string | *(required if enabled)* | OAuth 2.0 Client ID issued by your OIDC provider. |
 | `api.oidc.clientSecretRef` | object | `{name: gameplane-oidc, key: clientSecret}` | Reference to a Kubernetes Secret holding the OAuth client secret. Create the Secret first: `kubectl -n gameplane-system create secret generic gameplane-oidc --from-literal=clientSecret=<your-secret>`. |
 | `api.oidc.redirectURL` | string | *(empty)* | Explicit OAuth redirect URL. The chart passes it to the API unchanged and does not derive it from `ingress.host`, so set it when `api.oidc.enabled` is on, for example `https://gameplane.example.com/auth/oidc/callback`. |
-| `api.oidc.autoRedirect` | boolean | `true` | *(Next release)* With local accounts turned off and exactly one SSO provider enabled, the dashboard goes straight to that provider. Set `false` to keep the login page. Applies to providers added in the dashboard too. |
+| `api.oidc.autoRedirect` | boolean | `true` | *(Since v0.7.0)* With local accounts turned off and exactly one SSO provider enabled, the dashboard goes straight to that provider. Set `false` to keep the login page. Applies to providers added in the dashboard too. |
 
 <DocsCallout icon="info" title="Available since v0.3.0">
 The following OIDC fields enable install-time role mapping and customization of the login UI. They are available since v0.3.0.
@@ -86,7 +86,7 @@ The following OIDC fields enable install-time role mapping and customization of 
 |---|---|---|---|
 | `api.oidc.displayName` | string | `"Single sign-on"` | Label for the OIDC login button shown on the login screen (before authentication). |
 | `api.oidc.groupsClaim` | string | *(empty — defaults to "groups")* | OIDC claim name containing group or role memberships. Examples: `groups`, `roles`, `membership`, `department`. When empty, the `groups` claim is read. This only chooses which claim is read; it does not turn group-based role mapping on or off (`roleRules` or `roleMappings` does). Mapping is active whenever `roleRules` has a rule, at least one `roleMappings` list is non-empty, or an admin has set an override in the dashboard. With neither, existing users' roles are never re-evaluated and new users are refused unless `defaultRole` names a role (before v0.6.5 they got `viewer`). |
-| `api.oidc.defaultRole` | string | *(empty)* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer when the provider has rules; since v0.6.5, new users are refused when it has none), `deny` (reject login), or any role name; before the role rules release, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
+| `api.oidc.defaultRole` | string | *(empty)* | Fallback role for OIDC users when no rule matches. Accepted: empty (viewer when the provider has rules; since v0.6.5, new users are refused when it has none), `deny` (reject login), or any role name; before v0.5.0, only `viewer`, `operator`, `admin` and `deny`. A role name that does not exist is refused at sign-in, not at install time. |
 | `api.oidc.roleRules` | list | `[]` | *(v0.5.0 and later.)* Ordered group → role rules; the first rule whose group the user is in decides the role, and any built-in or custom role can be named. Example: `[{group: "sys-admin", role: "admin"}, {group: "gameplane login only", role: "login-only"}]`. Group names are matched exactly and may contain spaces. Cannot be combined with `roleMappings`: the chart fails to render. A dashboard override replaces the whole list and survives Helm upgrades. |
 | `api.oidc.roleMappings` | object | `{admin: [], operator: [], viewer: []}` | Older per-role form, still read as rules in the order admin, operator, viewer. Example: `admin: ["gameplane-admins", "ops-team"]`. Prefer `roleRules` for new installs. DB-managed overrides (set via dashboard) take precedence and survive Helm upgrades. |
 </DocsCallout>
@@ -362,9 +362,9 @@ Settings the tables above do not cover. The comments in `values.yaml` describe e
 | `operator.enabled`, `api.enabled`, `api.standalone` | `true`, `true`, `false` | Split installs. See [standalone panel](../standalone-panel/). |
 | `argoCD.enabled`, `nativeRBAC.*` | `false`, full dashboard | Argo CD rendering and narrower Kubernetes grants. |
 | `operator.gameDataStorage.storageClassName` | `""` | StorageClass for new game data volumes. Empty uses the cluster default. |
-| `operator.configInitImage`, `operator.resticImage` | `busybox:1.38.0`, `restic/restic:0.19.1` | Images the operator puts into game and backup Pods. Retag them for a private mirror. |
+| `operator.configInitImage`, `operator.resticImage` | `busybox:1.38.0`, `restic/restic:0.20.0` | Images the operator puts into game and backup Pods. Retag them for a private mirror. |
 
-**Remote clusters and DNS** *(next release)*: before a user who is not an admin sets a new hostname on a server of a registered cluster, the panel lists that cluster's DNS zones. The registered identity needs `list` on `dnszones.gameplane.local`, even when the cluster does not use Gameplane DNS. `dns.panelSubjects` grants it when the DNS layer is on; otherwise add the [rule](https://github.com/GameplanePanel/Gameplane/blob/master/docs/gateway-install.md#remote-dns-zones) yourself.
+**Remote clusters and DNS** *(since v0.7.0)*: before a user who is not an admin sets a new hostname on a server of a registered cluster, the panel lists that cluster's DNS zones. The registered identity needs `list` on `dnszones.gameplane.local`, even when the cluster does not use Gameplane DNS. `dns.panelSubjects` grants it when the DNS layer is on; otherwise add the [rule](https://github.com/GameplanePanel/Gameplane/blob/master/docs/gateway-install.md#remote-dns-zones) yourself.
 
 ## Example: minimal production install
 

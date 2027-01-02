@@ -90,7 +90,7 @@ cosign verify --key cosign.pub \
 
 # Game modules are signed the same way
 cosign verify --key cosign.pub \
-  ghcr.io/gameplanepanel/gameplane-modules/minecraft-java:2.16.2
+  ghcr.io/gameplanepanel/gameplane-modules/minecraft-java:2.16.3
 ```
 
 Extract the digest from the verified signature and record it. For v0.2.0-beta.8 through v0.5.0, use `2026-12-03-cosign-legacy.pub` instead. For v0.2.0-beta.7 and earlier, use `2026-07-24-cosign-legacy.pub` with `--insecure-ignore-tlog=true`.
@@ -220,14 +220,13 @@ operator:
   resticImage: registry.internal.corp/restic:latest  # instead of restic/restic
   sentinelImage: registry.internal.corp/gameplane/sentinel:0.7.1
 
-# Mirror the CRD-apply hook's kubectl image (needed at upgrade time and on
-# an install over leftover CRDs)
+# Mirror the CRD-apply hook's kubectl image (needed on every install and upgrade)
 crds:
   autoApply:
     image: registry.internal.corp/kubectl:v1.36.3
 ```
 
-Keep a fixed tag on `configInitImage` and `resticImage`: the chart defaults are `busybox:1.38.0` and `restic/restic:0.19.1`, so mirror those tags.
+Keep a fixed tag on `configInitImage` and `resticImage`: the chart defaults are `busybox:1.38.0` and `restic/restic:0.20.0`, so mirror those tags.
 
 The catalogs have their own addresses. Set `defaultModuleSource.oci.url` to your module mirror, and set `themes.officialSource.url` to your theme mirror or `themes.officialSource.enabled: false`.
 
@@ -266,7 +265,7 @@ grep -nE "ghcr\.io|docker\.io|gcr\.io|quay\.io|registry\.k8s\.io" manifests.yaml
 grep -nE "[Ii]mage[=:].*:(latest|edge|main|master)\b" manifests.yaml && echo "FAIL: mutable tag found" || echo "PASS: no mutable tags"
 ```
 
-From v0.7.0 (next release), an offline render with the API enabled also needs `api.accessResetCheckpoint` (`fresh` for a new, empty database) or `api.accessMaintenance=true`. See [upgrades and migrations](../upgrades-migrations/).
+From v0.7.0, an offline render with the API enabled also needs `api.accessResetCheckpoint` (`fresh` for a new, empty database) or `api.accessMaintenance=true`. See [upgrades and migrations](../upgrades-migrations/).
 
 ### Install on the air-gapped cluster
 
@@ -342,7 +341,7 @@ helm upgrade gameplane oci://registry.internal.corp/gameplane/charts-gameplane \
   --namespace gameplane-system
 ```
 
-Confirm the operator and API pods roll with the new image digest, and re-run GameServer tests above.
+Put the new version in `--version` and pass your values file with `-f values-offline.yaml`. Confirm the operator and API pods roll with the new image digest, and re-run GameServer tests above.
 
 ### Disable usage telemetry
 
@@ -359,7 +358,7 @@ With `api.telemetry.enabled=false` no first-login notice is shown and Admin Sett
 
 ### Test with egress fully blocked
 
-If possible, disconnect the cluster from the public internet (or block all egress via NetworkPolicy) and repeat the above tests to confirm every artifact is truly local. A 404 or timeout on any pull request confirms you missed an image.
+If possible, disconnect the cluster from the public internet (or block all egress via NetworkPolicy) and repeat the above tests to confirm every artifact is truly local. A 404 or timeout on any image pull confirms you missed an image.
 
 <DocsQuickReference
   label="OFFLINE ACCEPTANCE"

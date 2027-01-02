@@ -105,21 +105,7 @@ Cluster events, console, logs, files, players, mods, status, and actions use dif
 
 ### Server-Sent Events (SSE) for status invalidation
 
-The `GET /events` endpoint is an authenticated SSE stream that emits Kubernetes events in real-time:
-
-```
-GET /events?cluster=local HTTP/1.1
-Accept: text/event-stream
-Cookie: gameplane_session=<session>
-
-data: {"kind":"servers","eventType":"ADDED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"GameServer",...}}
-
-data: {"kind":"servers","eventType":"MODIFIED","object":{"apiVersion":"gameplane.local/v1alpha1","kind":"GameServer",...}}
-```
-
-The stream includes only visible resources. A change in effective access can close the stream. On reconnect, refresh the authorized list and discard stale entries.
-
-Use the event to refresh the affected server's status or membership. Keep unsaved drafts scoped to the original server UID.
+`GET /events` sends change events for Gameplane resources that you may see. A change in effective access can close the stream. Use an event to refresh the affected server's status or membership, and keep unsaved drafts scoped to the original server UID. The message format is on [WebSocket & Event Streams](../websocket-event-streams/#server-sent-events-events).
 
 ### WebSocket console and logs
 
@@ -128,7 +114,7 @@ Since v0.7.0, `logs.live` without effective `logs.history` starts at the end, in
 Console and pod logs use `/ws/servers/{name}/console`, `/ws/servers/{name}/console-pty`, `/ws/servers/{name}/logs` and `/ws/servers/{name}/logs/pod`. Each handler follows these steps.
 
 1. Validates session and permission (same middleware as REST)
-2. Dials the in-pod agent over mTLS
+2. Dials the in-pod agent over mTLS (PTY attach and pod logs use the Kubernetes API instead)
 3. Proxies client ↔ agent frames
 4. Closes the connection when either end disconnects
 

@@ -106,7 +106,7 @@ A Module represents a single installed game template (pulled from a ModuleSource
 
 ### Module Source conditions
 
-A ModuleSource indexes a catalog (Git, OCI registry, HTTP, or local) and caches its module list. It does not have phases — only conditions:
+A ModuleSource indexes a catalog (Git, OCI registry, HTTP, local, or uploaded) and caches its module list. It does not have phases — only conditions:
 
 | Condition | Meaning |
 |-----------|---------|
@@ -127,7 +127,7 @@ A remote Cluster's phase reflects the last Kubernetes API health check. It does 
 | **Healthy** | Last API connectivity check succeeded |
 | **Unhealthy** | Last check failed (unreachable, misconfigured, etc.) |
 
-The operator runs a health check every 2 minutes, and (next release) as soon as the cluster's kubeconfig Secret appears or changes. See `status.lastCheckTime` for the check timestamp.
+The operator runs a health check every 2 minutes and, since v0.7.0, as soon as the cluster's kubeconfig Secret appears or changes. See `status.lastCheckTime` for the check timestamp.
 
 ---
 

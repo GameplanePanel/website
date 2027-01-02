@@ -126,7 +126,7 @@ The `issuer` must be an `https://` URL: an `http://` issuer fails the chart rend
 
 No `bootstrap-admin` run is needed if OIDC is configured; new users inherit their mapped role on first login.
 
-*(Next release)* When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. Set `api.oidc.autoRedirect: false` to keep the login page, or open `/login?signed-out` if the provider is down.
+*(Since v0.7.0)* When local accounts are turned off and exactly one SSO provider is enabled, opening the dashboard goes straight to that provider. Set `api.oidc.autoRedirect: false` to keep the login page, or open `/login?signed-out` if the provider is down.
 
 ### Network policies and egress control
 
@@ -194,7 +194,7 @@ Deploy the pinned OCI chart, bootstrap the first administrator, then validate po
 
 ### Step 1: Install the Helm chart
 
-Install a tagged release straight from the GitHub Container Registry (GHCR). Replace `<version>` with a release, e.g., `0.4.0`:
+Install a tagged release straight from the GitHub Container Registry (GHCR). The example installs `0.7.0`; change `--version` to install another release:
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
@@ -226,7 +226,7 @@ flowchart TD
   addons --> more["DNS, SFTP, MCP server, node diagnostics"]
 ```
 
-**Edge channel (latest development, next release):** When an image's inputs change on `master`, CI publishes that component under the rolling `:edge` tag. To try the edge images with a released chart:
+**Edge channel (latest development):** When an image's inputs change on `master`, CI publishes that component under the rolling `:edge` tag. To try the edge images with a released chart:
 
 ```bash
 helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
@@ -346,7 +346,7 @@ helm upgrade --install gameplane oci://ghcr.io/gameplanepanel/charts/gameplane \
   --set image.registry=your-private-registry.com
 ```
 
-The published images and charts on GHCR allow anonymous pulls. For a private registry, create a `kubernetes.io/dockerconfigjson` pull secret and set `image.pullSecrets`.
+For an existing install, also pass the `--namespace` and `--values` you installed with. The published images and charts on GHCR allow anonymous pulls. For a private registry, create a `kubernetes.io/dockerconfigjson` pull secret and set `image.pullSecrets`.
 
 ### API pod crashes or keeps restarting
 

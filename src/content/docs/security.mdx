@@ -48,7 +48,7 @@ Permission-based RBAC with admin/operator/viewer roles, scoped per namespace or 
 
 Transfer, wipe, delete and collaborator list edits are owner-only operations. Only the server's owner or an admin (a role holding `*` in the server's cluster and namespace) can perform them. The namespace `servers:write` permission alone does not grant them. A server with no recorded owner, for example one created with kubectl or GitOps, can be transferred, wiped or deleted only by an admin.
 
-Generic POST and PUT requests never take `metadata.ownerReferences` or `metadata.finalizers` from the client. POST clears them, and PUT keeps the stored values. A client therefore cannot plant a dangling ownerReference that makes the garbage collector delete the object, or a finalizer that blocks its deletion, so the owner-only delete rule cannot be bypassed that way.
+Generic POST and PUT requests never take `metadata.ownerReferences` or `metadata.finalizers` from the client. POST clears them, and PUT keeps the stored values. A client therefore cannot plant a dangling ownerReference that makes the garbage collector delete the object, or a finalizer that blocks its deletion, so the owner-only delete rule cannot be bypassed that way. v0.7.0 strips these fields the same way.
 
 The transfer, collaborator-edit and wipe patches are conditional on the server's `resourceVersion` as read by the ownership check. If the server changes in between (for example its ownership is transferred), the API re-reads it.
 
@@ -58,7 +58,7 @@ mTLS with an operator-managed CA; the agent refuses plain HTTP once TLS material
 
 ## API ↔ remote gateway
 
-In v0.3.0, remote clusters can run an optional [agent gateway](../remote-agent-gateway/). The central API reaches it with a dedicated mTLS identity: separate trust material from the local agent CA, and an exact URI SAN the gateway requires in the client certificate. The central API remains the user-authorization authority, so a trusted client certificate grants delegated access to the gateway's allowlisted agent operations only. It is not a user credential, so keep its private key restricted to the central API workload. The gateway exposes only allowlisted operations in its configured namespaces, never forwards browser cookies, bearer tokens or CSRF headers, and reaches agents over local agent mTLS on versioned, GameServer-UID-bound routes. Missing or malformed credentials fail closed with no fallback to a same-named local server. Removing trust or permissions blocks new operations but does not immediately end an existing stream; restart the gateway or set `gateway.maxRequestDuration` to bound that window.
+In v0.3.0, remote clusters can run an optional [agent gateway](../remote-agent-gateway/). The central API reaches it with a dedicated mTLS identity: separate trust material from the local agent CA, and an exact URI SAN the gateway requires in the client certificate. The central API remains the user-authorization authority, so a trusted client certificate grants delegated access to the gateway's allowlisted agent operations only. It is not a user credential, so keep its private key restricted to the central API workload. The gateway exposes only allowlisted operations in its configured namespaces, never forwards browser cookies, bearer tokens or CSRF headers, and reaches agents over local agent mTLS on versioned, GameServer-UID-bound routes. Missing or malformed credentials fail closed with no fallback to a same-named local server. Removing the gateway's trust blocks new operations but does not immediately end an existing stream; restart the gateway or set `gateway.maxRequestDuration` to bound that window. A revoked session or permission does close its streams, as described under [Live sessions and transfers](#live-sessions-and-transfers-v060-and-later).
 
 ## Client IP and trusted proxies (v0.6.0 and later)
 
@@ -107,7 +107,7 @@ The DNS layer (the add-on chart `gameplane-dns`; see [DNS records](../dns-record
 - **mTLS between the hub and the managers.** The hub calls each manager over HTTPS on port 8443 with TLS 1.3 and a client certificate. The chart generates a CA (`gameplane-dns-ca`) at install time and reuses it on upgrade.
 - **Admins only, audited.** Zone and record routes need the administrator role on the target cluster. Zone and record changes are written to the audit log.
 - **Never overwrite what is not ours.** Gameplane changes or deletes only records whose ownership marker names this cluster and server.
-- **Publishing a name is its own permission (next release).** A new hostname in a connected zone needs `dns:publish` for that zone, not only the right to edit the server. The API checks it, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [who may publish a name](../dns-records/#who-may-publish-a-name-next-release).
+- **Publishing a name is its own permission (since v0.7.0).** A new hostname in a connected zone needs `dns:publish` for that zone, not only the right to edit the server. The API checks it, so someone who can write `GameServer` objects with `kubectl` can still set any hostname. See [who may publish a name](../dns-records/#who-may-publish-a-name-since-v070).
 
 ## Share links
 
@@ -212,7 +212,7 @@ The SBOM and the provenance statement are stored in the image index, under the d
   - An upload of unknown length (chunked, which includes every SFTP write) reserves the resume offset plus one 8 MiB chunk, claims each further chunk before copying it, and is aborted when a chunk does not fit above the floor. Files therefore cannot be written to a volume with less than that floor free.
   - The floor is a best-effort safeguard, not reserved capacity. The game and other writers on the volume are not counted, and storage quotas are not visible to the agent.
 
-From the next release, one failed database or Kubernetes read during an access check no longer closes a file save, upload, download or console: the API repeats the check once. Revoked access still closes the stream within five seconds, and the API log says when a check closed it.
+Since v0.7.0, one failed database or Kubernetes read during an access check no longer closes a file save, upload, download or console: the API repeats the check once. Revoked access still closes the stream within five seconds, and the API log says when a check closed it.
 
 <DocsCallout icon="shield-alert" title="Found a security issue?">
   Report it privately via GitHub Security Advisories rather than a public issue — we'll coordinate

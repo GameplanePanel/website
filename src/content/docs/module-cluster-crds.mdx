@@ -29,10 +29,18 @@ Module materializes a GameTemplate from a signed or pinned module bundle sourced
 | `status.phase` | enum | read-only | Pending / Pulling / Ready / Failed — see [Status, Phases & Conditions](../status-phases-conditions/) |
 | `status.appliedVersion` | string | read-only | Version currently materialized into the owned GameTemplate |
 | `status.appliedTemplate` | string | read-only | Name of the GameTemplate this Module owns (equals `metadata.name` on success) |
+| `status.appliedDigest` | string | read-only | Digest of the bundle behind the current GameTemplate |
+| `status.verifiedDigest` | string | read-only | Bundle digest whose signature was checked at install; empty when nothing was verified |
+| `status.verifyPolicy` | enum | read-only | keyed / keyless — how `verifiedDigest` was checked |
+| `status.previousVersion` | string | read-only | Version applied before the current one |
+| `status.previousDigest` | string | read-only | Digest of that previous version |
+| `status.lastError` | string | read-only | Message of the last failed reconcile; cleared on success |
+| `status.observedGeneration` | integer | read-only | Spec generation the status reflects |
+| `status.conditions` | array | read-only | Detailed state, such as Ready and Pulling |
 
 ### ModuleSource fields
 
-ModuleSource indexes a module catalog (OCI registry, git repo, HTTP archive, or local directory) and caches discovered modules and versions. The `spec.type` field selects which config block is active; all others must be omitted.
+ModuleSource indexes a module catalog (OCI registry, git repo, HTTP archive, local directory, or uploaded bundles) and caches discovered modules and versions. The `spec.type` field selects which config block is active; all others must be omitted.
 
 | Field | Type | Required | Purpose |
 |---|---|---|---|
@@ -61,6 +69,8 @@ ModuleSource indexes a module catalog (OCI registry, git repo, HTTP archive, or 
 | `spec.verify.requireTransparencyLog` | bool | no | Require Sigstore transparency-log (Rekor) inclusion evidence; defaults to false (log is mandatory for keyless, optional for keyed) |
 | `status.lastSync` | time | read-only | Timestamp of most recent successful index |
 | `status.modules` | array | read-only | Cached catalog: each module includes `name`, `displayName`, `summary`, `game`, `categories`, `icon`, `reference`, `versions`, `latestVersion`, `digest` |
+| `status.observedGeneration` | integer | read-only | Spec generation the status reflects |
+| `status.conditions` | array | read-only | `Synced` (last index attempt worked) and `Ready` (a complete catalog is available) |
 
 <DocsCallout icon="info" title="OCI signature verification">
   Module signature verification (cosign keyed and keyless) is available since v0.2.0-beta.8. Set `spec.verify.key` or `spec.verify.keyless` to enforce signing on pull. Keyless verification needs access to the Sigstore trust root; keyed verification works offline unless `spec.verify.requireTransparencyLog` is set.
@@ -87,8 +97,9 @@ Registrations can be maintained through the API without re-creating them (v0.4.0
 | `status.message` | string | read-only | Details about the current phase (error reason if Unhealthy) |
 | `status.serverVersion` | string | read-only | Remote cluster's Kubernetes version (e.g., `v1.28.0`), set on successful health check |
 | `status.conditions` | array | read-only | Tracks cluster health and other observed state |
+| `status.observedGeneration` | integer | read-only | Spec generation the status reflects |
 
-The operator also checks a cluster again as soon as its kubeconfig Secret appears or changes (next release).
+The operator also checks a cluster again as soon as its kubeconfig Secret appears or changes (since v0.7.0).
 
 <DocsCallout icon="shield-alert" title="Kubeconfig Secret handling">
   Secrets are referenced, never embedded in the CRD. The Secret must be created in the operator namespace (typically `gameplane-system`) and labeled `gameplane.local/cluster-kubeconfig: "true"`. The kubeconfig's embedded credentials (client cert, token, or service account) are kept at rest inside the Secret data. The operator reads this Secret to health-check the cluster, and the API reads it to reach the cluster; the remote kubeconfig is never synced to GameServer pods. Status fields including `phase` are controller-owned and read-only, and reflect the spec only once `status.observedGeneration` matches `metadata.generation`.

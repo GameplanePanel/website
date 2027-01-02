@@ -45,7 +45,7 @@ Open **Users → Person → Access** to compare panel, cluster or namespace, and
 
 A primary panel administrator can open **Users → Server Role Library** to review **Game Template Roles** and **Blocks**. Compare the affected people and permissions before approving a template addition. Changes to a reviewed command or path can suspend access until a fresh review. A matching Block wins over direct, inherited and template grants. Check the effective result again after a change.
 
-If you have changed one of the four shipped roles, **Reset to default** in its editor (next release) fills in the name and permissions it shipped with. Nothing changes until you review and save.
+If you have changed one of the four shipped roles, **Reset to default** in its editor (since v0.7.0) fills in the name and permissions it shipped with. Nothing changes until you review and save.
 
 If a preview reports partial coverage, check the cluster connection, namespace and installed template before relying on the totals. A confirmed missing namespace contributes zero servers to a cluster-wide review. A failed lookup leaves the count uncertain. Refresh the preview after fixing the connection or template. A replacement server with the same name has a different UID and needs its own review.
 
@@ -59,51 +59,15 @@ For one server, the panel checks its current template. A cluster or namespace ro
 
 Transfer, wipe and deletion require the owner or a primary panel administrator to have effective `server.view` access. A Block on that action prevents all three. An unowned server requires a primary panel administrator. Holding the server Administrator role alone gives none of these powers. Only the owner or a primary panel administrator can delegate member management.
 
-Agree on the handoff first. Choose an active recipient who can sign in. Confirmation changes the owner immediately. Review the former owner's remaining assignments and check share links, backups and notifications. A clone or a new server restored from a CSI snapshot starts with its creator as owner and capture off.
-
-## Running v0.6.x
-
-<DocsCallout icon="shield-alert" title="Since v0.3.0: owner-or-admin tightening">
-  Transferring ownership, editing collaborators, wiping data and deleting a server need the server's owner or an admin. Servers with no recorded owner (for example created with kubectl or GitOps) can be transferred, wiped or deleted only by an admin. In v0.2.0-beta.8 and earlier, operator-role users could also run these on servers they don't own.
-</DocsCallout>
-
-On v0.6.x, a collaborator can operate an individual server. The owner retains responsibility for transfers, wipes and deletion.
-
-<DocsSectionList
-  items={[
-    {
-      icon: "users",
-      label: "Owner",
-      text: "Can transfer ownership, wipe data, delete the server, and manage collaborators.",
-    },
-    {
-      icon: "users",
-      label: "Collaborators",
-      text: "Can operate the server (start, stop, read console, upload mods) but cannot delete, transfer, or change access.",
-    },
-    {
-      icon: "lock",
-      label: "Access control",
-      text: "Only the server's owner or a cluster admin can perform destructive operations.",
-    },
-  ]}
-/>
-
-## Owner and collaborator access
-
-Ownership controls accountability and destructive authority; collaboration grants operator access to one server.
-
-- **Owner can transfer and perform destructive actions** — The owner has the highest level of control, including the ability to change who owns the server, wipe all world data, and delete the entire GameServer resource along with its persistent volume.
-- **Collaborators operate this server but cannot delete or transfer it** — Collaborators can start, stop, restart, and clone the server, access the console (RCON or PTY), manage files, view players and logs, and upload mods. They cannot delete the server, transfer ownership, or modify the collaborator list.
-- **Add exact usernames and remove stale access promptly** — Use **RBAC & access** in the server's Settings to grant collaborator access by typing exact usernames. Remove collaborators who no longer need access to keep the server's access list current.
+A clone or a new server restored from a CSI snapshot starts with its creator as owner and capture off.
 
 ## Transfer ownership
 
 Select an existing user who accepts the server's data and operational obligations, then verify every downstream access path.
 
-- **Agree on the handoff first.** Confirm the current owner and the recipient in the transfer dialog. The panel applies the change immediately. It does not ask the recipient for a second confirmation.
-- **Check the former owner's permissions.** Someone who still needs access can have it through a role or a collaborator grant.
-- **Verify audit, backups, notifications, and on-call ownership after transfer** — Transfer does not automatically update backup destinations, notification recipients, or on-call assignments. Update these manually in the new owner's namespace if they differ.
+- **Agree on the handoff first.** Choose an active recipient who can sign in, and confirm the current owner and the recipient in the transfer dialog. The panel applies the change immediately. It does not ask the recipient for a second confirmation.
+- **Check the former owner's permissions.** Someone who still needs access can have it through a role, a server membership or, on v0.6.x, a collaborator grant.
+- **Verify share links, audit, backups, notifications, and on-call ownership after transfer** — Transfer does not automatically update backup destinations, notification recipients, or on-call assignments. Update these manually in the new owner's namespace if they differ.
 
 ## Wipe world or delete server
 
@@ -114,10 +78,22 @@ Verify the backup and agree on the change with the owner before proceeding.
 - **Wipe data** — Suspends the server, empties the persistent volume (retaining configuration and game templates), and restarts the server with a clean world. Use this when you want to reset the game world but keep your server's name, settings, and template configuration. A wipe and any backup or restore of the same server take one lifecycle ownership, so a backup or restore never reads the volume while a wipe changes it (v0.4.0).
 - **Delete server** — Removes the entire GameServer Kubernetes resource, stops the workload pod, and deletes the data PersistentVolumeClaim (PVC). All game data, configuration, and deployment state are destroyed. Use this only when you no longer need the server.
 
+## Owner and collaborator access
+
+This section applies to v0.6.x. Ownership controls accountability and destructive authority; collaboration grants operator access to one server.
+
+<DocsCallout icon="shield-alert" title="Since v0.3.0: owner-or-admin tightening">
+  Transferring ownership, editing collaborators, wiping data and deleting a server need the server's owner or an admin. Servers with no recorded owner (for example created with kubectl or GitOps) can be transferred, wiped or deleted only by an admin. In v0.2.0-beta.8 and earlier, operator-role users could also run these on servers they don't own.
+</DocsCallout>
+
+- **Owner can transfer and perform destructive actions** — The owner has the highest level of control, including the ability to change who owns the server, wipe all world data, and delete the entire GameServer resource along with its persistent volume.
+- **Collaborators operate this server but cannot delete or transfer it** — Collaborators can start, stop, restart, and clone the server, access the console (RCON or PTY), manage files, view players and logs, and upload mods. They cannot delete the server, transfer ownership, or modify the collaborator list.
+- **Add exact usernames and remove stale access promptly** — Use **RBAC & access** in the server's Settings to grant collaborator access by typing exact usernames. Remove collaborators who no longer need access to keep the server's access list current.
+
 <DocsQuickReference
   label="DESTRUCTIVE ACTION"
   items={[
-    "Collaborator = operate; owner = transfer and destructive authority",
+    "Server roles operate; the owner transfers, wipes and deletes",
     "Transfer changes accountability and must be audited",
     "Backup + stop writes; Wipe keeps config, Delete removes server+volume",
   ]}
