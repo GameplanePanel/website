@@ -68,7 +68,7 @@ Plan namespaces, ingress topology, and DNS before install:
 Reserve capacity for the control plane:
 
 - **Operator**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
-- **API**: 100m CPU / 64 MiB memory request; 500m / 256 MiB limit
+- **API**: 100m CPU / 64 MiB memory request; 2 CPU / 256 MiB limit (500m CPU before v0.7.1)
 - **Web dashboard**: 10m CPU / 16 MiB memory request; 200m / 128 MiB limit
 
 Game server pods request/limit independently via GameTemplate configuration.
