@@ -48,7 +48,7 @@ If your cluster is older, upgrade it before installing or upgrading Gameplane. C
 
 Match access modes, reclaim policy, expansion, topology, and backup strategy to the game's world data.
 
-- **Use a default StorageClass or select one explicitly during creation.** Select a StorageClass explicitly per server or template via `spec.storage.storageClassName`; if none is set, the cluster's default StorageClass is used. Verify one exists and matches your needs (e.g., SSD for high-IOPS games, networked storage for multi-pod backups).
+- **Use a default StorageClass or select one explicitly during creation.** From v0.8.0 the New Server wizard has a [Storage class dropdown](#choose-the-storage-of-a-server-from-v080). On any version you can set a StorageClass per server or template via `spec.storage.storageClassName`. If none is set, the installation's default applies, else the cluster's default StorageClass. Verify one exists and matches your needs (e.g., SSD for high-IOPS games, networked storage for multi-pod backups).
 
 <DocsCallout icon="milestone" title="Available since v0.3.0">
   An install-time Helm default (`operator.gameDataStorage.storageClassName`) is available since v0.3.0.
@@ -57,6 +57,26 @@ Match access modes, reclaim policy, expansion, topology, and backup strategy to 
 - **Understand whether deletion retains or removes the underlying volume.** StorageClass `reclaimPolicy` is `Delete` (volume deleted on PVC deletion) or `Retain` (volume kept for manual recovery). For production game servers, consider `Retain` to preserve world data even if a GameServer CRD is deleted. Consult your storage provider's documentation on reclaim semantics.
 
 **Backup and storage lifecycle:** Backups are created on-demand or via schedule. Restic backups are stored in a backup destination (S3, Azure Blob, SFTP, etc.), not on the PVC; CSI volume snapshots stay in the storage system. A restic restore overwrites the data of an existing server. A CSI volume-snapshot restore creates a new GameServer with a new PVC and leaves the original untouched.
+
+### Choose the storage of a server (from v0.8.0)
+
+In the New Server wizard, the **Configure** step has a **Storage class** dropdown with the storage classes of the chosen cluster, for example `ssd` and `hdd`. Choosing one needs the `servers:write` permission.
+
+- **Default** is preselected. The server then gets the class its template names, else the class set for the installation (`operator.gameDataStorage.storageClassName`), else the cluster's default.
+- **Type a name** accepts a class that is not in the list. The server waits until that class exists.
+- If the cluster does not give its list, the dropdown is a text box. A registered cluster needs [one optional permission](../remote-agent-gateway/#grant-inventory-permissions) for the list.
+
+**Settings → Resources** shows the class the data is on. It cannot be changed there, because Kubernetes cannot move a volume to another class. Extra and mod volumes added later, and servers restored from a volume snapshot, use the class of the server's data.
+
+### Move a server to other storage
+
+This needs a backup that is kept in a [backup repository](../backups-recovery/). A volume snapshot cannot be downloaded.
+
+1. Stop the server and create a backup.
+2. Open the finished backup and download it as `.tar.gz`. See [backup archives](../backup-archives/).
+3. Create a new server with the same template and version, on the storage you want.
+4. On the new server's **Backups** tab, choose **Upload backup**, pick the file and confirm the restore.
+5. Check the new server, then delete the old one.
 
 ### OpenEBS thin-pool capacity (v0.4.2)
 
