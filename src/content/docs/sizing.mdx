@@ -22,7 +22,7 @@ Chart defaults for a combined install, one replica each:
 | Component | CPU request | Memory request | CPU limit | Memory limit |
 | --- | --- | --- | --- | --- |
 | Operator | 100m | 64Mi | 500m | 256Mi |
-| API | 100m | 64Mi | 500m | 256Mi |
+| API | 100m | 64Mi | 2 (500m before v0.7.1) | 256Mi |
 | Web | 10m | 16Mi | 200m | 128Mi |
 
 The API also needs a volume for its SQLite database unless you use PostgreSQL. These requests are safe floors. They have not been profiled against a large fleet, so watch the operator and API with `kubectl top` as your server count grows. Raise `operator.resources` and `api.resources` when they come close to their limits.

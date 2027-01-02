@@ -242,14 +242,16 @@ Change the host name, both StorageClass names and the Pod network range. Then go
 | `networkPolicies.apiServerCIDRs` | Set it when you render offline (Argo CD, `helm template`) and the Kubernetes API has a public address. |
 | `operator.addressManager` | `metallb` or `cilium`, if servers should ask for an address from a pool. |
 
-These defaults are already right for production, so leave them alone: `podSecurity.enforceRestricted`, `networkPolicies.enabled`, and the signature checks for modules and themes.
+These defaults are already right for production, so leave them alone: `networkPolicies.enabled` and the signature checks for modules and themes.
+
+`podSecurity.enforceRestricted` is `auto` by default: games that set no user start, some of them as root inside their container. Set it to `true` when people you do not trust run game servers.
 
 ## 5. Install
 
 Pick a version from the [releases](https://github.com/GameplanePanel/Gameplane/releases). Download its list of image digests, so that a changed tag can never change what you run, and check the chart's signature with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/):
 
 ```sh
-VERSION=0.7.0
+VERSION=0.7.1
 curl -fsSLO "https://github.com/GameplanePanel/Gameplane/releases/download/v$VERSION/image-digests.yaml"
 curl -fsSLo gameplane-cosign.pub \
   "https://raw.githubusercontent.com/GameplanePanel/Gameplane/v$VERSION/signing/cosign.pub"

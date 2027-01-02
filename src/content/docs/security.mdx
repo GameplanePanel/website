@@ -99,7 +99,7 @@ Private and loopback addresses stay reachable, and `insecure-skip-tls-verify` is
 
 ## DNS layer (optional, v0.6.0 and later)
 
-The DNS layer (`dns.enabled`, off by default; see [DNS records](../dns-records/)) holds credentials for your DNS providers and can serve your zones. The part that talks to the network holds the secrets, and the part that decides does not.
+The DNS layer (the add-on chart `gameplane-dns`; see [DNS records](../dns-records/)) holds credentials for your DNS providers and can serve your zones. The part that talks to the network holds the secrets, and the part that decides does not.
 
 - **Provider credentials.** Each provider zone has one Secret in its provider's DNS namespace, labelled `gameplane.io/dns-credentials=<provider>`. The API writes it when an admin adds a zone. No route returns a value: the API and the dashboard only report whether the credentials are set, and the audit log records names, kinds and counts only. Disconnecting a zone deletes its Secret only when the API created it. A Secret an admin made before adding the zone is kept.
 - **Who can read them.** Only the DNS managers. Each enabled manager is its own Deployment with its own ServiceAccount, and it can read Secrets only in its own DNS namespace. A manager never sends a credential to the hub.
@@ -205,7 +205,7 @@ The SBOM and the provenance statement are stored in the image index, under the d
 ## Live sessions and transfers (v0.6.0 and later)
 
 - **Dashboard streams.** Streams for the console, logs, live events and file transfers are re-checked the same way as SFTP sessions. Logout, session expiry, a password reset, a changed role or a removed server grant closes them within about 5 seconds.
-- **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `sftp.idleTimeout`. See [SFTP access](../sftp-access/).
+- **SFTP sessions.** The API re-checks every running SFTP upload or download against its session every 5 seconds, on SQLite as well as PostgreSQL, so a transfer stops when its session is revoked or expires. Idle sessions close after `idleTimeout`. See [SFTP access](../sftp-access/).
 - **Upload free space.** Uploads are capped by `files.maxUploadSize` and by the volume's free space.
   - Every upload must leave a 64 MiB headroom floor (`streamHeadroomBytes`) free beyond what other in-flight uploads have reserved.
   - A known-length upload reserves its whole size, plus the resume offset, before it writes.
