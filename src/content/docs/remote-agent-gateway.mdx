@@ -163,6 +163,7 @@ The central API reads node inventory and storage totals directly from the select
 | core | `nodes` | `list` | Node identities, readiness and capacity |
 | core | `persistentvolumes` | `list` | Capacity of bound volumes for provisioned-storage totals |
 | `metrics.k8s.io` | `nodes` | `list` | Optional current node CPU and memory usage |
+| `storage.k8s.io` | `storageclasses` | `list` | Optional, from v0.8.0: the Storage class dropdown of the New Server wizard. Without it the wizard shows a text box |
 | non-resource | `/version`, `/version/` | `get` | Target Kubernetes version; also needed for registration health |
 
 Create this supplemental ClusterRole in the **remote cluster** and bind it only to the ServiceAccount used by the registered kubeconfig:
@@ -179,6 +180,10 @@ rules:
   # Optional: omit this rule when node usage metrics are not required.
   - apiGroups: [metrics.k8s.io]
     resources: [nodes]
+    verbs: [list]
+  # Optional, from v0.8.0: the Storage class dropdown of the New Server wizard.
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
     verbs: [list]
   - nonResourceURLs: [/version, /version/]
     verbs: [get]
@@ -199,7 +204,7 @@ The API initializes a new capture to Pending through the status subresource. Wit
 
 Since v0.7.0, the registered identity also needs `list` on `dnszones` (API group `gameplane.local`, cluster scope). Without it, only admins can set a new server hostname on that cluster, also when the cluster does not use Gameplane's DNS. A cluster installed with `dns.enabled` and `dns.panelSubjects` already grants it. See [who may publish a name](../dns-records/#who-may-publish-a-name-since-v070).
 
-Inventory needs no `watch`, namespace or StorageClass enumeration, Secret access, node proxy access or cluster-admin. The namespace list comes from the central API's configured game-namespace allowlist and the user's grants, not from discovering every namespace. Provisioned storage is the sum of bound PV capacity, not measured disk use. Without metrics-server access, node capacity stays visible and current CPU and memory usage is unknown. A denied node or PV read is reported as an inventory error; it is never shown as an empty healthy cluster or retried against the central cluster.
+Inventory needs no `watch`, namespace enumeration, Secret access, node proxy access or cluster-admin. The namespace list comes from the central API's configured game-namespace allowlist and the user's grants, not from discovering every namespace. Provisioned storage is the sum of bound PV capacity, not measured disk use. Without metrics-server access, node capacity stays visible and current CPU and memory usage is unknown. A denied node or PV read is reported as an inventory error; it is never shown as an empty healthy cluster or retried against the central cluster.
 
 On v0.7.0 and later, add the inventory permissions (such as `cluster:nodes:read` and `cluster:storage:read`) for the remote cluster: open the cluster and choose **Roles & Permissions**. See [Grant access per cluster](../multi-cluster/#grant-access-per-cluster).
 

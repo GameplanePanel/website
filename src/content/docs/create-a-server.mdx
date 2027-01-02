@@ -47,7 +47,7 @@ Name the server, size the pod and persistent volume, choose node placement, and 
 <DocsSectionList
   items={[
     { icon: "check", label: "Use equal CPU and memory requests/limits", text: "For Guaranteed QoS. To reserve less than the limit (Burstable QoS), turn on Reserve less than the limit (v0.4.0)." },
-    { icon: "check", label: "Check the StorageClass", text: "The wizard has no picker; set spec.storage.storageClassName in YAML if the default does not fit." },
+    { icon: "check", label: "Check the StorageClass", text: "From v0.8.0, pick another one in the Storage class dropdown if the default does not fit. Before v0.8.0, set spec.storage.storageClassName in YAML." },
     { icon: "check", label: "Use Secret references", text: "For credentials; never place tokens in plain variables." },
   ]}
 />
